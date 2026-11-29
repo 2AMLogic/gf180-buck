@@ -82,5 +82,12 @@
       },
       "theme": "midnight"
     }
-  ]
+  ],
+  "guide": {
+    "docsMaintenance": {
+      "pinnedPaths": [
+        "README.md"
+      ]
+    }
+  }
 }

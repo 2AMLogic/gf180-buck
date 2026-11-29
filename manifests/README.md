@@ -95,12 +95,14 @@ klt signoff --manifest manifests/gf180-buck.json \
 #### When a staged docs file is evidence-pinned (the regeneration cascade)
 
 Guide's Document Maintenance PR stages a fixed file set — `WORK_LOG.md`,
-`WORK_PLAN.md`, `README.md` (`create_docs_pr()` in `.loom/roles/guide.md`) —
-and `README.md` is a `hygiene[]` member of the item-10 inventory. So a docs PR
-that actually edits `README.md` (Guide's docs PR is the common trigger) changes
-its content hash, and the signoff-record check above fails until the envelope
-and the record are regenerated in the same PR. Any PR editing **any**
-`hygiene[]` member must regenerate exactly two committed files — the record
+`WORK_PLAN.md`, `README.md` (`stage_docs_paths()` in `.loom/roles/guide.md`) —
+minus every path declared in `guide.docsMaintenance.pinnedPaths` in
+`.loom/config.json`. `README.md` is a `hygiene[]` member of the item-10
+inventory, so this repo declares it there: Guide never authors an edit to it
+and a docs PR no longer triggers the cascade below. Any other PR that edits
+`README.md` changes its content hash, and the signoff-record check above fails
+until the envelope and the record are regenerated in the same PR. Any PR
+editing **any** `hygiene[]` member must regenerate exactly two committed files — the record
 twice and the envelope once, in this order — with the throwaway-venv `klt`
 from above:
 
@@ -133,9 +135,9 @@ above), which the edit does not change. Only a changed *inventory* updates
 that hash, per the paragraph above.
 
 `manifests/test_docs_staging_pins.py` is the tripwire for this collision: it
-fails if a Loom resync ever widens Guide's staged set onto another pinned
-file. The generic defect (a hardcoded docs staging set, and a phase skip that
-does not check the open docs PR's mergeability) is filed upstream at
+fails if a pinned file is staged because `pinnedPaths` does not declare it, or
+if a Loom resync ever widens Guide's staged set onto another pinned file. The
+upstream fix is the `pinnedPaths` mechanism itself,
 [rjwalters/loom#13897](https://github.com/rjwalters/loom/issues/13897).
 
 ## CI
