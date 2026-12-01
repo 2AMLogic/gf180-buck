@@ -10,12 +10,13 @@ membership regardless of holds. An entry there may still carry a hold label
 placement in this document, before starting on it.
 
 <!-- guide:plan-body:start -->
+_Generated: 2026-12-01T15:40:00Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — only a human merge decision is missing.
 
 - **#254**: chore: resync installed Loom surfaces
-- **#258**: chore(loom): resync installed Loom to v0.20.59
+- **#262**: chore(loom): resync installed Loom to v0.20.65
 
 ## Very Important
 
@@ -58,7 +59,7 @@ _None._
 PRs that passed review and are queued for Champion auto-merge (`loom:pr`).
 
 - **#254**: chore: resync installed Loom surfaces
-- **#258**: chore(loom): resync installed Loom to v0.20.59
+- **#262**: chore(loom): resync installed Loom to v0.20.65
 
 ## Proposed
 
@@ -78,6 +79,7 @@ Issues carrying `loom:curated`.
 
 - **#96**: Remove 600-line buck_top_kelvin.spice copy: 6-line delta from buck_top.spice *(hermit)*
 - **#257**: Gate the sim/buck-ideal record write: 25 of 27 records carry byte-identical evidence *(hermit)*
+- **#261**: Remove the never-invoked CLI from sim/lib/rawgrade.py (no caller in any commit; misnames itself grade.py) *(hermit)*
 
 ## Epics
 
@@ -95,6 +97,6 @@ _None._
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 2 |
 | Curated | 9 |
-| Architect / Hermit proposals | 2 |
+| Architect / Hermit proposals | 3 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
