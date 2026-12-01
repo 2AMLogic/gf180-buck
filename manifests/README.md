@@ -95,7 +95,7 @@ klt signoff --manifest manifests/gf180-buck.json \
 #### When a staged docs file is evidence-pinned (the regeneration cascade)
 
 Guide's Document Maintenance PR stages a fixed file set — `WORK_LOG.md`,
-`WORK_PLAN.md`, `README.md` (`create_docs_pr()` in `.loom/roles/guide.md`) —
+`WORK_PLAN.md`, `README.md` (`stage_docs_paths()` in `.loom/roles/guide.md`, called from `create_docs_pr()`) —
 and `README.md` is a `hygiene[]` member of the item-10 inventory. So a docs PR
 that actually edits `README.md` (Guide's docs PR is the common trigger) changes
 its content hash, and the signoff-record check above fails until the envelope
