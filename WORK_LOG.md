@@ -5,6 +5,8 @@ Maintained by the Guide role.
 
 ### 2026-12-02
 
+- **PR #281**: refactor(sim): consolidate report_env, test loader, drop dead code
+- **Issue #279** (closed): Route soft-start and device-stress report provenance through recordkit.report_env, share one test collector loader, and drop dead collector helpers
 - **PR #269**: feat(sim): gate the buck-ideal record write on the evidence fields
 - **Issue #257** (closed): Gate the sim/buck-ideal record write: 25 of 27 records carry byte-identical evidence
 - **PR #267**: refactor: drop the never-invoked CLI from sim/lib/rawgrade.py
