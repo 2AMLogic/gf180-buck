@@ -3,6 +3,7 @@
 Run: python3 -I -m unittest discover sim/lib
 """
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -92,6 +93,9 @@ class EnvTest(unittest.TestCase):
         self.assertEqual((e["report"], e["status"], e["backend"]), ("rep.json", "pass", "batch"))
         self.assertEqual(list(e), ["report", "status", "backend", "remote"])
         self.assertIsNone(recordkit.report_env({}, "/x/rep.json")["backend"])
+        f = recordkit.report_env(rep, "/x/rep.json", path_key="file")
+        self.assertEqual(list(f), ["file", "status", "backend", "remote"])
+        self.assertEqual((f["file"], f["status"], f["backend"], f["remote"]), ("rep.json", "pass", "batch", e["remote"]))
 
     def test_runner_provenance_is_carried(self):
         """The four provenance fields by name: the runner's klt, not the grading host's, is what a
@@ -511,9 +515,8 @@ class CoverageFailuresTest(unittest.TestCase):
 
 
 def load_collector(bench):
-    """Import sim/<bench>/collect.py by path -- the bench directories carry hyphens
-    (same loader as test_collect_step_gate.py)."""
-    import importlib.util
+    """Import sim/<bench>/collect.py by path -- the bench directories carry hyphens.
+    The one loader behind every sim/lib test module that drives a collector."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", bench, "collect.py")
     spec = importlib.util.spec_from_file_location("collect_" + bench.replace("-", "_"), path)
     mod = importlib.util.module_from_spec(spec)

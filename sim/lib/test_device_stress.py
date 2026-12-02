@@ -14,9 +14,10 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 DS = os.path.join(ROOT, "sim", "device-stress")
-sys.path.insert(0, DS)
 sys.path.insert(0, HERE)
-import collect  # noqa: E402
+from test_recordkit import load_collector  # noqa: E402
+
+collect = load_collector("device-stress")
 
 
 def unit(uid, sw_min=0.0, term=5.0, settled=True, edge_ok=True, dead=(2e-9, 4e-9), overlap=0.0):
@@ -27,7 +28,7 @@ def unit(uid, sw_min=0.0, term=5.0, settled=True, edge_ok=True, dead=(2e-9, 4e-9
 
 
 def row(units, fn, expected):
-    return collect.judge(units, "x", fn, expected, "t", {})
+    return collect.judge(units, fn, expected, "t", {})
 
 
 class VerdictTest(unittest.TestCase):
