@@ -9,6 +9,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import buckmeas as bm  # noqa: E402
 import rawgrade as rg  # noqa: E402
 
 F = 1.9e6  # deliberately not the 2 MHz buckmeas default: the clock must come from V(sw)
@@ -16,6 +17,17 @@ T = 1.0 / F
 VIN, ILOAD, VO = 5.0, 0.25, 1.8
 DUTY = 0.36
 I_SRC = 0.1  # A drawn from the board-side source -> Pin = 0.5 W -> eta = 0.9
+
+
+def ringing_square(n_cycles, vin=VIN):
+    """Samples of a switch node that rings after every rising edge: it falls from
+    the rail to 1.6 V (above vin/4, so the guard is not re-armed) and climbs back
+    over vin/2 before it drops to 0.2 V. The k-th real edge is t[5k] -> t[5k+1]."""
+    t, v = [0.0], [0.2]
+    for k in range(n_cycles):
+        t += [k * T + 0.3 * T, k * T + 0.4 * T, k * T + 0.5 * T, k * T + 0.6 * T, (k + 1) * T]
+        v += [vin, 1.6, vin, 0.2, 0.2]
+    return t, v
 
 
 def write_raw(path, n_cycles, vout_fn=None, per_cycle=100, t0=0.0, names=None, skip_cycle=None):
@@ -155,6 +167,41 @@ class ClockFromCrossingsTest(unittest.TestCase):
         r = rg.grade(self.path_for_grade, VIN, ILOAD, step_max=T / 100 * 1.001)
         self.assertFalse(r["graded"])
         self.assertTrue(r["reason"].startswith("fewer than 41 switching cycles in the saved tail"))
+
+
+class SwRisingCrossingsTest(unittest.TestCase):
+    """The guarded switch-node detector behind every bench clock is the one the
+    R7 grade reads, so ringing and window end points agree between the two."""
+
+    def test_ringing_re_crossings_are_not_edges(self):
+        t, v = ringing_square(50)
+        xs = rg.sw_rising_crossings(t, v, VIN)
+        # exact: the inline interpolation the clock was read with before the detector was shared
+        self.assertEqual(xs, [t[5 * k] + (2.5 - 0.2) / (5.0 - 0.2) * (t[5 * k + 1] - t[5 * k]) for k in range(50)])
+        self.assertEqual(len(bm.crossings(t, v, VIN / 2)), 100)  # unguarded, the ring doubles the count
+        clk = rg.clock_from_crossings(xs)
+        self.assertEqual(clk["crossings"], 50)
+        self.assertAlmostEqual(clk["f_hz"], F, delta=1.0)
+
+    def test_r7_agrees_on_the_same_window(self):
+        t, v = ringing_square(60)
+        xs = rg.sw_rising_crossings(t, v, VIN)
+        windows = [(xs[3], xs[17]),  # bounded by exact crossings: both end points count
+                   (xs[0], xs[59]),  # the whole trace
+                   (11 * T + 0.1 * T, 13 * T + 0.2 * T),  # first edge armed by a sample before t0
+                   (xs[20], xs[20])]  # a single crossing: no cycle, no value
+        for t0, t1 in windows:
+            in_win = [x for x in xs if t0 <= x <= t1]
+            r = bm.switching_frequency(t, v, VIN, t0, t1, min_cycles=1)
+            self.assertEqual(r["cycles"], max(len(in_win) - 1, 0), (t0, t1))
+            self.assertEqual(r["available"], len(in_win) >= 2, (t0, t1))
+            if r["available"]:
+                self.assertEqual(r["hz"], (len(in_win) - 1) / (in_win[-1] - in_win[0]))
+
+    def test_collectors_minimum_is_unchanged(self):
+        # soft-start, load-step and current-limit call this entry point with three arguments
+        t, v = ringing_square(5)
+        self.assertEqual(len(rg.sw_rising_crossings(t, v, VIN)), 5)
 
 if __name__ == "__main__":
     unittest.main()
