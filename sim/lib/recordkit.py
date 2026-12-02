@@ -176,12 +176,13 @@ def remote_subset(report, fields=REMOTE_FIELDS):
     return {k: remote.get(k) for k in fields}
 
 
-def report_env(report, path, fields=REMOTE_FIELDS):
-    """{report file, backend, status, remote subset} of one klt sim report. The old remote["jobs"]
-    read is gone: klt never wrote that key -- a sharded run's job list is remote.fleet[], which
-    remote_subset() summarises into the remote block, ids included."""
-    return {"report": os.path.basename(path), "status": report.get("status"),
-            "backend": backend_resolved(report), "remote": remote_subset(report, fields)}
+def report_env(report, path, path_key="report"):
+    """{report file, backend, status, remote subset} of one klt sim report, the file under
+    `path_key`: "report" in a reports[] list, "file" for a bench's single report. The old
+    remote["jobs"] read is gone: klt never wrote that key -- a sharded run's job list is
+    remote.fleet[], which remote_subset() summarises into the remote block, ids included."""
+    return {path_key: os.path.basename(path), "status": report.get("status"),
+            "backend": backend_resolved(report), "remote": remote_subset(report)}
 
 
 def _bounded_reason(message, tail=DIAG_MSG_TAIL):

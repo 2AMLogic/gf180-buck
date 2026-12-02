@@ -82,7 +82,7 @@ def min_unit(c):
     # this bench reads f_sw on a deliberately short hold after the load step, so it keeps its
     # own minimum (3 crossings) rather than the 41 a graded steady-state tail needs
     f_sw = rawgrade.clock_from_crossings(xs, min_crossings=3)["f_hz"]
-    tt, (ii,) = buckmeas.window(t, [il], t0, t[-1])
+    _, (ii,) = buckmeas.window(t, [il], t0, t[-1])
     u.update(vout_at_load_start_v=d["v(out)"][0], in_regulation_at_load_start=d["v(out)"][0] >= V_REG_MIN)
     u.update(trip=ev, n_trip_assertions=ev["n_assertions"], peak_il_a=max(ii), f_sw_hz=f_sw,
              f_cycles=max(len(xs) - 1, 0), f_min_condition=None if f_sw is None else f_sw <= F_MIN_HZ,
@@ -143,12 +143,9 @@ def main(argv=None):
     mn = [min_unit(c) for c in reps["min"]["corners"]]
     rows = judge(ramp, mn)
     ts, sha, hdr = recordkit.header(HERE)
-
-    def env(k, p):
-        return recordkit.report_env(reps[k], p)
     rec = {
         "record": "simulated, not measured; pre-layout; spec R16",
-        "environment": {**hdr, "reports": [env("ramp", a.ramp), env("min", a.mn)],
+        "environment": {**hdr, "reports": [recordkit.report_env(reps[k], p) for k, p in (("ramp", a.ramp), ("min", a.mn))],
                         "corner_matrix": cm,
                         "files_sha256": recordkit.files_sha256(
                             HERE, ("bench.spice", "request_ramp.json", "request_min.json", "gen_requests.py"),

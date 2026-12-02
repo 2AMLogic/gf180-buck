@@ -13,7 +13,6 @@ committed, so none is used.
 
 Run: python3 -m unittest discover sim/lib
 """
-import importlib.util
 import math
 import os
 import re
@@ -26,6 +25,7 @@ SIM_ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import buckmeas as bm  # noqa: E402
 import stressmeas as sm  # noqa: E402
+from test_recordkit import load_collector  # noqa: E402
 
 F = 2.0e6                                      # Hz, inside the R7 band: STEP_MAX_S is this run's T/200
 T = 1.0 / F
@@ -38,15 +38,6 @@ SS_CYCLES = 130      # R7 reads the fundamental over >= 100 settled cycles (buck
 # every vector any of the three collectors asks for, including the averaged load-step bench's
 ALL_VECTORS = ("time", "i(lind)", "v(out)", "v(sw_d)", "v(vsrc)", "i(vsrc)", "v(xtop.trip)",
                "v(vo)", "i(l1)")
-
-
-def load_collector(bench):
-    """Import sim/<bench>/collect.py by path -- the bench directories carry hyphens."""
-    path = os.path.join(SIM_ROOT, bench, "collect.py")
-    spec = importlib.util.spec_from_file_location("collect_" + bench.replace("-", "_"), path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 def write_raw(path, n_cycles, dt, iload=0.25, names=ALL_VECTORS, i_src=None):
@@ -625,10 +616,10 @@ class DeviceStressStepGateTest(unittest.TestCase):
         return self.mod.unit_record(self.ds_corner(self.raw[label], cid))
 
     def r2(self, units):
-        return self.mod.judge(units, "r2", self.mod.r2_margin, self.mod.EXPECTED["ctyp"], "stress", {})
+        return self.mod.judge(units, self.mod.r2_margin, self.mod.EXPECTED["ctyp"], "stress", {})
 
     def r14(self, units):
-        return self.mod.judge(units, "r14", self.mod.r14_margin, self.mod.EXPECTED["ctyp"], "dead time", {})
+        return self.mod.judge(units, self.mod.r14_margin, self.mod.EXPECTED["ctyp"], "dead time", {})
 
     def test_a_compliant_run_is_still_graded_settled_and_edge_ok(self):
         for label in ("ok", "tol"):

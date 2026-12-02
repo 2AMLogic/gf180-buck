@@ -71,11 +71,7 @@ def unit_record(corner, bench):
     return u
 
 
-def brief(u, field):
-    return {"id": u["id"], field: u.get(field)}
-
-
-def judge_row(units, field, lo, hi, what, binding="worst"):
+def judge_row(units, field, lo, hi, what):
     """Generic [lo, hi] row over `units`. Binding = valued unit farthest outside (or closest to) the band."""
     valued = [u for u in units if u.get(field) is not None]
     novalue = [u["id"] for u in units if u.get(field) is None]

@@ -100,7 +100,7 @@ def unit_record(corner):
     return u
 
 
-def status_of(u, key, margin):
+def status_of(u, margin):
     """('fail'|'pass'|'no_value', margin). Fail beats everything (observed anywhere in the saved window)."""
     if margin is None:
         return "no_value"
@@ -132,11 +132,11 @@ def r14_margin(u):
     return min(cands) if cands else None
 
 
-def judge(units, name, margin_fn, expected, what, extra):
+def judge(units, margin_fn, expected, what, extra):
     marks = []
     for u in units:
         m = margin_fn(u)
-        marks.append((u, m, status_of(u, name, m)))
+        marks.append((u, m, status_of(u, m)))
     fails = [x for x in marks if x[2] == "fail"]
     passes = [x for x in marks if x[2] == "pass"]
     novalue = [x for x in marks if x[2] == "no_value"]
@@ -168,9 +168,7 @@ def main(argv=None):
         "record": "simulated, not measured; pre-layout; C-%s x loads %s mA = %d units (%d corner points)" % (
             "full" if a.set == "grid" else "typ", [int(x * 1000) for x in LOADS], len(units), n_corners),
         "environment": {**env, "local_grader_python": sys.version.split()[0], "local_ngspice_banner": recordkit.ngspice_banner(),
-                        "report": {"file": os.path.basename(a.report), "status": rep.get("status"),
-                                   "backend": recordkit.backend_resolved(rep),
-                                   "remote": recordkit.remote_subset(rep)},
+                        "report": recordkit.report_env(rep, a.report, path_key="file"),
                         "corner_matrix": cm,
                         "files_sha256": recordkit.files_sha256(
                             HERE, ("bench.spice", "../steady-state/opamp_two_stage.spice", "request_%s.json" % a.set, "gen_requests.py"),
@@ -189,11 +187,11 @@ def main(argv=None):
             "threshold": "per-unit constant-current Vth of a 10 um replica of each power device at its drawn L, 100 nA * W/L (bench.spice), same corner",
             "corner_set": a.set},
         "units": [{k: v for k, v in u.items() if k not in ("dead_time_saved_window",)} for u in units]}
-    r2 = judge(units, "r2", r2_margin, EXPECTED[a.set],
+    r2 = judge(units, r2_margin, EXPECTED[a.set],
                "SW >= -0.7 V (die side, also vs the die ground) and every power-device Vgs / Vds / Vgd <= 6.0 V, peaks over the saved window, no transient credit",
                {"limits": {"sw_min_v": sm.R2_SW_MIN, "terminal_max_v": sm.R2_TERM_MAX},
                 "margin": "min(sw_min + 0.7, 6.0 - max(|terminal|, sw_max)); negative = failing"})
-    r14 = judge(units, "r14", r14_margin, EXPECTED[a.set],
+    r14 = judge(units, r14_margin, EXPECTED[a.set],
                 "dead time 1..6 ns (typ 3 ns) at |Vgs| = Vth, zero overlap (no time with both |Vgs| above Vth), buck_top, closed loop",
                 {"limits": {"min_s": R14_MIN, "typ_s": R14_TYP, "max_s": R14_MAX},
                  "zero_overlap": {u["id"]: (None if not u.get("dead_time") else
