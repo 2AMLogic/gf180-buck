@@ -37,7 +37,7 @@ LAYERS = {
     "NPLUS": (32, 0), "PPLUS": (31, 0), "CONTACT": (33, 0),
     "METAL1": (34, 0), "VIA1": (35, 0), "METAL2": (36, 0), "VIA2": (38, 0),
     "METAL3": (42, 0), "M3SLOT": (42, 3), "M3LABEL": (42, 10),
-    "M2LABEL": (36, 10), "M1LABEL": (34, 10),
+    "M2LABEL": (36, 10),
     "PAD": (37, 0),
     # not a PDK layer: floorplan reservation for undrawn control blocks
     "RESERVE": (998, 0), "DIE": (999, 0),
@@ -101,7 +101,6 @@ def required(iout_a):
 
 class Gen:
     def __init__(self, iout_a):
-        self.iout = iout_a
         self.dev = parse_power_stage()
         self.req = required(iout_a)
         self.ly = db.Layout()
@@ -185,8 +184,8 @@ class Gen:
         ngc = int((wrow - 2 * SD) / 2.0)
         c.insert(db.DCellInstArray(gc.cell_index(), db.DTrans(snap(SD + 0.5), snap(gy - CT / 2)),
                                    db.DVector(2.0, 0), db.DVector(0, 0), ngc, 1))
-        g = dict(p=p, wrow=wrow, H=H, yS=(yS_bot, yS_top), yD=(yD_bot, yD_top), yG=(gr_bot, gr_top),
-                 ybot=gr_bot, ytop=yD_top, ncont=ncont, nS=nfing // 2 + 1, nD=nfing // 2)
+        g = dict(wrow=wrow, yS=(yS_bot, yS_top), yD=(yD_bot, yD_top),
+                 yG=(gr_bot, gr_top), ybot=gr_bot, ytop=yD_top)
         return c, g
 
     # ------------------------------------------------------------- stack
@@ -249,32 +248,30 @@ class Gen:
         self.info["trunk_y"] = dict(GND=(y_gnd0, y_gnd1), SW=(y_sw0, y_sw1), VIN=(y_vin0, y_vin1))
 
         # ---- Metal3 trunks, slots, labels
-        def m3_trunk(net, ya, yb, label_x):
+        def m3_trunk(net, ya, yb):
             self.box(top, "METAL3", x_lo, ya, x_hi, yb)
-            t = T[net]
             # slots parallel to the current (x direction): metal rows of SLOT_PITCH_MIN between slots,
             # slot rows staggered by half a slot period (MSLOT.6)
-            for k in range(1, t["rows"]):
+            for k in range(1, T[net]["rows"]):
                 ys = ya + k * SLOT_PITCH_MIN + (k - 1) * SLOT_W
                 x = x_lo + SLOT_EDGE + (0 if k % 2 else (SLOT_LEN + SLOT_GAP) / 2)
-                while x + 20.0 < x_hi - SLOT_EDGE - TAIL_PAD_FREE[net]:
-                    xe = min(x + SLOT_LEN, x_hi - SLOT_EDGE - TAIL_PAD_FREE[net])
+                while x + 20.0 < x_hi - SLOT_EDGE:
+                    xe = min(x + SLOT_LEN, x_hi - SLOT_EDGE)
                     if xe - x >= 10.0:
                         self.box(top, "M3SLOT", x, ys, xe, ys + SLOT_W)
                     x += SLOT_LEN + SLOT_GAP
-            top.shapes(self.L["M3LABEL"]).insert(db.DText(net, db.DTrans(snap(label_x), snap((ya + yb) / 2))))
-        # slot-free zone at the tail end (the pads sit there)
-        TAIL_PAD_FREE = {"VIN": 0.0, "SW": 0.0, "GND": 0.0}
-        m3_trunk("GND", y_gnd0, y_gnd1, x_lo + 3)
-        m3_trunk("SW", y_sw0, y_sw1, x_lo + 3)
-        m3_trunk("VIN", y_vin0, y_vin1, x_lo + 3)
+            top.shapes(self.L["M3LABEL"]).insert(db.DText(net, db.DTrans(snap(x_lo + 3), snap((ya + yb) / 2))))
+
+        m3_trunk("GND", y_gnd0, y_gnd1)
+        m3_trunk("SW", y_sw0, y_sw1)
+        m3_trunk("VIN", y_vin0, y_vin1)
 
         # ---- arrays
         cnt = {k: {"CONTACT": 0, "VIA1": 0, "VIA2": 0} for k in ("VIN", "SW_HS", "SW_LS", "GND")}
         self.build_array(top, row_hs, g_hs, rows_hs, pitch_hs, y_hs0 + 4.0, y_hs0, y_hs1, n_per,
-                         dict(A="VIN", B="SW_HS"), cnt, "HS", y_sw1, y_vin0, T)
+                         dict(A="VIN", B="SW_HS"), cnt, "HS", y_sw1, y_vin0)
         self.build_array(top, row_ls, g_ls, rows_ls, pitch_ls, y_ls0, y_ls0, y_ls1, n_per,
-                         dict(A="GND", B="SW_LS"), cnt, "LS", y_gnd1, y_sw0, T)
+                         dict(A="GND", B="SW_LS"), cnt, "LS", y_gnd1, y_sw0)
         self.info["drawn_cuts"] = cnt
 
         # ---- Nwell for the pfet array; body ties
@@ -308,9 +305,8 @@ class Gen:
         self.info["die"] = dict(x=[die[0], die[2]], y=[die[1], die[3]])
         self.info["power_bbox"] = dict(x=[x_lo, x_hi], y=[y_gnd0, y_vin1])
         self.info["array_bbox"] = dict(HS=[0, y_hs0, W, y_hs1], LS=[0, y_ls0, W, y_ls1])
-        return top
 
-    def build_array(self, top, row, g, nrows, pitch, y0, yreg0, yreg1, n_per, grp, cnt, tag, y_trunk_a, y_trunk_b, T):
+    def build_array(self, top, row, g, nrows, pitch, y0, yreg0, yreg1, n_per, grp, cnt, tag, y_trunk_a, y_trunk_b):
         """Rows, Metal2 straps, Via1/Via2, Metal3 strips and the gate bus for one array."""
         W = n_per * PERIOD
         # rows: local origin (0,0) is COMP bottom-left; row bottom (gate rail) is g['ybot']
@@ -374,9 +370,9 @@ class Gen:
         # strip and shorted GH to VIN / GL to GND (#201)
         gtag = "GH" if tag == "HS" else "GL"
         bus_x0 = snap(TIE_X_L + TIE_M2_HI + GATE_BUS_TIE_CLEAR)
-        self.box(top, "METAL2", bus_x0, gate_bus_y[0], W - 0.0, gate_bus_y[1])
+        self.box(top, "METAL2", bus_x0, gate_bus_y[0], W, gate_bus_y[1])
         top.shapes(self.L["M2LABEL"]).insert(db.DText(gtag, db.DTrans(snap(bus_x0 + GSTRAP_W), snap((gate_bus_y[0] + gate_bus_y[1]) / 2))))
-        self.gate_bus_rect[gtag] = (bus_x0, gate_bus_y[0], W - 0.0, gate_bus_y[1])
+        self.gate_bus_rect[gtag] = (bus_x0, gate_bus_y[0], W, gate_bus_y[1])
         # Metal3 strips: A strips hang from the far trunk, B strips from the near trunk
         for k in range(n_per):
             x0 = k * PERIOD
@@ -400,14 +396,14 @@ class Gen:
             top.insert(db.DCellInstArray(ct.cell_index(), db.DTrans(snap(x + 0.49), snap(y0 + 0.2)), db.DVector(0, 0), db.DVector(0, CT_P), 1, nct))
             self.box(top, "METAL1", x + 0.3, y0, x + 0.9, y1)
             self.box(top, "METAL2", x + TIE_M2_LO, min(y0, y_trunk), x + TIE_M2_HI, max(y1, y_trunk))
-            self.via_array(top, "VIA1", x + 0.3, y0, x + 0.9, y1, VS, VS_P, 0.06)
+            self.via_array(top, "VIA1", x + 0.3, y0, x + 0.9, y1, VS, VS_P, VIA_ENC)
             # Via2 into the trunk, over the metal the cuts land on: the
             # intersection of the tie's Metal2 extent with the Metal3 trunk
             # band (a band centred on y_trunk can hang off the Metal2 strip)
             ty0, ty1 = self.info["trunk_y"][net]
             m2a, m2b = min(y0, y_trunk), max(y1, y_trunk)
             ya, yb = max(m2a, ty0), min(m2b, ty1)
-            self.via_array(top, "VIA2", x + TIE_M2_LO, ya, x + TIE_M2_HI, yb, VS, VS_P, 0.06)
+            self.via_array(top, "VIA2", x + TIE_M2_LO, ya, x + TIE_M2_HI, yb, VS, VS_P, VIA_ENC)
             self.m2_power.setdefault(net, []).append((x + TIE_M2_LO, m2a, x + TIE_M2_HI, m2b))
 
     def assert_gate_bus_isolated(self):
