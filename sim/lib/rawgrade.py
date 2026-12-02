@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """rawgrade: grade one klt-sim switching-converter corner with sim/lib/buckmeas.py.
 
 Input: the corner's ngspice ASCII `waveform.raw` (vectors v(out) i(lind) v(sw_d)
@@ -7,10 +6,8 @@ oscillator free-runs, so the cycle boundaries buckmeas needs are taken from the
 run itself: rising crossings of Vin/2 on V(sw) (the R7 definition) give the
 period and the clock phase over the whole saved tail; buckmeas then grades whole
 cycles of that period. Pin is taken at the board-side source: -v(vsrc)*i(vsrc).
-Stdlib only. Exit 0 = graded (settled or not; see `settle.settled`), 1 = unusable input.
+Stdlib only.
 """
-import argparse
-import json
 import os
 import sys
 
@@ -102,29 +99,3 @@ def grade(raw_path, vin, iload, step_max):
         "window_s": [t[0], t[-1]]}
     res["graded"] = True
     return res
-
-
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("raw")
-    ap.add_argument("--vin", type=float, required=True, help="board-side Vin of this corner [V]")
-    ap.add_argument("--iload", type=float, required=True, help="load current [A]")
-    ap.add_argument("--step-max", type=float, default=buckmeas.STEP_MAX_S, help="spec 0.4 max step [s]")
-    ap.add_argument("--out")
-    a = ap.parse_args(argv)
-    try:
-        res = grade(a.raw, a.vin, a.iload, a.step_max)
-    except (OSError, ValueError) as exc:
-        print("grade.py: %s" % exc, file=sys.stderr)
-        return 1
-    text = json.dumps(res, indent=1)
-    if a.out:
-        with open(a.out, "w") as fh:
-            fh.write(text + "\n")
-    else:
-        print(text)
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
