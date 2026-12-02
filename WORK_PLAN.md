@@ -15,7 +15,7 @@ placement in this document, before starting on it.
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — only a human merge decision is missing.
 
 - **#254**: chore: resync installed Loom surfaces
-- **#265**: chore(loom): resync installed Loom to v0.20.69
+- **#270**: chore(loom): resync installed Loom to v0.20.70
 
 ## Very Important
 
@@ -46,6 +46,7 @@ _None._
 Issues currently being built (`loom:building`).
 
 - **#173**: design/averaged/records: six committed records re-inline a byte-identical 3404-line payload (24,669 of design/'s 29,098 lines)
+- **#271**: Share the switch-node ringing guard between clock extraction and R7 grading
 
 ## PRs Awaiting Review
 
@@ -58,7 +59,7 @@ _None._
 PRs that passed review and are queued for Champion auto-merge (`loom:pr`).
 
 - **#254**: chore: resync installed Loom surfaces
-- **#265**: chore(loom): resync installed Loom to v0.20.69
+- **#270**: chore(loom): resync installed Loom to v0.20.70
 
 ## Proposed
 
@@ -73,12 +74,11 @@ Issues carrying `loom:curated`.
 - **#109**: Lay out gate_drive and connect GH/GL to the power-stage gate buses (first split of #62) *(curated)*
 - **#123**: Resize gate_drive final stages MP_HG5/MP_LG5: 0.189 um fingers below the 0.30 um Dualgate COMP minimum (r7-q53) *(curated)*
 - **#173**: design/averaged/records: six committed records re-inline a byte-identical 3404-line payload (24,669 of design/'s 29,098 lines) *(curated)*
+- **#274**: Run the PR 273 item 9 attestation on a batch-enabled worker *(curated)*
 
 ## Proposed (Architect / Hermit)
 
 - **#96**: Remove 600-line buck_top_kelvin.spice copy: 6-line delta from buck_top.spice *(hermit)*
-- **#257**: Gate the sim/buck-ideal record write: 25 of 27 records carry byte-identical evidence *(hermit)*
-- **#261**: Remove the never-invoked CLI from sim/lib/rawgrade.py (no caller in any commit; misnames itself grade.py) *(hermit)*
 
 ## Epics
 
@@ -92,10 +92,10 @@ _None._
 | Very important | 1 |
 | Important | 7 |
 | Ready (`loom:issue`) | 0 |
-| In Progress (`loom:building`) | 1 |
+| In Progress (`loom:building`) | 2 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 2 |
-| Curated | 9 |
-| Architect / Hermit proposals | 3 |
+| Curated | 10 |
+| Architect / Hermit proposals | 1 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->

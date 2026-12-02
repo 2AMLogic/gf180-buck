@@ -5,6 +5,8 @@ Maintained by the Guide role.
 
 ### 2026-12-02
 
+- **PR #269**: feat(sim): gate the buck-ideal record write on the evidence fields
+- **Issue #257** (closed): Gate the sim/buck-ideal record write: 25 of 27 records carry byte-identical evidence
 - **PR #267**: refactor: drop the never-invoked CLI from sim/lib/rawgrade.py
 - **Issue #261** (closed): Remove the never-invoked CLI from sim/lib/rawgrade.py (no caller in any commit; misnames itself grade.py)
 
