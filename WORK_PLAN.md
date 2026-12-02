@@ -52,7 +52,7 @@ Issues currently being built (`loom:building`).
 
 PRs waiting on Judge (`loom:review-requested`).
 
-_None._
+- **#286**: chore(loom): resync installed Loom to v0.20.69
 
 ## Approved (Awaiting Merge)
 
@@ -79,7 +79,6 @@ Issues carrying `loom:curated`.
 ## Proposed (Architect / Hermit)
 
 - **#96**: Remove 600-line buck_top_kelvin.spice copy: 6-line delta from buck_top.spice *(hermit)*
-- **#279**: Route soft-start and device-stress report provenance through recordkit.report_env, share one test collector loader, and drop dead collector helpers *(hermit)*
 
 ## Epics
 
@@ -94,9 +93,9 @@ _None._
 | Important | 7 |
 | Ready (`loom:issue`) | 0 |
 | In Progress (`loom:building`) | 2 |
-| PRs awaiting review | 0 |
+| PRs awaiting review | 1 |
 | Approved PRs awaiting merge | 2 |
 | Curated | 10 |
-| Architect / Hermit proposals | 2 |
+| Architect / Hermit proposals | 1 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->

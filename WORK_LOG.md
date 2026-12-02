@@ -5,6 +5,8 @@ Maintained by the Guide role.
 
 ### 2026-12-02
 
+- **PR #285**: refactor: simplify Metal3 slotting and trim unused layout data
+- **Issue #283** (closed): Remove false TAIL_PAD_FREE pad-slot scaffolding and unread leftovers from layout/gen_layout.py (GDS unchanged)
 - **PR #281**: refactor(sim): consolidate report_env, test loader, drop dead code
 - **Issue #279** (closed): Route soft-start and device-stress report provenance through recordkit.report_env, share one test collector loader, and drop dead collector helpers
 - **PR #269**: feat(sim): gate the buck-ideal record write on the evidence fields
