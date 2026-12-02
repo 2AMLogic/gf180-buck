@@ -1,8 +1,8 @@
 """Tripwire: Guide's docs staging set vs evidence-pinned hygiene files.
 
-Guide's Document Maintenance phase stages a fixed file set inside
-create_docs_pr() in .loom/roles/guide.md. On this repo some of those files are
-evidence-pinned: their content hash is committed in a
+Guide's create_docs_pr() calls stage_docs_paths() in .loom/roles/guide.md.
+The helper skips files listed in guide.docsMaintenance.pinnedPaths. Some of
+the remaining files have their content hashes committed in a
 manifests/item*-inventory.json hygiene[] attestation, and CI re-verifies it on
 every PR, so a docs PR that edits a pinned file without re-attesting can never
 pass. See "Item 10 (repo hygiene) and the verdict of record" in
@@ -11,11 +11,7 @@ manifests/README.md for the regeneration cascade a pinned edit must perform.
 This test is green while the overlap between the staged set and the pinned set
 is exactly ALLOWED_OVERLAP, and goes red with a named cause if a future Loom
 resync widens the staged set onto another pinned file or shrinks it off the
-allowlist. If the create_docs_pr
-staging anchor cannot be parsed it FAILS rather than skips: an unparseable
-anchor must never read as a pass. The generic defect (hardcoded staging set,
-mergeability-blind skip of an open docs PR) is filed upstream at
-rjwalters/loom#13897.
+allowlist. An unrecognized staging set raises ValueError.
 """
 
 import json
@@ -33,31 +29,43 @@ MANIFESTS_DIR = Path(__file__).resolve().parent
 # together, or stop staging the file.
 ALLOWED_OVERLAP = {"README.md"}
 
-_ANCHOR_MOVED = "the `create_docs_pr` staging anchor moved - re-point this test"
+_ANCHOR_MOVED = "Guide's docs staging anchor moved - re-point this test"
+_GIT_ADD = re.compile(r"^[ \t]*git[ \t]+(?:-C[ \t]+\S+[ \t]+)?add[ \t]+(.+)$", re.M)
 
 
-def staged_paths(guide_text):
-    """Literal paths staged by create_docs_pr()'s fixed `git add` line.
-
-    Raises ValueError when the function anchor or a literal staging path cannot
-    be found: an unparseable staging set would otherwise make the overlap check
-    pass vacuously on an empty set. Shell-expanded arguments (the per-file
-    archive `git add` loop) are not literal staged paths and are ignored.
-    """
-    joined = re.sub(r"\\\n\s*", " ", guide_text)
-    anchor = re.search(r"^create_docs_pr\(\)\s*\{", joined, re.M)
-    if anchor is None:
+def function_body(guide_text, name):
+    match = re.search(rf"^{name}\(\) *\{{\n(.*?)^\}}$", guide_text, re.M | re.S)
+    if match is None:
         raise ValueError(_ANCHOR_MOVED)
-    body = joined[anchor.end():]
-    close = re.search(r"^\}", body, re.M)
-    body = body[: close.start()] if close else body[:4000]
+    return match.group(1)
+
+
+def staged_paths(guide_text, excluded=()):
+    """Fixed docs staged by the caller and its pin-filtered staging helper."""
+    joined = re.sub(r"\\\n\s*", " ", guide_text)
+    body = function_body(joined, "create_docs_pr")
+    # Direct literal adds bypass the helper's exclusions. Archive paths are
+    # shell-expanded and outside the fixed document set.
     paths = set()
-    for add in re.finditer(r"^\s*git\s+(?:-C\s+\S+\s+)?add\s+(.+)$", body, re.M):
-        for token in add.group(1).split():
+    for args in _GIT_ADD.findall(body):
+        for token in args.split():
             token = token.strip("'\"")
             if token.startswith("-") or "$" in token or "`" in token:
                 continue
             paths.add(token)
+    if re.search(r"^[ \t]*stage_docs_paths[ \t]*$", body, re.M):
+        helper = function_body(joined, "stage_docs_paths")
+        # Accept only a complete list of plain path literals. A mixture such
+        # as "README.md $MORE" would otherwise hide changes to the overlap.
+        loops = re.findall(r"^[ \t]*for doc_path in ([^;\n]+); do$", helper, re.M)
+        if len(loops) != 1:
+            raise ValueError(_ANCHOR_MOVED)
+        docs = loops[0].split()
+        if not docs or not all(re.fullmatch(r"[\w./-]+", path) for path in docs):
+            raise ValueError(_ANCHOR_MOVED)
+        if _GIT_ADD.findall(helper) != ["-- $staged_paths"]:
+            raise ValueError(_ANCHOR_MOVED)
+        return paths | (set(docs) - set(excluded))
     if not paths:
         raise ValueError(_ANCHOR_MOVED)
     return paths
@@ -112,8 +120,10 @@ class DocsStagingPins(unittest.TestCase):
         self.assertTrue(
             inventories, "no manifests/item*-inventory.json found - glob broke"
         )
-        overlap = staged_paths(GUIDE_PATH.read_text()) & pinned_paths(inventories)
-        check_overlap(overlap)
+        config = json.loads((REPO_ROOT / ".loom/config.json").read_text())
+        excluded = config.get("guide", {}).get("docsMaintenance", {}).get("pinnedPaths", [])
+        staged = staged_paths(GUIDE_PATH.read_text(), excluded)
+        check_overlap(staged & pinned_paths(inventories))
 
     def test_parse_failure_is_a_failure_not_a_pass(self):
         # A resync that moves or rewrites the staging line must fail loudly
@@ -129,9 +139,30 @@ class DocsStagingPins(unittest.TestCase):
             )
         self.assertIn("anchor moved", str(no_literals.exception))
 
+    def test_guide_excludes_configured_path(self):
+        guide = GUIDE_PATH.read_text()
+        unfiltered = staged_paths(guide)
+        self.assertIn("README.md", unfiltered)
+        self.assertEqual(staged_paths(guide, ["README.md"]), unfiltered - {"README.md"})
+
 
 class NegativeCases(unittest.TestCase):
     """Fixture-driven proof the tripwire trips; no .loom/roles/guide.md edit."""
+
+    def test_partly_dynamic_helper_list_fails(self):
+        text = (
+            "stage_docs_paths() {\n"
+            "  for doc_path in README.md $MORE_DOCS; do\n"
+            '    staged_paths="$staged_paths $doc_path"\n'
+            "  done\n"
+            '  git -C "$DOCS_WT" add -- $staged_paths\n'
+            "}\n"
+            "create_docs_pr() {\n"
+            "  stage_docs_paths\n"
+            "}\n"
+        )
+        with self.assertRaisesRegex(ValueError, "anchor moved"):
+            staged_paths(text)
 
     def test_widened_staged_set_fails(self):
         # Staging line widened onto a second pinned path (LICENSE is in
