@@ -41,8 +41,11 @@ in a throwaway environment, not a host install.
 Each bench records its evidence append-only under its `records/`; never edit
 or delete a record. The smoke bench writes a record only when its evidence is
 new (issue #180: identical simulator, PDK, model file, deck sha256 and printed
-numbers as the newest record skip the write, failing open); the other benches
-append one record per run. Commit only the records a PR intends.
+numbers as the newest record skip the write, failing open), and so does the
+ideal-buck bench (issue #257: identical simulator, deck and params sha256,
+settled flag, stop time and every result number as the newest record -- all
+but the repo commit and the UTC stamp -- skip the write, failing open); the
+other benches append one record per run. Commit only the records a PR intends.
 
 Attest it (needs the PDK, ngspice and the fleet, so this is local-only):
 
@@ -119,9 +122,15 @@ restates the run length, step and window.
 devices), external parts P-T and the §0.3 typical package at 2 wires per net,
 Vin 5 V, D = 0.36, 2 MHz, 250 mA, then a 250 -> 450 mA step. It is open loop
 and is **not** a claim against any spec row. `params.json` is the single
-source for the deck and the module; `run.sh` writes
+source for the deck and the module; `run.sh` appends
 `records/<UTC>-<sha>.json` naming the ngspice version, the deck and params
-sha256, the stop time and the step. Bench assumptions the spec does not name
+sha256, the stop time and the step, only when the newest record does not
+already carry this run's evidence (everything but the repo commit and the UTC
+stamp; anything unparseable or incomplete on either side writes, issue #257)
+— a re-run with unchanged evidence prints
+`run.sh: unchanged since <record>; no new record`. A run that did not settle
+is recorded when its evidence is new and fails the run either way. Bench
+assumptions the spec does not name
 (die-side decoupling, a damping resistor in series with the winding
 capacitance, omitted pad capacitance, 3 ns dead time with body diodes) are
 commented in `buck.spice`.

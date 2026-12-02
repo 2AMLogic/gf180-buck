@@ -4,9 +4,11 @@
 # grid, in order. Usage: sim/cold-start.sh
 # Not every attested bench: the rest are hashed in
 # manifests/item9-inventory.json but not run here (see sim/README.md).
-# The smoke bench appends a record only when its evidence is new (issue #180:
-# same simulator, PDK, model file, deck sha256 and numbers as the newest
-# record means no write, failing open); the other benches append a record per
+# The smoke bench (issue #180) and the ideal-buck bench (issue #257) append
+# a record only when their evidence is new: the same simulator, deck sha256
+# and numbers as the newest record means no write, failing open (the smoke
+# bench also compares PDK and model file, the ideal-buck bench its params
+# sha256, settled flag and stop time); the other benches append a record per
 # run. All records are append-only evidence.
 # design/averaged/run.sh sends its grid through `klt sim` (batch fleet); a
 # launch refused for fleet capacity waits up to 600 s with backoff first, and
