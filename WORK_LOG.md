@@ -3,6 +3,11 @@
 Chronological record of merged PRs and closed issues, newest first.
 Maintained by the Guide role.
 
+### 2026-12-02
+
+- **PR #267**: refactor: drop the never-invoked CLI from sim/lib/rawgrade.py
+- **Issue #261** (closed): Remove the never-invoked CLI from sim/lib/rawgrade.py (no caller in any commit; misnames itself grade.py)
+
 ### 2026-11-24
 
 - **PR #250**: docs: record native 30 kA DRC run on klt main, item 3 unmet
