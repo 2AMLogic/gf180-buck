@@ -304,7 +304,7 @@
         "role": "testbench",
         "path": "sim/lib/rawgrade.py",
         "passed": true,
-        "content_hash": "sha256:50529ea5c71a89b66f618ca51b7d7b8d8890e70546afb6123f0c57bdeb2e4cb7"
+        "content_hash": "sha256:c826d5afe2e520676050344041eb4be4ba1db0a61923c16e53e1a9312194cd95"
       },
       {
         "check": "present",
