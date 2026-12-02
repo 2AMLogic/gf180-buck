@@ -36,21 +36,17 @@ ALLOWED_OVERLAP = {"README.md"}
 _ANCHOR_MOVED = "the `create_docs_pr` staging anchor moved - re-point this test"
 
 
-def staged_paths(guide_text):
-    """Literal paths staged by create_docs_pr()'s fixed `git add` line.
-
-    Raises ValueError when the function anchor or a literal staging path cannot
-    be found: an unparseable staging set would otherwise make the overlap check
-    pass vacuously on an empty set. Shell-expanded arguments (the per-file
-    archive `git add` loop) are not literal staged paths and are ignored.
-    """
-    joined = re.sub(r"\\\n\s*", " ", guide_text)
-    anchor = re.search(r"^create_docs_pr\(\)\s*\{", joined, re.M)
+def _function_body(text, name):
+    """Body of the shell function `name() {` up to its closing `}` line."""
+    anchor = re.search(rf"^{name}\(\)\s*\{{", text, re.M)
     if anchor is None:
         raise ValueError(_ANCHOR_MOVED)
-    body = joined[anchor.end():]
+    body = text[anchor.end():]
     close = re.search(r"^\}", body, re.M)
-    body = body[: close.start()] if close else body[:4000]
+    return body[: close.start()] if close else body[:4000]
+
+
+def _literal_add_paths(body):
     paths = set()
     for add in re.finditer(r"^\s*git\s+(?:-C\s+\S+\s+)?add\s+(.+)$", body, re.M):
         for token in add.group(1).split():
@@ -58,9 +54,45 @@ def staged_paths(guide_text):
             if token.startswith("-") or "$" in token or "`" in token:
                 continue
             paths.add(token)
+    return paths
+
+
+def staged_paths(guide_text, config_pinned=()):
+    """Effective paths create_docs_pr() stages, after Guide's own pin filter.
+
+    Two staging shapes are recognized: the legacy fixed `git add` line inside
+    create_docs_pr(), and the current helper, where create_docs_pr() calls
+    stage_docs_paths() and that helper loops over literal doc names and adds
+    those not in `guide.docsMaintenance.pinnedPaths` (`config_pinned`).
+
+    Raises ValueError when the function anchor or a literal staging path cannot
+    be found: an unparseable staging set would otherwise make the overlap check
+    pass vacuously on an empty set. Shell-expanded arguments (the per-file
+    archive `git add` loop) are not literal staged paths and are ignored.
+    """
+    joined = re.sub(r"\\\n\s*", " ", guide_text)
+    body = _function_body(joined, "create_docs_pr")
+    paths = _literal_add_paths(body)
+    if not paths and re.search(r"^\s*stage_docs_paths\b", body, re.M):
+        helper = _function_body(joined, "stage_docs_paths")
+        loop = re.search(r"\bfor\s+\w+\s+in\s+([^;\n]+);\s*do", helper)
+        adds = re.search(r"^\s*git\s+(?:-C\s+\S+\s+)?add\b.*\$", helper, re.M)
+        if loop is None or adds is None:
+            raise ValueError(_ANCHOR_MOVED)
+        names = {t for t in loop.group(1).split() if "$" not in t and "`" not in t}
+        paths = names - set(config_pinned)
+        if not names:
+            raise ValueError(_ANCHOR_MOVED)
+        return paths
     if not paths:
         raise ValueError(_ANCHOR_MOVED)
     return paths
+
+
+def config_pinned_paths():
+    """guide.docsMaintenance.pinnedPaths from .loom/config.json (default [])."""
+    cfg = json.loads((REPO_ROOT / ".loom" / "config.json").read_text())
+    return set(cfg.get("guide", {}).get("docsMaintenance", {}).get("pinnedPaths", []))
 
 
 def pinned_paths(inventories):
@@ -112,7 +144,9 @@ class DocsStagingPins(unittest.TestCase):
         self.assertTrue(
             inventories, "no manifests/item*-inventory.json found - glob broke"
         )
-        overlap = staged_paths(GUIDE_PATH.read_text()) & pinned_paths(inventories)
+        overlap = staged_paths(
+            GUIDE_PATH.read_text(), config_pinned_paths()
+        ) & pinned_paths(inventories)
         check_overlap(overlap)
 
     def test_parse_failure_is_a_failure_not_a_pass(self):
@@ -201,6 +235,50 @@ class NegativeCases(unittest.TestCase):
         }
         overlap = staged_paths(text) & pinned_paths(inventories)
         check_overlap(overlap)  # no crash, and still exactly the allowlist
+
+    HELPER_TEXT = (
+        "stage_docs_paths() {\n"
+        '  for doc_path in WORK_LOG.md WORK_PLAN.md README.md; do\n'
+        '    git -C "$DOCS_WT" add -- $staged_paths\n'
+        "  done\n"
+        "}\n"
+        "create_docs_pr() {\n"
+        "  stage_docs_paths\n"
+        "}\n"
+    )
+
+    def test_helper_shape_stages_all_three_when_unpinned(self):
+        self.assertEqual(
+            staged_paths(self.HELPER_TEXT),
+            {"WORK_LOG.md", "WORK_PLAN.md", "README.md"},
+        )
+
+    def test_helper_shape_honors_config_pins(self):
+        # A path declared in guide.docsMaintenance.pinnedPaths is never staged,
+        # so the overlap shrinks and the allowlist check names the stale entry.
+        eff = staged_paths(self.HELPER_TEXT, {"README.md"})
+        self.assertEqual(eff, {"WORK_LOG.md", "WORK_PLAN.md"})
+        with self.assertRaises(AssertionError) as ctx:
+            check_overlap(eff & {"README.md"})
+        self.assertIn("no longer staged", str(ctx.exception))
+
+    def test_helper_shape_widened_set_fails(self):
+        text = self.HELPER_TEXT.replace("README.md;", "README.md LICENSE;").replace(
+            "README.md do", "README.md LICENSE do"
+        )
+        self.assertIn("LICENSE", staged_paths(text))
+
+    def test_unrecognized_helper_is_a_failure(self):
+        text = (
+            "stage_docs_paths() {\n"
+            '  git -C "$DOCS_WT" add -A\n'
+            "}\n"
+            "create_docs_pr() {\n"
+            "  stage_docs_paths\n"
+            "}\n"
+        )
+        with self.assertRaises(ValueError):
+            staged_paths(text)
 
     def test_archived_files_are_not_staged_paths(self):
         # The per-file archive loop stages shell-expanded paths; they are not
