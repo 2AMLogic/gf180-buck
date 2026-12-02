@@ -115,14 +115,14 @@
         "role": "testbench",
         "path": "sim/buck-ideal/run.sh",
         "passed": true,
-        "content_hash": "sha256:2c8a1ad52f0a7bbeb9451e9723c89755e14d16984cacb178b109716bb95f0d29"
+        "content_hash": "sha256:d60788fa081f2e22d5bbee9d9d1b02740f0c6d2af27a7dc5a044cf157a0885b4"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "sim/cold-start.sh",
         "passed": true,
-        "content_hash": "sha256:99ec41b133b6a65d68e580ea9658fd40bfae10cafd234919d3be92f0d613d642"
+        "content_hash": "sha256:5cbf748491f58a2883dcd7100df30aad30de14df25c7f5e1066fefb100cdc8f1"
       },
       {
         "check": "present",
