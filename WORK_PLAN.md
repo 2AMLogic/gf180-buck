@@ -48,13 +48,12 @@ Issues currently being built (`loom:building`).
 - **#173**: design/averaged/records: six committed records re-inline a byte-identical 3404-line payload (24,669 of design/'s 29,098 lines)
 - **#271**: Share the switch-node ringing guard between clock extraction and R7 grading
 - **#298**: Simplify stressmeas.py redundant waveform scans, bisect dead_time slicing, and dead test locals
-- **#304**: Skip duplicate dead_time scan and GATE_VECTORS check in sim/device-stress/collect.py
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#305**: perf(sim): drop redundant scans in stressmeas peaks and dead time
+_None._
 
 ## Approved (Awaiting Merge)
 
@@ -95,8 +94,8 @@ _None._
 | Very important | 1 |
 | Important | 7 |
 | Ready (`loom:issue`) | 0 |
-| In Progress (`loom:building`) | 4 |
-| PRs awaiting review | 1 |
+| In Progress (`loom:building`) | 3 |
+| PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 2 |
 | Curated | 11 |
 | Architect / Hermit proposals | 1 |
