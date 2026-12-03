@@ -12,7 +12,10 @@ also fails the test.
 """
 
 import json
+import os
 import re
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -30,11 +33,11 @@ ALLOWED_OVERLAP = {"README.md"}
 _ANCHOR_MOVED = "the `create_docs_pr` staging anchor moved - re-point this test"
 
 
-def function_body(text, name):
-    match = re.search(rf"^{name}\(\)\s*\{{(.*?)^\}}", text, re.M | re.S)
+def shell_function(text, name):
+    match = re.search(rf"^{name}\(\)\s*\{{.*?^\}}", text, re.M | re.S)
     if match is None:
         raise ValueError(_ANCHOR_MOVED)
-    return match.group(1)
+    return match.group()
 
 
 def literal_add_paths(body):
@@ -49,23 +52,55 @@ def literal_add_paths(body):
     return paths
 
 
-def staged_paths(guide_text, excluded=()):
+def run_staging_helper(helper, fixture_paths, excluded):
+    """Exercise the extracted helper with unstaged files and read Git's index."""
+    with tempfile.TemporaryDirectory() as tmp:
+        for name in fixture_paths:
+            path = Path(name)
+            if path.is_absolute() or ".." in path.parts or ".git" in path.parts:
+                raise ValueError(f"Invalid staging fixture path: {name}")
+            target = Path(tmp) / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("document edit\n")
+
+        # Intent-to-add makes every fixture edit visible to git diff. Only a
+        # subsequent git add by the helper puts its contents in the cached diff.
+        script = f"""
+git init -q
+git add -N -f -- .
+docs_pinned_paths() {{ printf '%s\\n' "$CONFIGURED_PINS"; }}
+{helper}
+stage_docs_paths >&2
+git diff --cached --name-only -z
+"""
+        result = subprocess.run(
+            ["bash", "-eu", "-c", script], cwd=tmp, capture_output=True, timeout=10,
+            env={
+                "PATH": os.environ["PATH"], "HOME": tmp, "DOCS_WT": tmp,
+                "CONFIGURED_PINS": " ".join(excluded),
+            },
+        )
+        if result.returncode:
+            raise ValueError(f"Guide staging helper failed: {os.fsdecode(result.stderr)}")
+        return {os.fsdecode(path) for path in result.stdout.split(b"\0") if path}
+
+
+def staged_paths(guide_text, excluded=(), inventory_paths=()):
     """Collect direct additions and the fixed paths staged through the helper."""
-    joined = re.sub(r"\\\n\s*", " ", guide_text)
-    create = function_body(joined, "create_docs_pr")
+    create = re.sub(r"\\\n\s*", " ", shell_function(guide_text, "create_docs_pr"))
     paths = literal_add_paths(create)
     if re.search(r"^\s*stage_docs_paths\s*$", create, re.M):
-        stage = function_body(joined, "stage_docs_paths")
-        loop = re.search(r"^\s*for doc_path in ([^;\n]+);\s*do\s*$", stage, re.M)
-        if loop is None or not re.search(
-            r'^\s*git -C "\$DOCS_WT" add -- \$staged_paths(?:[ \t]|$)', stage, re.M
-        ):
+        stage = shell_function(guide_text, "stage_docs_paths")
+        joined = re.sub(r"\\\n\s*", " ", stage)
+        loop = re.search(r"^\s*for doc_path in ([^;\n]+);\s*do\s*$", joined, re.M)
+        if loop is None:
             raise ValueError(_ANCHOR_MOVED)
         candidates = loop.group(1).split()
         if not candidates or any(not re.fullmatch(r"[\w./-]+", path) for path in candidates):
             raise ValueError(_ANCHOR_MOVED)
-        paths.update(set(candidates).difference(excluded))
-        paths.update(literal_add_paths(stage))
+        # Include pins outside the loop so any way of staging one is observable.
+        fixture_paths = set(candidates) | set(inventory_paths) | literal_add_paths(joined)
+        paths.update(run_staging_helper(stage, fixture_paths, excluded))
     elif not paths:
         raise ValueError(_ANCHOR_MOVED)
     return paths
@@ -121,7 +156,8 @@ class DocsStagingPins(unittest.TestCase):
         )
         config = json.loads(CONFIG_PATH.read_text())
         excluded = config.get("guide", {}).get("docsMaintenance", {}).get("pinnedPaths", [])
-        overlap = staged_paths(GUIDE_PATH.read_text(), excluded) & pinned_paths(inventories)
+        pins = pinned_paths(inventories)
+        overlap = staged_paths(GUIDE_PATH.read_text(), excluded, pins) & pins
         check_overlap(overlap)
 
     def test_parse_failure_is_a_failure_not_a_pass(self):
@@ -141,6 +177,24 @@ class DocsStagingPins(unittest.TestCase):
 
 class NegativeCases(unittest.TestCase):
     """Fixture-driven checks for staging and inventory changes."""
+
+    def test_preseeded_staging_list_names_extra_pinned_path(self):
+        text = (
+            'stage_docs_paths() {\n'
+            '  local staged_paths="LICENSE"\n'
+            '  for doc_path in README.md; do\n'
+            '    staged_paths="$staged_paths $doc_path"\n'
+            '  done\n'
+            '  git -C "$DOCS_WT" add -- $staged_paths\n'
+            '}\n'
+            'create_docs_pr() {\n'
+            '  stage_docs_paths\n'
+            '}\n'
+        )
+        inventory_paths = {"README.md", "LICENSE"}
+        overlap = staged_paths(text, inventory_paths=inventory_paths) & inventory_paths
+        with self.assertRaisesRegex(AssertionError, "Extra pinned paths staged: .*LICENSE"):
+            check_overlap(overlap)
 
     def test_delegated_staging_honors_exclusions_and_keeps_direct_adds(self):
         text = (
