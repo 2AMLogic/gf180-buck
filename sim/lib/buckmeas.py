@@ -240,18 +240,21 @@ def efficiency(t, vout, pin, i_load, f_sw, *, t_end=None, t_clk0=0.0, n_cycles=W
     if t0 < t[0] - _EPS_CYCLES / f_sw:
         raise ValueError("efficiency window starts before the data")
     span = t_end - t0
-    pout = i_load * window_mean(t, vout, t0, t_end)
-    pin_w = window_mean(t, pin, t0, t_end)
+    tt, (vv, pp) = window(t, [vout, pin], t0, t_end)
+    pout = i_load * (_integral(tt, vv) / span)
+    pin_w = _integral(tt, pp) / span
     return {**_win_info(t0, t_end, f_sw), "pout_w": pout, "pin_w": pin_w,
             "eta": pout / pin_w if pin_w > 0 else None, "i_load_a": i_load, "span_s": span}
 
 
-def load_step(t, vout, t_step, v_ref, band, f_sw):
+def load_step(t, vout, t_step, v_ref, band, f_sw, *, t_end=None):
     """R12: deviation (larger of under/overshoot about v_ref) and recovery time
     (to the last exit from +-band, measured from t_step). Recovered only if
-    Vout ends the run inside the band for >= 20 consecutive cycles."""
-    t_last = t[-1]
-    tt, (vv,) = window(t, [vout], t_step, t_last)
+    Vout stays inside the band for >= 20 consecutive cycles ending at t_end
+    (the last sample by default)."""
+    if t_end is None:
+        t_end = t[-1]
+    tt, (vv,) = window(t, [vout], t_step, t_end)
     under = max(v_ref - min(vv), 0.0)
     over = max(max(vv) - v_ref, 0.0)
     last_out = None
@@ -268,10 +271,10 @@ def load_step(t, vout, t_step, v_ref, band, f_sw):
         edge = band if vv[last_out] > v_ref else -band
         a, b = vv[last_out] - v_ref, vv[last_out + 1] - v_ref
         t_exit = tt[last_out] + (edge - a) / (b - a) * (tt[last_out + 1] - tt[last_out])
-    recovered = t_exit is not None and (t_last - t_exit) >= BAND_CYCLES / f_sw
-    cycles_after = (t_last - t_step) * f_sw
+    recovered = t_exit is not None and (t_end - t_exit) >= BAND_CYCLES / f_sw
+    cycles_after = (t_end - t_step) * f_sw
     return {
-        "t_step_s": t_step, "t_end_s": t_last, "cycles_after_step": cycles_after,
+        "t_step_s": t_step, "t_end_s": t_end, "cycles_after_step": cycles_after,
         "v_ref_v": v_ref, "band_v": band,
         "undershoot_v": under, "overshoot_v": over, "deviation_v": max(under, over),
         "recovered": recovered,
@@ -291,19 +294,20 @@ def load_step_pair(t, vout, il, f_sw, t_up, t_dn, band, *, t_clk0=0.0, fc_ripple
     back: end of run). The up step's hold is cut at t_dn so the second edge
     cannot leak into it."""
     T = 1.0 / f_sw
-    lp = lowpass(t, vout, fc_ripple)
+    lp = None
     out = {}
-    for name, ts, te, t_hold_end in (("up", t_up, t_dn, t_dn), ("back", t_dn, None, t[-1])):
+    for name, ts, t_hold_end in (("up", t_up, t_dn), ("back", t_dn, t[-1])):
         st = settle(t, vout, il, f_sw, t_end=cycle_floor(ts, f_sw, t_clk0), t_clk0=t_clk0)
         res = {"settle_before_step": st, "available": False}
         if not st["settled"]:
             res["reason"] = "not settled before the step: no value is reported (§0.4)"
             out[name] = res
             continue
+        if lp is None:
+            lp = lowpass(t, vout, fc_ripple)
         end = cycle_floor(t_hold_end, f_sw, t_clk0)
         v_ref = window_mean(t, vout, end - WINDOW_CYCLES * T, end)
-        tt, (vv,) = window(t, [lp], t[0], t_hold_end)
-        ls = load_step(tt, vv, ts, v_ref, band, f_sw)
+        ls = load_step(t, lp, ts, v_ref, band, f_sw, t_end=t_hold_end)
         v_pre = window_mean(t, vout, st["measure_window_s"][0], st["measure_window_s"][1])
         res.update(available=True, v_pre_step_mean_v=v_pre, lowpass_hz=fc_ripple,
                    v_ref_window_s=[end - WINDOW_CYCLES * T, end], **ls)
@@ -329,15 +333,15 @@ def crosscheck(switched, predicted, tol=0.30):
 
 def crossings(t, y, level, rising=True, t_from=None):
     """Linearly interpolated crossing times of y through `level` (rising or
-    falling) at or after t_from. Rising: y[i-1] < level <= y[i]; falling:
+    falling) for segments ending at or after t_from. Rising: y[i-1] < level <= y[i]; falling:
     y[i-1] >= level > y[i]. The one edge-timing definition for R7, R14, R15, R16."""
-    out = []
-    for i in range(1, len(t)):
-        if (t_from is not None and t[i] < t_from):
-            continue
-        if (rising and y[i - 1] < level <= y[i]) or (not rising and y[i - 1] >= level > y[i]):
-            out.append(lerp_crossing(t[i - 1], t[i], y[i - 1], y[i], level))
-    return out
+    start = 1 if t_from is None else max(1, bisect.bisect_left(t, t_from))
+    indices = range(start, len(t))
+    if rising:
+        return [lerp_crossing(t[i - 1], t[i], y[i - 1], y[i], level)
+                for i in indices if y[i - 1] < level <= y[i]]
+    return [lerp_crossing(t[i - 1], t[i], y[i - 1], y[i], level)
+            for i in indices if y[i - 1] >= level > y[i]]
 
 
 def lerp_crossing(t0, t1, a, b, level):
@@ -402,8 +406,13 @@ def trip_event(t, trip, il, level, *, t_from=None):
         res["reason"] = "TRIP never asserted in the window: no trip value"
         return res
     t0 = xs[0]
-    tt, (ii,) = window(t, [il], t0, t[-1])
-    res.update(engaged=True, t_trip_s=t0, trip_il_a=_interp(t, il, t0), il_peak_after_a=max(ii))
+    trip_il = _interp(t, il, t0)
+    lo = bisect.bisect_right(t, t0)
+    hi = bisect.bisect_left(t, t[-1])
+    peak = max(trip_il, il[-1])
+    if lo < hi:
+        peak = max(peak, max(il[lo:hi]))
+    res.update(engaged=True, t_trip_s=t0, trip_il_a=trip_il, il_peak_after_a=peak)
     return res
 
 
@@ -465,12 +474,12 @@ def analyze_columns(t, vout, il, vsw, pin, *, f_sw, vin, tier_params, step_max,
                               " Rnet = r_wire/wires",
                 d_vin_v=tier_params["duty"] * vin)
         out["R4_vout_mean"] = r4
-        tt, (ii,) = window(t, [il], a, b)
+        _, (ii,) = window(t, [il], a, b)
         out["R8_il_pp"] = {"available": True, **w, "pp_a": max(ii) - min(ii)}
         w1s = st["window_start_s"]
         tt, (vv,) = window(t, [vout], w1s, b)
         filt = lowpass(tt, vv, fc_ripple)
-        sel = [f for x, f in zip(tt, filt) if x >= a]
+        sel = filt[bisect.bisect_left(tt, a):]
         out["R11_ripple"] = {"available": True, **w, "pp_v": max(sel) - min(sel),
                              "lowpass_hz": fc_ripple, "lowpass_order": 1,
                              "lowpass_warmup_from_s": w1s}

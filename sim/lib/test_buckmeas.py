@@ -8,6 +8,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import buckmeas as bm  # noqa: E402
@@ -101,6 +102,16 @@ class RippleTest(unittest.TestCase):
 
 
 class EfficiencyTest(unittest.TestCase):
+    def test_shared_window_matches_separate_means(self):
+        t = [0, 1, 1, 2, 4]
+        v, pin = [1, 2, 3, 2, 1], [4, 3, 2, 1, 2]
+        pout = 0.3 * bm.window_mean(t, v, 0.5, 2.5)
+        pin_w = bm.window_mean(t, pin, 0.5, 2.5)
+        with patch.object(bm, "window", wraps=bm.window) as window:
+            e = bm.efficiency(t, v, pin, 0.3, 1, t_end=2.5, n_cycles=2)
+        window.assert_called_once()
+        self.assertEqual((e["pout_w"], e["pin_w"], e["eta"]), (pout, pin_w, pout / pin_w))
+
     def test_partial_last_cycle_is_excluded(self):
         # 60 whole cycles plus a 0.4-cycle tail where Pin is 100x larger.
         n = 60.4
@@ -120,6 +131,12 @@ class EfficiencyTest(unittest.TestCase):
 
 
 class LoadStepTest(unittest.TestCase):
+    def test_explicit_end_matches_clipped_waveform(self):
+        t, v = [0, 1, 2, 3, 4], [1, 0, 1, 1, 8]
+        tt, (vv,) = bm.window(t, [v], 0, 2.75)
+        self.assertEqual(bm.load_step(t, v, 0.5, 1, 0.1, 100, t_end=2.75),
+                         bm.load_step(tt, vv, 0.5, 1, 0.1, 100))
+
     def step_wave(self, tau, depth, n_after=300, sign=-1):
         t = grid(100 + n_after)
         ts = 100 * T
@@ -179,7 +196,9 @@ class LoadStepPairTest(unittest.TestCase):
 
     def test_known_deviation_and_recovery_both_edges(self):
         t, vout, il, t_up, t_dn = self.wave()
-        r = bm.load_step_pair(t, vout, il, F, t_up, t_dn, 0.018)
+        with patch.object(bm, "lowpass", wraps=bm.lowpass) as lowpass:
+            r = bm.load_step_pair(t, vout, il, F, t_up, t_dn, 0.018)
+        lowpass.assert_called_once()
         up, back = r["up"], r["back"]
         self.assertTrue(up["available"] and back["available"], r)
         self.assertAlmostEqual(up["deviation_v"], 0.05, delta=2e-3)
@@ -200,7 +219,10 @@ class LoadStepPairTest(unittest.TestCase):
 
     def test_unsettled_before_step_reports_no_value(self):
         t, vout, il, t_up, t_dn = self.wave(drift=2000.0)  # 1.8 V drifting 0.1 % per ~0.5 us: not settled
-        r = bm.load_step_pair(t, vout, il, F, t_up, t_dn, 0.018)
+        with patch.object(bm, "lowpass", wraps=bm.lowpass) as lowpass:
+            r = bm.load_step_pair(t, vout, il, F, t_up, t_dn, 0.018)
+        lowpass.assert_not_called()
+        self.assertFalse(r["back"]["available"])
         self.assertFalse(r["up"]["available"])
         self.assertNotIn("deviation_v", r["up"])
         self.assertIn("not settled", r["up"]["reason"])
@@ -217,6 +239,14 @@ class CrossingsTest(unittest.TestCase):
     def test_t_from_filters_on_the_segment_end(self):
         self.assertEqual(bm.crossings(self.T, self.Y, 1.0, t_from=1.0), [0.5, 2.5])
         self.assertEqual(bm.crossings(self.T, self.Y, 1.0, t_from=2.0), [2.5])
+
+    def test_duplicate_times_at_cutoff_and_end(self):
+        t, y = [0, 1, 1, 2, 3, 3], [0, 2, 0, 2, 0, 2]
+        for cutoff, rises, falls in [(1, [0.5, 1.5, 3], [1, 2.5]),
+                                     (1.75, [1.5, 3], [2.5]), (3, [3], [2.5]), (4, [], [])]:
+            with self.subTest(cutoff=cutoff):
+                self.assertEqual(bm.crossings(t, y, 1, True, cutoff), rises)
+                self.assertEqual(bm.crossings(t, y, 1, False, cutoff), falls)
 
     def test_level_hit_exactly_counts_once_rising(self):
         self.assertEqual(bm.crossings([0.0, 1.0, 2.0], [0.0, 1.0, 2.0], 1.0), [1.0])
@@ -270,6 +300,15 @@ class WrdataTest(unittest.TestCase):
 
 
 class AnalyzeTest(unittest.TestCase):
+    def test_ripple_includes_samples_at_measurement_start(self):
+        t = list(range(21)) + list(range(20, 41))
+        v = [1.8 - 1e-5 * x for x in t]  # settled, with ripple highest at the start
+        il = [0.25] * len(t)
+        res = bm.analyze_columns(t, v, il, il, il, f_sw=1, vin=5, tier_params={"i_load": 0.25},
+                                 step_max=1, fc_ripple=1)
+        filt = bm.lowpass(t, v, 1)
+        self.assertEqual(res["R11_ripple"]["pp_v"], filt[20] - filt[-1])
+
     def test_end_to_end_on_synthetic_run(self):
         n = 260.4  # 0.4-cycle partial tail
         t = grid(n, T / 200)
@@ -400,6 +439,15 @@ class StepCheckTest(unittest.TestCase):
 
 
 class TripEventTest(unittest.TestCase):
+    def test_peak_includes_interpolated_endpoints_and_strict_interior(self):
+        t, trip = [0, 1, 1, 2, 3, 3], [0, 2, 0, 2, 0, 2]
+        il = [0, 9, 2, 4, 99, 3]  # first sample at the duplicated final time is excluded
+        for cutoff, current, peak in [(1, 4.5, 9), (1.75, 3, 4), (3, 3, 3)]:
+            with self.subTest(cutoff=cutoff):
+                r = bm.trip_event(t, trip, il, 1, t_from=cutoff)
+                self.assertEqual((r["trip_il_a"], r["il_peak_after_a"]), (current, peak))
+        self.assertFalse(bm.trip_event(t, trip, il, 1, t_from=4)["engaged"])
+
     def test_trip_reports_current_at_assertion(self):
         t = grid(50)
         il = [x / t[-1] * 2.0 for x in t]            # 0 -> 2 A
