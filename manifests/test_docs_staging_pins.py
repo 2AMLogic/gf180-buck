@@ -34,8 +34,8 @@ MANIFESTS_DIR = Path(__file__).resolve().parent
 ALLOWED_OVERLAP = {"README.md"}
 
 
-def staged_paths(guide_text, config):
-    """Run create_docs_pr up to its staged-file snapshot in a scratch repository."""
+def staged_paths(guide_text, config, edited_paths):
+    """Run create_docs_pr through its snapshot with the given tracked files edited."""
 
     def function(name):
         match = re.search(rf"^{name}\(\)\s*\{{\n.*?^\}}$", guide_text, re.M | re.S)
@@ -66,6 +66,7 @@ def staged_paths(guide_text, config):
         "create_docs_pr",
     ])
     with tempfile.TemporaryDirectory() as tmp:
+        scratch = Path(tmp).resolve()
         # Read pins from config even when the invoking shell has Guide's test
         # override set. Keep inherited GIT_* settings out of both repositories.
         env = {"PATH": os.environ["PATH"], "DOCS_WT": tmp}
@@ -75,8 +76,23 @@ def staged_paths(guide_text, config):
             ["git", "checkout-index", "--all", f"--prefix={tmp}/"],
             cwd=REPO_ROOT, env=env, check=True,
         )
-        (Path(tmp) / ".loom" / "config.json").write_text(json.dumps(config))
+        (scratch / ".loom" / "config.json").write_text(json.dumps(config))
         subprocess.run(["git", "init", "-q"], cwd=tmp, env=env, check=True)
+        # checkout-index copied only tracked files, including any ignored ones.
+        # Commit them before making edits so git add -u sees real modifications.
+        subprocess.run(["git", "add", "-f", "--", "."], cwd=tmp, env=env, check=True)
+        subprocess.run(
+            ["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.org",
+             "commit", "-qm", "Tracked baseline"],
+            cwd=tmp, env=env, check=True,
+        )
+        for relpath in edited_paths:
+            path = (scratch / relpath).resolve()
+            if scratch not in path.parents:
+                raise ValueError(f"edit outside scratch repository: {relpath}")
+            with path.open("r+b") as file:
+                file.seek(0, os.SEEK_END)
+                file.write(b"\n")
         # docs_pinned_paths suppresses jq errors, so a missing jq must be loud.
         subprocess.run(["jq", "--version"], env=env, stdout=subprocess.DEVNULL, check=True)
         run = subprocess.run(
@@ -85,7 +101,7 @@ def staged_paths(guide_text, config):
         )
         if run.returncode:
             raise ValueError(f"create_docs_pr staging failed ({run.returncode}): {run.stderr.strip()}")
-        snapshot_path = Path(tmp) / ".git" / "staged-paths"
+        snapshot_path = scratch / ".git" / "staged-paths"
         if not snapshot_path.exists():
             raise ValueError("create_docs_pr returned before its staged-file snapshot")
         staged = snapshot_path.read_bytes()
@@ -140,8 +156,12 @@ class DocsStagingPins(unittest.TestCase):
         self.assertTrue(
             inventories, "no manifests/item*-inventory.json found - glob broke"
         )
-        staged = staged_paths(GUIDE_PATH.read_text(), json.loads(CONFIG_PATH.read_text()))
-        check_overlap(staged & pinned_paths(inventories))
+        pinned = pinned_paths(inventories)
+        staged = staged_paths(
+            GUIDE_PATH.read_text(), json.loads(CONFIG_PATH.read_text()),
+            pinned | {"WORK_LOG.md", "WORK_PLAN.md", "README.md"},
+        )
+        check_overlap(staged & pinned)
 
     def test_unreadable_staging_rule_fails(self):
         guide = GUIDE_PATH.read_text()
@@ -149,7 +169,7 @@ class DocsStagingPins(unittest.TestCase):
                        "docs_pinned_paths() {", "  stage_docs_paths\n",
                        "WORK_LOG_ARCHIVE_GLOB=", "  DOCS_CHANGED_FILES="):
             with self.subTest(anchor=anchor), self.assertRaisesRegex(ValueError, "anchor moved"):
-                staged_paths(guide.replace(anchor, "missing"), {})
+                staged_paths(guide.replace(anchor, "missing"), {}, set())
 
     def test_invalid_staging_command_fails_even_after_a_valid_add(self):
         guide = GUIDE_PATH.read_text().replace(
@@ -157,20 +177,25 @@ class DocsStagingPins(unittest.TestCase):
             'stage_docs_paths() {\n  git add -- README.md\n  git add -- "$undefined_path"\n',
         )
         with self.assertRaisesRegex(ValueError, "undefined_path"):
-            staged_paths(guide, {})
+            staged_paths(guide, {}, {"README.md"})
 
 
 class NegativeCases(unittest.TestCase):
     """Fixture-driven checks for changes to the evidence overlap."""
 
     def test_pinned_file_staged_by_caller_fails(self):
-        guide = GUIDE_PATH.read_text().replace(
-            "  stage_docs_paths\n",
-            '  stage_docs_paths\n  git -C "$DOCS_WT" add -- LICENSE\n',
-        )
-        staged = staged_paths(guide, json.loads(CONFIG_PATH.read_text()))
-        with self.assertRaisesRegex(AssertionError, r"Extra pinned paths staged: \['LICENSE'\]"):
-            check_overlap(staged & {"README.md", "LICENSE"})
+        pinned = {"README.md", "LICENSE"}
+        guide = GUIDE_PATH.read_text()
+        config = json.loads(CONFIG_PATH.read_text())
+        for command in ("add -- LICENSE", "add -u -- LICENSE"):
+            with self.subTest(command=command):
+                modified_guide = guide.replace(
+                    "  stage_docs_paths\n",
+                    f'  stage_docs_paths\n  git -C "$DOCS_WT" {command}\n',
+                )
+                staged = staged_paths(modified_guide, config, pinned)
+                with self.assertRaisesRegex(AssertionError, r"Extra pinned paths staged: \['LICENSE'\]"):
+                    check_overlap(staged & pinned)
 
     def test_widened_staged_set_fails(self):
         # Staging line widened onto a second pinned path (LICENSE is in
@@ -179,14 +204,14 @@ class NegativeCases(unittest.TestCase):
         guide = GUIDE_PATH.read_text().replace(
             "stage_docs_paths() {\n", 'stage_docs_paths() {\n  git add -- LICENSE\n'
         )
-        staged = staged_paths(guide, {})
         inventories = {
             "item9-inventory.json": {"schema_version": 1},
             "item10-inventory.json": {
                 "hygiene": ["README.md", "LICENSE"],
             },
         }
-        overlap = staged & pinned_paths(inventories)
+        pinned = pinned_paths(inventories)
+        overlap = staged_paths(guide, {}, pinned) & pinned
         with self.assertRaises(AssertionError) as ctx:
             check_overlap(overlap)
         self.assertIn("LICENSE", str(ctx.exception))
@@ -206,7 +231,7 @@ class NegativeCases(unittest.TestCase):
 
     def test_shrunk_overlap_message_names_the_stale_allowlist_entry(self):
         config = {"guide": {"docsMaintenance": {"pinnedPaths": ["README.md"]}}}
-        staged = staged_paths(GUIDE_PATH.read_text(), config)
+        staged = staged_paths(GUIDE_PATH.read_text(), config, {"README.md", "WORK_PLAN.md"})
         self.assertIn("WORK_PLAN.md", staged)
         inventories = {
             "item10-inventory.json": {"hygiene": ["README.md"]},
