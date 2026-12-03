@@ -53,10 +53,7 @@ def unit_record(corner):
         u.update(graded=False, settled=False, reason=reason)
         return u
     try:
-        c = rawgrade.read_ascii_raw(raw)
-        missing = [v for v in GATE_VECTORS if v not in c]
-        if missing:
-            raise ValueError("rawfile lacks vectors %s" % missing)
+        c = rawgrade.read_ascii_raw(raw, rawgrade.NEEDED + GATE_VECTORS)
     except (OSError, ValueError) as exc:
         u.update(graded=False, settled=False, reason=str(exc))
         return u
@@ -96,7 +93,9 @@ def unit_record(corner):
     else:
         args = (t, c["v(vin_d)"], c["v(gnd_d)"], c["v(xtop.gh)"], c["v(xtop.gl)"], vn, vp)
         u["dead_time"] = sm.dead_time(*args, win[0], win[1])
-        u["dead_time_saved_window"] = sm.dead_time(*args, t[0], t[-1])
+        u["dead_time_saved_window"] = (
+            u["dead_time"] if win == (t[0], t[-1]) else sm.dead_time(*args, t[0], t[-1])
+        )
     return u
 
 
