@@ -93,6 +93,13 @@ class StressTest(unittest.TestCase):
         self.assertEqual((p["sw_min_die_abs_v"], p["sw_min_vs_gnd_v"], p["sw_min_v"]), (0.0, -0.5, -0.5))
         self.assertEqual(p["sw_min_t_s"], 2e-9)
 
+    def test_nan_ground_sample_keeps_the_per_sample_trough_time(self):
+        t = [0.0, 100e-12, 200e-12]
+        vin, gh, gl = [5.0] * 3, [5.0] * 3, [0.0] * 3
+        p = sm.stress_peaks(t, vin, [1.0, -0.8, 2.0], [float("nan"), 0.0, 0.0], gh, gl)
+        self.assertEqual(p["sw_min_v"], -0.8)
+        self.assertEqual(p["sw_min_t_s"], 100e-12)    # not sample 0, where SW is +1.0 V
+
     def test_terminal_max_takes_the_earliest_of_equal_magnitudes(self):
         t, zero = [1e-9, 2e-9, 3e-9, 4e-9], [0.0] * 4
         p = sm.stress_peaks(t, zero, [0.0, 6.0, 0.0, -6.0], zero, zero, zero)
@@ -163,6 +170,16 @@ class DeadTimeTest(unittest.TestCase):
                  "min_s": None, "max_s": None, "overlap_s": 0.0}
         for t0, t1 in ((4e-9, 1e-9), (2.5e-9, 2.7e-9), (2e-9, 2e-9), (1e-9, 1e-9), (6e-9, 9e-9)):
             self.assertEqual(self.run_window(t, vn, vp, t0, t1), empty)
+
+    def test_nan_bounds_give_an_empty_window(self):
+        t = [0.0, 100e-12, 200e-12]
+        hi = [3.3] * 3                     # both devices above threshold throughout
+        empty = {"td_ls_off_to_hs_on_s": [], "td_hs_off_to_ls_on_s": [], "n_pairs": [0, 0],
+                 "min_s": None, "max_s": None, "overlap_s": 0.0}
+        nan = float("nan")
+        for t0, t1 in ((nan, 200e-12), (0.0, nan), (nan, nan)):
+            self.assertEqual(self.run_window(t, hi, hi, t0, t1), empty)
+        self.assertAlmostEqual(self.run_window(t, hi, hi, 0.0, 200e-12)["overlap_s"], 2e-10, delta=1e-21)
 
     def test_overlap_counts_each_interval_with_an_overlapped_end(self):
         t = [0.0, 1e-9, 2e-9, 3e-9, 4e-9]

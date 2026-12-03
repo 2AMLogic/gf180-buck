@@ -39,6 +39,8 @@ def stress_peaks(t, vin, sw, gnd, gh, gl):
     Ties resolve to the earliest sample, and across terminals to the first device pair."""
     dv = device_voltages(vin, sw, gnd, gh, gl)
     sw_rel = dv["ls_vds"]
+    if any(s != s for s in (sum(sw), *(sum(y) for y in dv.values()))):
+        return _stress_peaks_sampled(t, sw, sw_rel, dv)    # NaN: comparisons are unordered, keep the per-sample scan
     sw_min_abs, sw_min_rel, sw_max = min(sw), min(sw_rel), max(sw)
     i_abs, i_rel = sw.index(sw_min_abs), sw_rel.index(sw_min_rel)
     if sw_min_abs < sw_min_rel:
@@ -64,6 +66,20 @@ def stress_peaks(t, vin, sw, gnd, gh, gl):
     return {"sw_min_v": min(sw_min_abs, sw_min_rel), "sw_min_t_s": t[i_min],
             "sw_min_die_abs_v": sw_min_abs, "sw_min_vs_gnd_v": sw_min_rel,
             "sw_max_v": sw_max, "terminal_max": worst, "per_terminal_max_abs_v": per_terminal}
+
+
+def _stress_peaks_sampled(t, sw, sw_rel, dv):
+    """stress_peaks by per-sample index selection (the original algorithm), used when any series holds a NaN."""
+    i_min = min(range(len(sw)), key=lambda k: min(sw[k], sw_rel[k]))
+    worst = None
+    for name, y in dv.items():
+        k = max(range(len(y)), key=lambda j: abs(y[j]))
+        if worst is None or abs(y[k]) > worst["abs_v"]:
+            worst = {"terminal": name, "abs_v": abs(y[k]), "signed_v": y[k], "t_s": t[k]}
+    return {"sw_min_v": min(min(sw), min(sw_rel)), "sw_min_t_s": t[i_min],
+            "sw_min_die_abs_v": min(sw), "sw_min_vs_gnd_v": min(sw_rel),
+            "sw_max_v": max(sw), "terminal_max": worst,
+            "per_terminal_max_abs_v": {n: max(abs(v) for v in y) for n, y in dv.items()}}
 
 
 def r2_verdict(peaks):
@@ -99,8 +115,11 @@ def dead_time(t, vin, gnd, gh, gl, vth_n, vth_p, t0, t1):
     `overlap_s` sums every sample interval with at least one overlapped end sample, so it is an upper bound,
     quantised to the .tran step (100 ps); any non-zero value means the zero-overlap rule is broken.
     A transition with no partner (window edge) is not counted."""
-    lo = bisect.bisect_left(t, t0)
-    hi = bisect.bisect_right(t, t1)
+    if t0 <= t1:    # False for an inverted or NaN-bounded window: empty, as a per-sample t0 <= t[i] <= t1 scan gives
+        lo = bisect.bisect_left(t, t0)
+        hi = bisect.bisect_right(t, t1)
+    else:
+        lo = hi = 0
     tt = t[lo:hi]
     vn = [g - n for g, n in zip(gl[lo:hi], gnd[lo:hi])]       # NMOS Vgs
     vp = [v - g for v, g in zip(vin[lo:hi], gh[lo:hi])]       # PMOS Vsg
