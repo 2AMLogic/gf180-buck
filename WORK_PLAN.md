@@ -15,8 +15,7 @@ placement in this document, before starting on it.
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — only a human merge decision is missing.
 
 - **#254**: chore: resync installed Loom surfaces
-- **#270**: chore(loom): resync installed Loom to v0.20.70
-- **#290**: chore(loom): resync installed Loom to v0.20.69
+- **#303**: chore(loom): resync installed Loom to v0.20.77
 
 ## Very Important
 
@@ -40,8 +39,7 @@ Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — only a h
 
 Human-approved issues ready for implementation (`loom:issue`).
 
-- **#298**: Simplify stressmeas.py redundant waveform scans, bisect dead_time slicing, and dead test locals
-- **#300**: Simplify buckmeas.py: lazy lowpass and single windowing in load_step_pair, bisect crossings/R11 slicing, and dead locals
+_None._
 
 ## In Progress
 
@@ -49,20 +47,21 @@ Issues currently being built (`loom:building`).
 
 - **#173**: design/averaged/records: six committed records re-inline a byte-identical 3404-line payload (24,669 of design/'s 29,098 lines)
 - **#271**: Share the switch-node ringing guard between clock extraction and R7 grading
+- **#298**: Simplify stressmeas.py redundant waveform scans, bisect dead_time slicing, and dead test locals
+- **#304**: Skip duplicate dead_time scan and GATE_VECTORS check in sim/device-stress/collect.py
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-_None._
+- **#305**: perf(sim): drop redundant scans in stressmeas peaks and dead time
 
 ## Approved (Awaiting Merge)
 
 PRs that passed review and are queued for Champion auto-merge (`loom:pr`).
 
 - **#254**: chore: resync installed Loom surfaces
-- **#270**: chore(loom): resync installed Loom to v0.20.70
-- **#290**: chore(loom): resync installed Loom to v0.20.69
+- **#303**: chore(loom): resync installed Loom to v0.20.77
 
 ## Proposed
 
@@ -78,6 +77,7 @@ Issues carrying `loom:curated`.
 - **#123**: Resize gate_drive final stages MP_HG5/MP_LG5: 0.189 um fingers below the 0.30 um Dualgate COMP minimum (r7-q53) *(curated)*
 - **#173**: design/averaged/records: six committed records re-inline a byte-identical 3404-line payload (24,669 of design/'s 29,098 lines) *(curated)*
 - **#274**: Run the PR 273 item 9 attestation on a batch-enabled worker *(curated)*
+- **#302**: Complete item 9 signoff for the waveform grader on feature/issue-300 *(curated)*
 
 ## Proposed (Architect / Hermit)
 
@@ -91,14 +91,14 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 3 |
+| Operator merge-risk holds | 2 |
 | Very important | 1 |
 | Important | 7 |
-| Ready (`loom:issue`) | 2 |
-| In Progress (`loom:building`) | 2 |
-| PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 3 |
-| Curated | 10 |
+| Ready (`loom:issue`) | 0 |
+| In Progress (`loom:building`) | 4 |
+| PRs awaiting review | 1 |
+| Approved PRs awaiting merge | 2 |
+| Curated | 11 |
 | Architect / Hermit proposals | 1 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
