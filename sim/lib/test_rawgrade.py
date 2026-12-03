@@ -7,6 +7,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rawgrade as rg  # noqa: E402
@@ -100,6 +101,25 @@ class RawGradeTest(unittest.TestCase):
         write_raw(self.path, 5, names=["time", "i(lind)", "v(out)"])
         with self.assertRaises(ValueError):
             rg.read_ascii_raw(self.path)
+
+    def test_grade_reads_the_path_once_and_grades_those_columns(self):
+        """`grade(raw_path)` is the wrapper the path-based callers keep: one parse of the file,
+        then the column grader a caller that already parsed it calls directly."""
+        write_raw(self.path, 130)
+        cols = rg.read_ascii_raw(self.path)
+        with mock.patch.object(rg, "read_ascii_raw", wraps=rg.read_ascii_raw) as parse:
+            r = rg.grade(self.path, VIN, ILOAD, step_max=T / 100 * 1.001)
+        self.assertEqual(parse.call_count, 1)
+        self.assertEqual(r, rg.grade_columns(cols, VIN, ILOAD, step_max=T / 100 * 1.001))
+
+    def test_grade_columns_matches_grade_without_a_clock(self):
+        """The no-clock return is the column grader's too, so both entry points agree on a run
+        that carries no value."""
+        write_raw(self.path, 30)
+        cols = rg.read_ascii_raw(self.path)
+        r = rg.grade_columns(cols, VIN, ILOAD, step_max=T / 100 * 1.001)
+        self.assertFalse(r["graded"])
+        self.assertEqual(r, rg.grade(self.path, VIN, ILOAD, step_max=T / 100 * 1.001))
 
 
 class ClockFromCrossingsTest(unittest.TestCase):

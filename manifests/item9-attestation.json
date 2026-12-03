@@ -227,7 +227,7 @@
         "role": "testbench",
         "path": "sim/device-stress/collect.py",
         "passed": true,
-        "content_hash": "sha256:6e0422f205a6c02990d63f22c9e724315ff7a51fb3e05d2ff512489a2eaab681"
+        "content_hash": "sha256:4f0b15c195a7eae5e701f9c4bb6984c3e4e0b875123c686dccd4f3daae7bbc95"
       },
       {
         "check": "present",
@@ -304,7 +304,7 @@
         "role": "testbench",
         "path": "sim/lib/rawgrade.py",
         "passed": true,
-        "content_hash": "sha256:c826d5afe2e520676050344041eb4be4ba1db0a61923c16e53e1a9312194cd95"
+        "content_hash": "sha256:652bc5a24eb1e4f4bc839de7fc8c2dcc2d70234c156257a7e9a91fef8a92dae5"
       },
       {
         "check": "present",
@@ -332,7 +332,7 @@
         "role": "testbench",
         "path": "sim/lib/test_collect_step_gate.py",
         "passed": true,
-        "content_hash": "sha256:5ab3623bf8284359a57da653c182e7c9c3f533a8bbe82c323fc794c0e96d46f0"
+        "content_hash": "sha256:dec3c5d655cd63e450a1356e37bde75bb15bb5f30842d7345ad93696653d46a8"
       },
       {
         "check": "present",
@@ -346,7 +346,7 @@
         "role": "testbench",
         "path": "sim/lib/test_rawgrade.py",
         "passed": true,
-        "content_hash": "sha256:d6e5dd837a2804faa296bd5ed609286d5c9c695fd98bc2623a7c3eafdd6489fa"
+        "content_hash": "sha256:33c9f3aa029fa8a8d8ca7559c515c3adb9d37d2bfc5d34a207a3736d0500d551"
       },
       {
         "check": "present",
