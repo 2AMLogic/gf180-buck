@@ -52,7 +52,7 @@ Issues currently being built (`loom:building`).
 
 PRs waiting on Judge (`loom:review-requested`).
 
-_None._
+- **#313**: chore(loom): resync installed Loom to v0.20.82
 
 ## Approved (Awaiting Merge)
 
@@ -93,7 +93,7 @@ _None._
 | Important | 7 |
 | Ready (`loom:issue`) | 0 |
 | In Progress (`loom:building`) | 3 |
-| PRs awaiting review | 0 |
+| PRs awaiting review | 1 |
 | Approved PRs awaiting merge | 0 |
 | Curated | 11 |
 | Architect / Hermit proposals | 1 |
