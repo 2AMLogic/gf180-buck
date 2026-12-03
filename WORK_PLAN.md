@@ -15,7 +15,7 @@ placement in this document, before starting on it.
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — only a human merge decision is missing.
 
 - **#254**: chore: resync installed Loom surfaces
-- **#303**: chore(loom): resync installed Loom to v0.20.77
+- **#311**: chore(loom): resync installed Loom to v0.20.78
 
 ## Very Important
 
@@ -60,7 +60,7 @@ _None._
 PRs that passed review and are queued for Champion auto-merge (`loom:pr`).
 
 - **#254**: chore: resync installed Loom surfaces
-- **#303**: chore(loom): resync installed Loom to v0.20.77
+- **#311**: chore(loom): resync installed Loom to v0.20.78
 
 ## Proposed
 
