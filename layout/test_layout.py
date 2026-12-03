@@ -7,8 +7,7 @@ GDS it is cited as producing (manifests/item2-attestation.json names
 `python3 layout/gen_layout.py` as the generator).
 
 Needs the klayout Python module (both scripts import klayout.db); no PDK, no
-ngspice, no klt. The first test regenerates the whole layout, so it takes tens
-of seconds.
+ngspice, no klt.
 
 Run: python3 -m unittest discover -s layout -p 'test_*.py'
 (not `-I`: it drops the user site-packages directory, which is where a
@@ -65,6 +64,80 @@ def run(script, *args):
                           capture_output=True, text=True)
 
 
+def check_mutant(mutate):
+    """Run check_layout.py on a mutant of the committed GDS: mutate(ly, top)
+    edits the read layout in place, the mutant is written to a temp dir."""
+    ly = db.Layout()
+    ly.read(GDS)
+    mutate(ly, ly.top_cell())
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "mutant.gds")
+        ly.write(p)
+        return run("check_layout.py", "--gds", p)
+
+
+def _bbox_index(region, box=None):
+    """This module's own copy of check_layout.bbox_index, so the #201 gate-bus
+    test measures the GDS independently of the checker."""
+    q = db.Region()
+    q.merged_semantics = False
+    by_bbox, has_extra = {}, False
+    for p in region.each():
+        b = p.bbox()
+        if box is not None and not box.contains(b.center()):
+            continue
+        k = (b.left, b.bottom, b.right, b.top)
+        if k in by_bbox:
+            by_bbox[k].append(p)
+            has_extra = True
+        else:
+            q.insert(b)
+            by_bbox[k] = [p]
+            has_extra |= not p.is_box()
+    return q, by_bbox, has_extra
+
+
+def _overlap_bbox(index, *metals):
+    """This module's own copy of check_layout.overlap_bbox (see _bbox_index)."""
+    q, by_bbox, has_extra = index
+    hits = q
+    for metal in metals:
+        hits.merged_semantics = False
+        if all(p.is_rectilinear() for p in metal.each()):
+            hits = hits.overlapping(metal)
+        else:
+            # At a diagonal edge, overlapping() can disagree with the Boolean intersection.
+            hits = db.Region([p for p in hits.each() if not (metal & db.Region(p.bbox())).is_empty()])
+    if not has_extra:
+        return hits
+    out = db.Region()
+    out.merged_semantics = False
+    for h in hits.each():
+        b = h.bbox()
+        for p in by_bbox[(b.left, b.bottom, b.right, b.top)]:
+            out.insert(p)
+    return out
+
+
+def _box(l, b, r, t):
+    return db.Polygon(db.Box(l, b, r, t))
+
+
+def _ref_cuts(cuts, box, *metals):
+    """The checker's former per-polygon rule, kept as the oracle: select by bbox
+    centre in the array box, then require positive-area bbox overlap with every
+    metal in turn."""
+    sel = [p for p in cuts.each() if box is None or box.contains(p.bbox().center())]
+    for metal in metals:
+        sel = [p for p in sel if not (metal & db.Region(p.bbox())).is_empty()]
+    return db.Region(sel)
+
+
+def _polygons(region):
+    """The polygon multiset of a region: db.Region.__eq__ is object identity."""
+    return sorted(p.to_s() for p in region.each())
+
+
 class GeneratorTests(unittest.TestCase):
     def test_generator_output_matches_committed_gds(self):
         """gen_layout.py still reproduces buck.gds byte for byte."""
@@ -99,20 +172,16 @@ class PowerPathTests(unittest.TestCase):
         info = _GEN["info"]
         rows_bot = info["rows_y"]["HS"][0]   # HS row-0 gate-rail bottom = COMP base - 5.1
         w = info["width_um"]
-        ly = db.Layout()
-        ly.read(GDS)
-        top = ly.top_cell()
-        via1 = ly.layer(35, 0)
-        # below-orphan: in the HS gate-bus band (Metal2, from the tie clearance
-        # out to W) beyond the row extent, where no Metal1 exists
-        top.shapes(via1).insert(db.DBox(w - 6.0, rows_bot - 2.35, w - 6.0 + 0.26, rows_bot - 2.35 + 0.26))
-        # above-orphan: on the row-0 gate-rail Metal1 (full width) inside a strap
-        # gap of period x0 = 288 (gap 299.7..300.3), where no Metal2 exists
-        top.shapes(via1).insert(db.DBox(299.87, rows_bot + 0.55, 299.87 + 0.26, rows_bot + 0.55 + 0.26))
-        with tempfile.TemporaryDirectory() as d:
-            p = os.path.join(d, "mutant.gds")
-            ly.write(p)
-            r = run("check_layout.py", "--gds", p)
+
+        def mutate(ly, top):
+            via1 = ly.layer(35, 0)
+            # below-orphan: in the HS gate-bus band (Metal2, from the tie clearance
+            # out to W) beyond the row extent, where no Metal1 exists
+            top.shapes(via1).insert(db.DBox(w - 6.0, rows_bot - 2.35, w - 6.0 + 0.26, rows_bot - 2.35 + 0.26))
+            # above-orphan: on the row-0 gate-rail Metal1 (full width) inside a strap
+            # gap of period x0 = 288 (gap 299.7..300.3), where no Metal2 exists
+            top.shapes(via1).insert(db.DBox(299.87, rows_bot + 0.55, 299.87 + 0.26, rows_bot + 0.55 + 0.26))
+        r = check_mutant(mutate)
         self.assertNotEqual(r.returncode, 0,
                             "coverage assertion did not bite on orphan cuts:\n%s" % r.stdout)
         self.assertIn("not covered by Metal1", r.stdout,
@@ -123,11 +192,12 @@ class PowerPathTests(unittest.TestCase):
     def test_gate_buses_share_no_metal2_with_power_nets(self):
         """The GH/GL Metal2 islands share no metal with any power net's (#201).
 
-        Measured on the committed GDS the way the issue measured the defect:
-        one merged Metal2 island per labelled gate bus, zero shared area with
-        every power net's propagated Metal2, and zero Via2 cuts on the island
-        touching Metal3. The pre-fix GDS measured 3.9 um^2 shared and 45
-        trunk-reaching cuts per gate bus.
+        Measured on the committed GDS the way the issue measured the defect,
+        independently of check_layout.py and with this module's own copy of its
+        bbox-overlap rule: one merged Metal2 island per labelled gate bus, zero
+        shared area with every power net's propagated Metal2, and zero Via2
+        cuts on the island touching Metal3. The pre-fix GDS measured 3.9 um^2
+        shared and 45 trunk-reaching cuts per gate bus.
         """
         ly = db.Layout()
         ly.read(GDS)
@@ -149,19 +219,18 @@ class PowerPathTests(unittest.TestCase):
         def at(region, pt):
             return region.interacting(db.Region(db.Box(pt[0] - 1, pt[1] - 1, pt[0] + 1, pt[1] + 1)))
         trunk = {n: at(m3, texts[n]) for n in ("VIN", "SW", "GND")}
+        v2_idx = _bbox_index(R["VIA2"])
+        pm2 = {net: m2.interacting(_overlap_bbox(v2_idx, tr)) for net, tr in trunk.items()}
         for t in ("GH", "GL"):
             island = at(m2, texts[t])
-            for net, tr in trunk.items():
-                v2n = db.Region([p for p in R["VIA2"].each()
-                                 if not (tr & db.Region(p.bbox())).is_empty()])
-                shared = m2.interacting(v2n) & island
+            for net, m2n in pm2.items():
+                shared = m2n & island
                 self.assertEqual(shared.area(), 0,
                                  "gate %s shares %.3f um^2 of Metal2 with %s"
-                                 % (t, shared.area() / um, net))
-            cuts = [p for p in R["VIA2"].each() if not (island & db.Region(p.bbox())).is_empty()]
-            on_m3 = [p for p in cuts if not (m3 & db.Region(p.bbox())).is_empty()]
-            self.assertEqual(len(on_m3), 0,
-                             "gate %s island carries %d Via2 cuts touching Metal3" % (t, len(on_m3)))
+                                 % (t, shared.area() / (um * um), net))
+            on_m3 = _overlap_bbox(v2_idx, island, m3)
+            self.assertEqual(on_m3.count(), 0,
+                             "gate %s island carries %d Via2 cuts touching Metal3" % (t, on_m3.count()))
 
     def test_gate_short_checker_bites_on_bus_tie_bridge(self):
         """A Metal2 bridge from a gate bus into a body-tie strip must fail.
@@ -173,18 +242,102 @@ class PowerPathTests(unittest.TestCase):
         """
         info = _GEN["info"]
         rows_top = info["rows_y"]["LS"][1]    # LS gate-bus band sits rows_top+1.5 .. +3.0
-        ly = db.Layout()
-        ly.read(GDS)
-        top = ly.top_cell()
-        top.shapes(ly.layer(36, 0)).insert(db.DBox(-6.5, rows_top + 1.5, -4.0, rows_top + 3.0))
-        with tempfile.TemporaryDirectory() as d:
-            p = os.path.join(d, "mutant.gds")
-            ly.write(p)
-            r = run("check_layout.py", "--gds", p)
+
+        def mutate(ly, top):
+            top.shapes(ly.layer(36, 0)).insert(db.DBox(-6.5, rows_top + 1.5, -4.0, rows_top + 3.0))
+        r = check_mutant(mutate)
         self.assertNotEqual(r.returncode, 0,
                             "checker did not bite on a bus-to-tie Metal2 bridge:\n%s" % r.stdout)
         self.assertIn("gate GL shorts to GND", r.stdout,
                       "short not named:\n%s" % r.stdout)
+
+
+class BboxOverlapSemanticsTests(unittest.TestCase):
+    """bbox_index / overlap_bbox must reproduce the checker's former per-polygon
+    rule on geometries buck.gds does not contain (Champion review on #292):
+    centre-based array membership, raw shape counts, and positive-area bbox
+    overlap that still hands the original polygon downstream."""
+
+    ARRAY = db.Box(0, 0, 100, 100)
+    METAL = db.Region(_box(0, 0, 100, 100))
+    TRI = db.Polygon([db.Point(0, 0), db.Point(0, 10), db.Point(10, 0)])
+
+    def impls(self):
+        if __package__:
+            from . import check_layout
+        else:
+            import check_layout
+        return (("check_layout", check_layout.bbox_index, check_layout.overlap_bbox),
+                ("gate-bus test copy", _bbox_index, _overlap_bbox))
+
+    def assert_same(self, cuts, box, metals, n):
+        """Both implementations return the reference's polygon multiset, n strong."""
+        ref = _ref_cuts(cuts, box, *metals)
+        self.assertEqual(ref.count(), n)
+        for name, index, overlap in self.impls():
+            with self.subTest(impl=name):
+                got = overlap(index(cuts, box), *metals)
+                self.assertEqual(got.count(), n)
+                self.assertEqual(_polygons(got), _polygons(ref))
+        return ref
+
+    def test_array_membership_is_centre_based(self):
+        """A cut straddling the array edge belongs to the array when its bbox
+        centre is inside the array box or on its boundary, not otherwise."""
+        for cut, n in (((-1, 10, 5, 16), 1), ((-3, 10, 3, 16), 1), ((-5, 10, 1, 16), 0)):
+            with self.subTest(cut=cut):
+                self.assert_same(db.Region(_box(*cut)), self.ARRAY, [self.METAL], n)
+        mixed = db.Region([_box(-1, 10, 5, 16), _box(-5, 10, 1, 16), _box(10, 10, 12, 12)])
+        self.assert_same(mixed, self.ARRAY, [self.METAL], 2)
+
+    def test_raw_counts_keep_touching_and_identical_cuts(self):
+        """Edge-sharing, overlapping and identical cuts each count as two."""
+        touching = [_box(10, 10, 12, 12), _box(12, 10, 14, 12)]
+        for cuts in (touching, [_box(10, 10, 12, 12), _box(11, 10, 13, 12)], [_box(10, 10, 12, 12)] * 2):
+            with self.subTest(cuts=_polygons(db.Region(cuts))):
+                self.assert_same(db.Region(cuts), None, [self.METAL], 2)
+        self.assert_same(db.Region(touching), None, [db.Region(_box(11, 11, 13, 13)), self.METAL], 2)
+
+    def test_bbox_overlap_keeps_the_original_non_box_polygon(self):
+        """A non-box cut is selected when its bbox overlaps metal even where the
+        polygon itself does not, and what comes back is the original polygon: a
+        downstream interacting() must not see the bbox instead."""
+        lshape = db.Polygon([db.Point(0, 0), db.Point(6, 0), db.Point(6, 2), db.Point(2, 2),
+                             db.Point(2, 6), db.Point(0, 6)])
+        for cut, probe, touch in ((self.TRI, (8, 8, 9, 9), (-2, 4, 0, 5)),
+                                  (lshape, (4, 4, 5, 5), (6, 0, 7, 1))):
+            with self.subTest(cut=cut.to_s()):
+                metal = db.Region(_box(*probe))
+                self.assertEqual(db.Region(cut).overlapping(metal).count(), 0)
+                ref = self.assert_same(db.Region([cut]), None, [metal], 1)
+                self.assertEqual(_polygons(ref), _polygons(db.Region([cut])))
+                collector = db.Region([_box(*probe), _box(*touch)])
+                for name, index, overlap in self.impls():
+                    with self.subTest(impl=name):
+                        picked = collector.interacting(overlap(index(db.Region([cut]), None), metal))
+                        self.assertEqual(_polygons(picked), _polygons(db.Region(_box(*touch))))
+
+    def test_sloped_metal_edge_matches_boolean_intersection(self):
+        metal = db.Region(db.Polygon([db.Point(0, 0), db.Point(0, 1005), db.Point(10000, 0)]))
+        cuts = db.Region([_box(940, 910, 1200, 1170), _box(940, 911, 1200, 1171)])
+        self.assert_same(cuts, None, [metal], 1)
+
+    def test_zero_area_bbox_touch_is_not_an_overlap(self):
+        """Cuts whose bbox only shares an edge or a corner with the metal are not
+        selected; one straddling the metal's edge with area is."""
+        edge, corner, below = _box(100, 20, 105, 30), _box(100, 100, 105, 105), _box(20, -5, 30, 0)
+        self.assert_same(db.Region([edge, corner, below]), None, [self.METAL], 0)
+        self.assert_same(db.Region([edge, corner, below, _box(95, 20, 105, 30)]), None, [self.METAL], 1)
+
+    def test_chained_multi_target_overlap(self):
+        """overlap_bbox(idx, island, m3) keeps only the first hit set that also
+        meets the second target, with raw counts and original polygons."""
+        cuts = db.Region([_box(10, 10, 12, 12), _box(12, 10, 14, 12), self.TRI, _box(50, 50, 60, 60),
+                          _box(50, 50, 60, 60), _box(80, 80, 90, 90)])
+        island = db.Region([_box(11, 11, 13, 13), _box(8, 8, 9, 9), _box(55, 55, 56, 56), _box(85, 85, 86, 86)])
+        m3 = db.Region([_box(0, 0, 13, 100), _box(50, 50, 60, 60)])
+        self.assert_same(cuts, self.ARRAY, [island], 6)
+        self.assert_same(cuts, self.ARRAY, [island, m3], 5)
 
 
 if __name__ == "__main__":
