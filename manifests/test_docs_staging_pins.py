@@ -35,7 +35,7 @@ ALLOWED_OVERLAP = {"README.md"}
 
 
 def staged_paths(guide_text, config):
-    """Run the installed fixed-doc staging helper against an isolated Git index."""
+    """Run create_docs_pr up to its staged-file snapshot in a scratch repository."""
 
     def function(name):
         match = re.search(rf"^{name}\(\)\s*\{{\n.*?^\}}$", guide_text, re.M | re.S)
@@ -43,10 +43,28 @@ def staged_paths(guide_text, config):
             raise ValueError(f"{name} staging anchor moved - re-point this test")
         return match.group()
 
-    if not re.search(r"^ +stage_docs_paths *$", function("create_docs_pr"), re.M):
+    snapshot = '\n  DOCS_CHANGED_FILES="$(git -C "$DOCS_WT" diff --cached --name-only | paste -sd, -)"\n'
+    staging, boundary, _ = function("create_docs_pr").partition(snapshot)
+    if not boundary:
+        raise ValueError("create_docs_pr snapshot anchor moved - re-point this test")
+    if not re.search(r"^ +stage_docs_paths *$", staging, re.M):
         raise ValueError("create_docs_pr staging anchor moved - expected stage_docs_paths")
 
-    helpers = function("docs_pinned_paths") + "\n" + function("stage_docs_paths")
+    archive_glob = re.search(r"^WORK_LOG_ARCHIVE_GLOB='[^'\n]+'$", guide_text, re.M)
+    if not archive_glob:
+        raise ValueError("WORK_LOG_ARCHIVE_GLOB anchor moved - re-point this test")
+
+    # Capture the index at Guide's snapshot using NUL-delimited paths. The
+    # rest of create_docs_pr commits, pushes and opens a PR.
+    script = "\n".join([
+        archive_glob.group(),
+        function("docs_pinned_paths"),
+        function("stage_docs_paths"),
+        staging,
+        '  git -C "$DOCS_WT" diff --cached --name-only -z > "$DOCS_WT/.git/staged-paths"',
+        "}",
+        "create_docs_pr",
+    ])
     with tempfile.TemporaryDirectory() as tmp:
         # Read pins from config even when the invoking shell has Guide's test
         # override set. Keep inherited GIT_* settings out of both repositories.
@@ -62,12 +80,15 @@ def staged_paths(guide_text, config):
         # docs_pinned_paths suppresses jq errors, so a missing jq must be loud.
         subprocess.run(["jq", "--version"], env=env, stdout=subprocess.DEVNULL, check=True)
         run = subprocess.run(
-            ["bash", "-eu", "-c", helpers + "\nstage_docs_paths"],
+            ["bash", "-eu", "-c", script],
             cwd=tmp, env=env, capture_output=True, text=True,
         )
         if run.returncode:
-            raise ValueError(f"stage_docs_paths failed ({run.returncode}): {run.stderr.strip()}")
-        staged = subprocess.check_output(["git", "ls-files", "-z"], cwd=tmp, env=env)
+            raise ValueError(f"create_docs_pr staging failed ({run.returncode}): {run.stderr.strip()}")
+        snapshot_path = Path(tmp) / ".git" / "staged-paths"
+        if not snapshot_path.exists():
+            raise ValueError("create_docs_pr returned before its staged-file snapshot")
+        staged = snapshot_path.read_bytes()
     return {os.fsdecode(path) for path in staged.split(b"\0") if path}
 
 
@@ -125,7 +146,8 @@ class DocsStagingPins(unittest.TestCase):
     def test_unreadable_staging_rule_fails(self):
         guide = GUIDE_PATH.read_text()
         for anchor in ("create_docs_pr() {", "stage_docs_paths() {",
-                       "docs_pinned_paths() {", "  stage_docs_paths\n"):
+                       "docs_pinned_paths() {", "  stage_docs_paths\n",
+                       "WORK_LOG_ARCHIVE_GLOB=", "  DOCS_CHANGED_FILES="):
             with self.subTest(anchor=anchor), self.assertRaisesRegex(ValueError, "anchor moved"):
                 staged_paths(guide.replace(anchor, "missing"), {})
 
@@ -140,6 +162,15 @@ class DocsStagingPins(unittest.TestCase):
 
 class NegativeCases(unittest.TestCase):
     """Fixture-driven checks for changes to the evidence overlap."""
+
+    def test_pinned_file_staged_by_caller_fails(self):
+        guide = GUIDE_PATH.read_text().replace(
+            "  stage_docs_paths\n",
+            '  stage_docs_paths\n  git -C "$DOCS_WT" add -- LICENSE\n',
+        )
+        staged = staged_paths(guide, json.loads(CONFIG_PATH.read_text()))
+        with self.assertRaisesRegex(AssertionError, r"Extra pinned paths staged: \['LICENSE'\]"):
+            check_overlap(staged & {"README.md", "LICENSE"})
 
     def test_widened_staged_set_fails(self):
         # Staging line widened onto a second pinned path (LICENSE is in
