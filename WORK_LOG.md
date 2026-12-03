@@ -5,6 +5,8 @@ Maintained by the Guide role.
 
 ### 2026-12-03
 
+- **Issue #293** (closed): Parse each device-stress waveform once when grading R2 and R14
+- **PR #296**: perf(sim): grade device-stress settling from the collector's own parse of the waveform
 - **Issue #295** (closed): Grade each steady-state step-gate fixture once across row assertions
 - **PR #297**: test(sim): share one grade per steady-state step-gate combination
 - **Issue #292** (closed): Simplify per-polygon Region loops and duplicate mutant harness in layout/check_layout.py and layout/test_layout.py
