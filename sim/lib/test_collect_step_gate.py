@@ -19,6 +19,7 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM_ROOT = os.path.dirname(HERE)
@@ -645,6 +646,22 @@ class DeviceStressStepGateTest(unittest.TestCase):
         for field in ("peaks", "dead_time", "edge", "window_saved_s", "sw_ok", "term_ok",
                       "measure_window_s"):
             self.assertNotIn(field, u)
+
+    def test_each_unit_parses_its_waveform_once(self):
+        """By the time the collector asks the shared grader for settling it already holds every
+        vector that grader reads (the step gate ran over that parse), so it hands the columns
+        over instead of the path: one parse per unit on the three qualifying fixtures, which
+        each go on to one grading of those columns, and on the step violation, which returns
+        before grading."""
+        for label in ("ok", "tol", "edge", "bad"):
+            with mock.patch.object(self.mod.rawgrade, "read_ascii_raw",
+                                   wraps=self.mod.rawgrade.read_ascii_raw) as parse, \
+                 mock.patch.object(self.mod.rawgrade, "grade_columns",
+                                   wraps=self.mod.rawgrade.grade_columns) as grade:
+                self.unit(label)
+            with self.subTest(fixture=label):
+                self.assertEqual(parse.call_count, 1)
+                self.assertEqual(grade.call_count, 0 if label == "bad" else 1)
 
     def test_the_gated_unit_reads_no_value_not_fail_even_though_its_peaks_would_fail_r2(self):
         """0009 §2's distinguishing case. The gated waveform carries a 6.5 V gate spike, so the

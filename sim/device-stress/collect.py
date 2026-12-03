@@ -76,7 +76,7 @@ def unit_record(corner):
     u["peaks"] = p
     u["sw_ok"], u["term_ok"] = sm.r2_verdict(p)
     u["edge"] = sm.edge_resolution(t, c["v(sw_d)"], key["vin_v"], c["v(xtop.gh)"], c["v(xtop.gl)"])
-    g = rawgrade.grade(raw, key["vin_v"], key["iload_a"], buckmeas.STEP_MAX_S)
+    g = rawgrade.grade_columns(c, key["vin_v"], key["iload_a"], buckmeas.STEP_MAX_S)
     u["graded"] = g["graded"]
     if not g["graded"]:
         u.update(settled=False, reason=g["reason"])

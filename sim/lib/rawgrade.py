@@ -6,6 +6,9 @@ oscillator free-runs, so the cycle boundaries buckmeas needs are taken from the
 run itself: rising crossings of Vin/2 on V(sw) (the R7 definition) give the
 period and the clock phase over the whole saved tail; buckmeas then grades whole
 cycles of that period. Pin is taken at the board-side source: -v(vsrc)*i(vsrc).
+Two entry points, one grader: `grade_columns` takes the columns `read_ascii_raw`
+already returned, for a collector that parsed the file for its own vectors;
+`grade(raw_path, ...)` reads the file and hands the columns to it.
 Stdlib only.
 """
 import os
@@ -74,8 +77,10 @@ def clock_from_crossings(xs, min_crossings=MIN_CLOCK_CROSSINGS):
     return {"crossings": n, "f_hz": (n - 1) / (xs[-1] - xs[0]), "t_clk0_s": xs[0], "reason": None}
 
 
-def grade(raw_path, vin, iload, step_max):
-    c = read_ascii_raw(raw_path)
+def grade_columns(c, vin, iload, step_max):
+    """Grade the columns of one corner: `c` is what `read_ascii_raw` returned for its rawfile
+    (every NEEDED vector present), so a caller that already parsed the file for its own vectors
+    hands the columns on instead of paying a second parse."""
     t = c["time"]
     xs = sw_rising_crossings(t, c["v(sw_d)"], vin)
     clk = clock_from_crossings(xs)
@@ -99,3 +104,8 @@ def grade(raw_path, vin, iload, step_max):
         "window_s": [t[0], t[-1]]}
     res["graded"] = True
     return res
+
+
+def grade(raw_path, vin, iload, step_max):
+    """Path-based entry point: read the rawfile once, then grade its columns."""
+    return grade_columns(read_ascii_raw(raw_path), vin, iload, step_max)
