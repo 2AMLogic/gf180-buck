@@ -332,7 +332,7 @@
         "role": "testbench",
         "path": "sim/lib/test_collect_step_gate.py",
         "passed": true,
-        "content_hash": "sha256:fd017d12affd998cb125a8519c1d86fb41f989c125d30e2598364cddf27ed3dc"
+        "content_hash": "sha256:dec3c5d655cd63e450a1356e37bde75bb15bb5f30842d7345ad93696653d46a8"
       },
       {
         "check": "present",
