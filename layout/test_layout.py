@@ -23,8 +23,6 @@ import unittest
 
 import klayout.db as db
 
-import check_layout
-
 HERE = os.path.dirname(os.path.abspath(__file__))
 GDS = os.path.join(HERE, "buck.gds")
 
@@ -105,7 +103,11 @@ def _overlap_bbox(index, *metals):
     hits = q
     for metal in metals:
         hits.merged_semantics = False
-        hits = hits.overlapping(metal)
+        if all(p.is_rectilinear() for p in metal.each()):
+            hits = hits.overlapping(metal)
+        else:
+            # At a diagonal edge, overlapping() can disagree with the Boolean intersection.
+            hits = db.Region([p for p in hits.each() if not (metal & db.Region(p.bbox())).is_empty()])
     if not has_extra:
         return hits
     out = db.Region()
@@ -261,6 +263,10 @@ class BboxOverlapSemanticsTests(unittest.TestCase):
     TRI = db.Polygon([db.Point(0, 0), db.Point(0, 10), db.Point(10, 0)])
 
     def impls(self):
+        if __package__:
+            from . import check_layout
+        else:
+            import check_layout
         return (("check_layout", check_layout.bbox_index, check_layout.overlap_bbox),
                 ("gate-bus test copy", _bbox_index, _overlap_bbox))
 
@@ -310,6 +316,11 @@ class BboxOverlapSemanticsTests(unittest.TestCase):
                     with self.subTest(impl=name):
                         picked = collector.interacting(overlap(index(db.Region([cut]), None), metal))
                         self.assertEqual(_polygons(picked), _polygons(db.Region(_box(*touch))))
+
+    def test_sloped_metal_edge_matches_boolean_intersection(self):
+        metal = db.Region(db.Polygon([db.Point(0, 0), db.Point(0, 1005), db.Point(10000, 0)]))
+        cuts = db.Region([_box(940, 910, 1200, 1170), _box(940, 911, 1200, 1171)])
+        self.assert_same(cuts, None, [metal], 1)
 
     def test_zero_area_bbox_touch_is_not_an_overlap(self):
         """Cuts whose bbox only shares an edge or a corner with the metal are not

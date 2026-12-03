@@ -64,7 +64,11 @@ def overlap_bbox(index, *metals):
     hits = q
     for metal in metals:
         hits.merged_semantics = False
-        hits = hits.overlapping(metal)
+        if all(p.is_rectilinear() for p in metal.each()):
+            hits = hits.overlapping(metal)
+        else:
+            # At a diagonal edge, overlapping() can disagree with the Boolean intersection.
+            hits = db.Region([p for p in hits.each() if not (metal & db.Region(p.bbox())).is_empty()])
     if not has_extra:
         return hits
     out = db.Region()
