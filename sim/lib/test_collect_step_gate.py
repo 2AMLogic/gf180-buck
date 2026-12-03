@@ -13,6 +13,7 @@ committed, so none is used.
 
 Run: python3 -m unittest discover sim/lib
 """
+import copy
 import math
 import os
 import re
@@ -494,6 +495,10 @@ class SteadyStateStepGateTest(unittest.TestCase):
     GATED_ROWS = {"R4": ("grid", 0.5), "R6": ("grid", 0.0), "R7": ("grid", 0.5),
                   "R8": ("r8", 0.25), "R9": ("grid", 0.25), "R10": ("grid", 0.5),
                   "R11": ("grid", 0.5)}
+    # every (bench, iload, step) the tests ask for: the grid at all four loads, compliant and
+    # violating, plus the tolerance case and the R8 corner (250 mA only)
+    COMBOS = tuple(("grid", il, lab) for il in LOADS for lab in ("ok", "bad"))
+    COMBOS += (("grid", 0.25, "tol"), ("r8", 0.25, "ok"), ("r8", 0.25, "bad"))
 
     @classmethod
     def setUpClass(cls):
@@ -506,16 +511,25 @@ class SteadyStateStepGateTest(unittest.TestCase):
         dts = {"ok": OK_DT, "tol": TOL_DT, "bad": BAD_DT}
         cls.raws = {(lab, il): write_raw(os.path.join(d, "%s-%g.raw" % (lab, il)),
                                         SS_CYCLES, dts[lab], iload=il) for lab, il in want}
+        cls.grades = {c: cls.grade(*c) for c in cls.COMBOS}
 
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def unit(self, bench, iload, label="ok"):
+    @classmethod
+    def grade(cls, bench, iload, label):
+        """The real `unit_record`, once per combination: the R8 corner has its own id and
+        inductance factor, so the bench is part of what a grade depends on."""
         cid = "typical/5.0V/27C/params:iload=%g" % iload
         if bench == "r8":
             cid = "typical/5.0V/27C/params:iload=%g,lfac=1.0" % iload
-        return self.mod.unit_record(corner(cid, self.raws[(label, iload)]), bench)
+        return cls.mod.unit_record(corner(cid, cls.raws[(label, iload)]), bench)
+
+    def unit(self, bench, iload, label="ok"):
+        """An independent copy of the one grade: `judge` writes derived fields onto the units it
+        is handed (`r6_ok`, `il_pp_arith_a`), so no two callers may share a record."""
+        return copy.deepcopy(self.grades[(bench, iload, label)])
 
     def grid(self, gate=None, label="bad"):
         """The C-typ grid over all four loads, optionally with one unit's run step-violating."""

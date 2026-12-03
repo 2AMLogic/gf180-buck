@@ -16,6 +16,7 @@ Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — only a h
 
 - **#254**: chore: resync installed Loom surfaces
 - **#270**: chore(loom): resync installed Loom to v0.20.70
+- **#290**: chore(loom): resync installed Loom to v0.20.69
 
 ## Very Important
 
@@ -39,7 +40,7 @@ Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — only a h
 
 Human-approved issues ready for implementation (`loom:issue`).
 
-_None._
+- **#298**: Simplify stressmeas.py redundant waveform scans, bisect dead_time slicing, and dead test locals
 
 ## In Progress
 
@@ -47,12 +48,13 @@ Issues currently being built (`loom:building`).
 
 - **#173**: design/averaged/records: six committed records re-inline a byte-identical 3404-line payload (24,669 of design/'s 29,098 lines)
 - **#271**: Share the switch-node ringing guard between clock extraction and R7 grading
+- **#293**: Parse each device-stress waveform once when grading R2 and R14
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#290**: chore(loom): resync installed Loom to v0.20.69
+- **#296**: perf(sim): grade device-stress settling from the collector's own parse of the waveform
 
 ## Approved (Awaiting Merge)
 
@@ -60,6 +62,7 @@ PRs that passed review and are queued for Champion auto-merge (`loom:pr`).
 
 - **#254**: chore: resync installed Loom surfaces
 - **#270**: chore(loom): resync installed Loom to v0.20.70
+- **#290**: chore(loom): resync installed Loom to v0.20.69
 
 ## Proposed
 
@@ -88,13 +91,13 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 2 |
+| Operator merge-risk holds | 3 |
 | Very important | 1 |
 | Important | 7 |
-| Ready (`loom:issue`) | 0 |
-| In Progress (`loom:building`) | 2 |
+| Ready (`loom:issue`) | 1 |
+| In Progress (`loom:building`) | 3 |
 | PRs awaiting review | 1 |
-| Approved PRs awaiting merge | 2 |
+| Approved PRs awaiting merge | 3 |
 | Curated | 10 |
 | Architect / Hermit proposals | 1 |
 | Active epics | 0 |
