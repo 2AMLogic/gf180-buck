@@ -52,7 +52,7 @@ Issues currently being built (`loom:building`).
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#286**: chore(loom): resync installed Loom to v0.20.69
+- **#290**: chore(loom): resync installed Loom to v0.20.69
 
 ## Approved (Awaiting Merge)
 
