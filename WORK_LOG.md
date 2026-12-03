@@ -5,6 +5,8 @@ Maintained by the Guide role.
 
 ### 2026-12-03
 
+- **Issue #304** (closed): Skip duplicate dead_time scan and GATE_VECTORS check in sim/device-stress/collect.py
+- **PR #307**: perf(sim): reuse device-stress dead time and rawgrade's vector check
 - **Issue #293** (closed): Parse each device-stress waveform once when grading R2 and R14
 - **PR #296**: perf(sim): grade device-stress settling from the collector's own parse of the waveform
 - **Issue #295** (closed): Grade each steady-state step-gate fixture once across row assertions
