@@ -17,6 +17,7 @@ allowlist. An unrecognized staging set raises ValueError.
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -94,7 +95,12 @@ def staged_paths(guide_text, candidates=(), config=None):
             (repo / path).parent.mkdir(parents=True, exist_ok=True)
             (repo / path).touch()
         (repo / ".loom").mkdir(exist_ok=True)
-        (repo / ".loom/config.json").write_text(json.dumps(config or {}))
+        config = config or {}
+        (repo / ".loom/config.json").write_text(json.dumps(config))
+        if shutil.which("jq") is None:
+            pins = config.get("guide", {}).get("docsMaintenance", {}).get("pinnedPaths", [])
+            # Guide falls back to jq for an empty override. A space matches no path.
+            env["LOOM_GUIDE_DOCS_PINNED_PATHS"] = " ".join(pins) or " "
         run("git", "init", "-q")
         run("git", "add", ".")
         run(
