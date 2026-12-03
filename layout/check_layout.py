@@ -29,6 +29,53 @@ LY = {"COMP": (22, 0), "CONTACT": (33, 0), "METAL1": (34, 0), "VIA1": (35, 0), "
       "PAD": (37, 0), "POLY2": (30, 0)}
 
 
+def bbox_index(region, box=None):
+    """Index a cut layer by bounding box for overlap_bbox, keeping every
+    original polygon: `q` holds one box per distinct bbox, `by_bbox` maps that
+    box back to its originals and `has_extra` says whether any bbox is shared
+    or any polygon is not a box.  Shapes whose bbox centre lies outside `box`
+    (the array box) are left out, so array membership stays centre-based."""
+    q = db.Region()
+    q.merged_semantics = False
+    by_bbox, has_extra = {}, False
+    for p in region.each():
+        b = p.bbox()
+        if box is not None and not box.contains(b.center()):
+            continue
+        k = (b.left, b.bottom, b.right, b.top)
+        if k in by_bbox:
+            by_bbox[k].append(p)
+            has_extra = True
+        else:
+            q.insert(b)
+            by_bbox[k] = [p]
+            has_extra |= not p.is_box()
+    return q, by_bbox, has_extra
+
+
+def overlap_bbox(index, *metals):
+    """The indexed shapes whose bbox overlaps every metal with positive area
+    (`not (metal & db.Region(p.bbox())).is_empty()`), as their original
+    polygons in their original number.  KLayout merges touching shapes under
+    merged semantics and drops identical ones even without it, so
+    `merged_semantics` is cleared before every overlapping() and a shared
+    bbox is expanded back from `by_bbox`."""
+    q, by_bbox, has_extra = index
+    hits = q
+    for metal in metals:
+        hits.merged_semantics = False
+        hits = hits.overlapping(metal)
+    if not has_extra:
+        return hits
+    out = db.Region()
+    out.merged_semantics = False
+    for h in hits.each():
+        b = h.bbox()
+        for p in by_bbox[(b.left, b.bottom, b.right, b.top)]:
+            out.insert(p)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--write", action="store_true")
@@ -77,25 +124,24 @@ def main():
     swb = trunk_band("SW")
     ls_rows = [b for b in big if b.top < swb[0]]
     hs_rows = [b for b in big if b.bottom > swb[1]]
-    def span(rows, pad=8 * um):
+    def span(rows):
+        pad = 6 * um
         return db.Box(0, min(r.bottom for r in rows) - pad, max(r.right for r in rows) + pad,
                       max(r.top for r in rows) + pad)
-    arr = {"HS": span(hs_rows, 6 * um), "LS": span(ls_rows, 6 * um)}
+    arr = {"HS": span(hs_rows), "LS": span(ls_rows)}
+    arr_cuts = {tag: {k: bbox_index(R[k], arr[tag]) for k in ("VIA2", "VIA1", "CONTACT")} for tag in arr}
     # net propagation inside an array box
     def cuts_in(tag, net_top):
-        v2 = db.Region([p for p in R["VIA2"].each() if arr[tag].contains(p.bbox().center())
-                        and not (net_top & db.Region(p.bbox())).is_empty()])
+        v2 = overlap_bbox(arr_cuts[tag]["VIA2"], net_top)
         m2n = m2.interacting(v2)
-        v1 = db.Region([p for p in R["VIA1"].each() if arr[tag].contains(p.bbox().center())
-                        and not (m2n & db.Region(p.bbox())).is_empty()])
+        v1 = overlap_bbox(arr_cuts[tag]["VIA1"], m2n)
         m1n = m1.interacting(v1)
-        ct = db.Region([p for p in R["CONTACT"].each() if arr[tag].contains(p.bbox().center())
-                        and not (m1n & db.Region(p.bbox())).is_empty()])
-        return v2.count(), m2n, v1.count(), m1n, ct.count()
+        ct = overlap_bbox(arr_cuts[tag]["CONTACT"], m1n)
+        return v2.count(), v1.count(), m1n, ct.count()
 
     nets = {}
     for net, tag in (("VIN", "HS"), ("SW", "HS"), ("SW", "LS"), ("GND", "LS")):
-        c2, m2n, c1, m1n, cc = cuts_in(tag, trunk[net])
+        c2, c1, m1n, cc = cuts_in(tag, trunk[net])
         nets[(net, tag)] = dict(via2=c2, via1=c1, contact=cc, m1=m1n)
     # net-level Metal2, propagated from every Via2 that lands on the labelled
     # trunk, not only from cuts inside the array box: the body-tie strips and
@@ -103,11 +149,8 @@ def main():
     # rows with a hardcoded x-left of 0), so the array-scoped m2 above never
     # carried them and a gate bus merged with a tie strip was invisible to the
     # shorts tests below (#201).
-    m2_net = {}
-    for net in ("VIN", "SW", "GND"):
-        v2n = db.Region([p for p in R["VIA2"].each()
-                         if not (trunk[net] & db.Region(p.bbox())).is_empty()])
-        m2_net[net] = m2.interacting(v2n)
+    v2_all = bbox_index(R["VIA2"])
+    m2_net = {net: m2.interacting(overlap_bbox(v2_all, trunk[net])) for net in ("VIN", "SW", "GND")}
     gate = {t: at(m2, m2l[t]) for t in ("GH", "GL")}
     # shorts: the power nets' Metal1/Metal2 must not touch each other or the gate buses
     problems = []
@@ -180,19 +223,11 @@ def main():
     for nm, tag in (("MHS", "HS"), ("MLS", "LS")):
         m = re.search(r"name=%s .*? nf=(\d+) m=(\d+)" % nm, sch)
         want[tag] = int(m.group(1)) * int(m.group(2))
-    got_f = {}
-    for tag in ("HS", "LS"):
-        n = 0
-        for p in (R["POLY2"] & R["COMP"]).merged().each():
-            if arr[tag].contains(p.bbox().center()):
-                n += 1
-        got_f[tag] = n
+    fingers = [p.bbox().center() for p in (R["POLY2"] & R["COMP"]).merged().each()]
+    got_f = {tag: sum(arr[tag].contains(c) for c in fingers) for tag in ("HS", "LS")}
     # 2 pads per power net on the trunk
-    pads = {}
-    for p in R["PAD"].each():
-        for net in trunk:
-            if not (trunk[net] & db.Region(p.bbox())).is_empty():
-                pads[net] = pads.get(net, 0) + 1
+    pad_idx = bbox_index(R["PAD"])
+    pads = {net: overlap_bbox(pad_idx, trunk[net]).count() for net in trunk}
     for net in ("VIN", "SW", "GND"):
         row("%s bond pads on the trunk (2 wires per net, R19)" % net, 2, pads.get(net, 0), "pads")
     for tag in ("HS", "LS"):
