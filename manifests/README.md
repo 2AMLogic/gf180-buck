@@ -94,9 +94,11 @@ klt signoff --manifest manifests/gf180-buck.json \
 
 #### When a staged docs file is evidence-pinned (the regeneration cascade)
 
-Guide's Document Maintenance PR stages a fixed file set — `WORK_LOG.md`,
-`WORK_PLAN.md`, `README.md` (`create_docs_pr()` in `.loom/roles/guide.md`) —
-and `README.md` is a `hygiene[]` member of the item-10 inventory. So a docs PR
+Guide's `create_docs_pr()` calls `stage_docs_paths()` in
+`.loom/roles/guide-documents.md` to stage `WORK_LOG.md`, `WORK_PLAN.md` and
+`README.md`, excluding files listed in `guide.docsMaintenance.pinnedPaths`.
+This repo has no configured exclusions, and `README.md` is a `hygiene[]`
+member of the item-10 inventory. So a docs PR
 that actually edits `README.md` (Guide's docs PR is the common trigger) changes
 its content hash, and the signoff-record check above fails until the envelope
 and the record are regenerated in the same PR. Any PR editing **any**
@@ -132,11 +134,8 @@ note above. After the cascade, both `--check` runs above exit 0.
 above), which the edit does not change. Only a changed *inventory* updates
 that hash, per the paragraph above.
 
-`manifests/test_docs_staging_pins.py` is the tripwire for this collision: it
-fails if a Loom resync ever widens Guide's staged set onto another pinned
-file. The generic defect (a hardcoded docs staging set, and a phase skip that
-does not check the open docs PR's mergeability) is filed upstream at
-[rjwalters/loom#13897](https://github.com/rjwalters/loom/issues/13897).
+`manifests/test_docs_staging_pins.py` checks that `README.md` is the only
+evidence-pinned file in Guide's fixed staging set after configured exclusions.
 
 ## CI
 
