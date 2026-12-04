@@ -36,6 +36,9 @@
 #   (k) --host omitted publishes the OPAQUE form of this host's identity by
 #       default (Issue #6322/#6333), not the raw hostname; LOOM_LEASE_PUBLISH_
 #       HOSTNAME=1 opts back into the raw form
+#   (k3) blank and padded env values resolve like Rust's `non_blank`
+#       (#13998): whitespace-only LOOM_LEASE_HOST_ID falls through to
+#       LOOM_HOST_ID; padded trims to the same opaque id as its bare form
 #   (l) publish -> fence round trip: a lease this script just published is
 #       read back as "own, fresh" by sweep-lease-fence.sh's default (no
 #       --host) resolution -- the exact invocation builder-pr.md makes. This
@@ -186,7 +189,18 @@ if [[ "$1" == "api" ]]; then
     echo "$n" > "$D/post-count"
     resolve_body > "$D/post-$n.body"
     echo "$path" >> "$D/post-calls.log"
+    # Race fixture: a competitor's comment landed between this caller's read
+    # and its POST, so the listing it re-reads holds the competitor's row too.
+    if [[ -f "$D/race-inject.json" ]]; then
+      jq --slurpfile body <(jq -Rs . "$D/post-$n.body") --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson id $((9000 + n)) \
+        '. + [{id: $id, updated_at: $ts, body: $body[0], user: {login: "bot", type: "Bot"}, author_association: "OWNER"}]' \
+        "$D/race-inject.json" > "$D/comments.json"
+    fi
     echo "{\"id\": $((9000 + n))}"
+    exit 0
+  fi
+  if [[ "$method" == "DELETE" && "$path" == repos/*/issues/comments/* ]]; then
+    echo "${path##*/}" >> "$D/delete-ids.log"
     exit 0
   fi
   if [[ "$method" == "PATCH" && "$path" == repos/*/issues/comments/* ]]; then
@@ -230,7 +244,7 @@ OPAQUE_HOST="host-471642b3"
 reset_state() {
     rm -f "$STUB_DIR"/comments.json "$STUB_DIR"/comments-fail "$STUB_DIR"/post-fail
     rm -f "$STUB_DIR"/post-*.body "$STUB_DIR"/post-count "$STUB_DIR"/post-calls.log
-    rm -f "$STUB_DIR"/post-flags.log
+    rm -f "$STUB_DIR"/post-flags.log "$STUB_DIR"/race-inject.json "$STUB_DIR"/delete-ids.log
     unset LOOM_LEASE_PUBLISH_NOW LOOM_LEASE_HOST_ID
 }
 
@@ -426,6 +440,40 @@ assert_eq "1" "$(post_count)" "(f) the lease is published despite unreadable evi
 assert_contains "$ERR" "publishing anyway" "(f) stderr explains the fail-open"
 rm -f "$STUB_DIR/comments-fail"
 
+# Fresh Builder admission must not publish against an unreadable prestate.
+reset_state
+touch "$STUB_DIR/comments-fail"
+run_script publish 6320 --sweep-id sweep-run-A --require-ownership
+assert_eq "2" "$RC" "strict unreadable comments refuse ownership"
+assert_eq "0" "$(post_count)" "strict unreadable comments post nothing"
+assert_contains "$ERR" "ownership indeterminate" "strict failure explains refusal"
+rm -f "$STUB_DIR/comments-fail"
+
+reset_state
+export LOOM_TEST_NO_TRUST_VERB=1
+run_script publish 6320 --sweep-id sweep-run-A --require-ownership
+unset LOOM_TEST_NO_TRUST_VERB
+assert_eq "2" "$RC" "strict unauthenticated comments refuse ownership"
+assert_eq "0" "$(post_count)" "strict unauthenticated comments post nothing"
+
+# #14376: two strict publishers both read an empty list; the competitor's comment
+# (earlier id, fresh, different host/sweep) lands before ours. Only the earliest
+# claim reports ownership; the loser removes its own comment.
+reset_state
+jq -n --arg ts "$FRESH_ISO" '[{id: 5, updated_at: $ts, body: "<!-- loom:lease host=peer-host sweep=sweep-peer-1 -->\nprose", user: {login: "bot", type: "Bot"}, author_association: "OWNER"}]' > "$STUB_DIR/race-inject.json"
+run_script publish 6320 --sweep-id sweep-run-A --require-ownership
+assert_eq "4" "$RC" "strict publish that lost the claim order exits 4"
+assert_eq "" "$OUT" "the loser prints no identity (no renewal is started)"
+assert_contains "$ERR" "lost the claim order" "loser explains the refusal"
+assert_eq "9001" "$(cat "$STUB_DIR/delete-ids.log" 2>/dev/null || echo NONE)" "the loser removes only its own comment"
+
+# The same interleaving where OUR comment is earliest keeps ownership.
+reset_state
+jq -n --arg ts "$FRESH_ISO" '[{id: 99999, updated_at: $ts, body: "<!-- loom:lease host=peer-host sweep=sweep-peer-1 -->\nprose", user: {login: "bot", type: "Bot"}, author_association: "OWNER"}]' > "$STUB_DIR/race-inject.json"
+run_script publish 6320 --sweep-id sweep-run-A --require-ownership
+assert_eq "0" "$RC" "strict publish with the earliest claim keeps ownership"
+assert_eq "$OPAQUE_HOST sweep-run-A" "$OUT" "the winner prints its identity"
+
 # --- (g) a `gh` WRITE failure -> exit 2 ----------------------------------
 reset_state
 touch "$STUB_DIR/post-fail"
@@ -477,6 +525,17 @@ assert_eq "host-60a4fb97 step-builder-6320-1" "$OUT" "(k2) ... and the identity 
 assert_eq "0" "$(post_count)" "(k2) ... with no duplicate lease published"
 run_script publish 6320 --sweep-id step-builder-6320-1
 assert_eq "4" "$RC" "(k2) without LOOM_LEASE_HOST_ID the same lease reads as a peer's -> exit 4"
+
+# --- (k3) blank and padded env values resolve like Rust's `non_blank`
+# (#13998): a whitespace-only value counts as unset and falls through to
+# LOOM_HOST_ID=studio-host, and a padded value trims to the same opaque id
+# as its bare form -- both publish the pinned opaque form, not a distinct one.
+reset_state
+LOOM_LEASE_HOST_ID="   " run_script publish 6320 --sweep-id sweep-run-A
+assert_eq "$OPAQUE_HOST sweep-run-A" "$OUT" "(k3) whitespace-only LOOM_LEASE_HOST_ID falls through to LOOM_HOST_ID's opaque form"
+reset_state
+LOOM_LEASE_HOST_ID=" studio-host " run_script publish 6320 --sweep-id sweep-run-A
+assert_eq "$OPAQUE_HOST sweep-run-A" "$OUT" "(k3) padded LOOM_LEASE_HOST_ID trims to studio-host's opaque form"
 
 # --- (l) publish -> fence round trip (regression test for #6333) ----------
 # Before the fix, publish wrote the RAW host while sweep-lease-fence.sh's
