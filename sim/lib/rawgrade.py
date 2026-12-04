@@ -49,16 +49,9 @@ def read_ascii_raw(path, needed=NEEDED):
 
 
 def sw_rising_crossings(t, vsw, vin):
-    """Rising crossings of vin/2 on V(sw), Schmitt-guarded (as buckmeas R7)."""
-    vth, vlo = vin / 2.0, vin / 4.0
-    armed, out = False, []
-    for i in range(1, len(t)):
-        if vsw[i - 1] < vlo:
-            armed = True
-        if armed and vsw[i - 1] < vth <= vsw[i]:
-            out.append(buckmeas.lerp_crossing(t[i - 1], t[i], vsw[i - 1], vsw[i], vth))
-            armed = False
-    return out
+    """Rising crossings of vin/2 on V(sw), Schmitt-guarded: buckmeas's one
+    switch-node detector, kept here as the entry point every collector calls."""
+    return buckmeas.sw_rising_crossings(t, vsw, vin)
 
 
 def clock_from_crossings(xs, min_crossings=MIN_CLOCK_CROSSINGS):
