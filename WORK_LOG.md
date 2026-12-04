@@ -3,6 +3,14 @@
 Chronological record of merged PRs and closed issues, newest first.
 Maintained by the Guide role.
 
+## Entries
+
+### 2026-12-04
+
+- **Issue #255** (closed): Docs-staging tripwire names the wrong anchor when the stage_docs_paths() parse fails
+- **PR #318**: chore(loom): resync installed Loom to v0.20.86
+- **PR #316**: chore(loom): resync installed Loom to v0.20.84
+
 ### 2026-12-03
 
 - **Issue #304** (closed): Skip duplicate dead_time scan and GATE_VECTORS check in sim/device-stress/collect.py
