@@ -1,12 +1,12 @@
 """Tripwire: Guide's docs staging set vs evidence-pinned hygiene files.
 
 Guide's create_docs_pr() calls stage_docs_paths() in .loom/roles/guide-documents.md.
-The helper skips files listed in guide.docsMaintenance.pinnedPaths. Some of
-the remaining files have their content hashes committed in a
-manifests/item*-inventory.json hygiene[] attestation, and CI re-verifies it on
-every PR, so a docs PR that edits a pinned file without re-attesting can never
-pass. See "Item 10 (repo hygiene) and the verdict of record" in
-manifests/README.md for the regeneration cascade a pinned edit must perform.
+The helper skips files listed in guide.docsMaintenance.pinnedPaths. Any file
+whose content hash is committed in a manifests/item*-inventory.json hygiene[]
+attestation is re-verified by CI on every PR, so a docs PR that edits a pinned
+file without re-attesting can never pass. See "Item 10 (repo hygiene) and the
+verdict of record" in manifests/README.md for the regeneration cascade a pinned
+edit must perform.
 
 This test is green while the overlap between the staged set and the pinned set
 is exactly ALLOWED_OVERLAP, and goes red with a named cause if a future Loom
@@ -27,11 +27,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 GUIDE_PATH = REPO_ROOT / ".loom" / "roles" / "guide-documents.md"
 MANIFESTS_DIR = Path(__file__).resolve().parent
 
-# Pinned paths Guide's docs PR is known to stage today. Each entry here must be
-# covered by the regeneration recipe in manifests/README.md (item-10 section).
-# A new overlap is a deliberate change: extend the recipe and this allowlist
-# together, or stop staging the file.
-ALLOWED_OVERLAP = {"README.md"}
+# Pinned paths Guide's docs PR is known to stage today. Empty because
+# .loom/config.json excludes README.md via guide.docsMaintenance.pinnedPaths;
+# each entry added here must be covered by the regeneration recipe in
+# manifests/README.md (item-10 section). A new overlap is a deliberate change:
+# extend the recipe and this allowlist together, or exclude the file in config.
+ALLOWED_OVERLAP = set()
 
 _ANCHOR_MOVED = "Guide's docs staging anchor moved - re-point this test"
 
@@ -85,7 +86,13 @@ def staged_paths(guide_text, candidates=(), config=None):
 
         def run(*args):
             return subprocess.run(
-                args, cwd=repo, env=env, capture_output=True, check=True, timeout=15
+                args,
+                cwd=repo,
+                env=env,
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                check=True,
+                timeout=15,
             ).stdout
 
         for name in paths:
@@ -130,19 +137,21 @@ def pinned_paths(inventories):
     return paths
 
 
-def check_overlap(overlap):
+def check_overlap(overlap, allowed=None):
     """The single assertion the tripwire exists for."""
-    if overlap != ALLOWED_OVERLAP:
-        if overlap - ALLOWED_OVERLAP:
+    if allowed is None:
+        allowed = ALLOWED_OVERLAP
+    if overlap != allowed:
+        if overlap - allowed:
             direction = (
                 "Extra pinned paths staged: "
-                f"{sorted(overlap - ALLOWED_OVERLAP)} - extend the recipe and "
+                f"{sorted(overlap - allowed)} - extend the recipe and "
                 "ALLOWED_OVERLAP together"
             )
         else:
             direction = (
                 "Allowlisted pinned paths no longer staged (overlap shrank): "
-                f"{sorted(ALLOWED_OVERLAP - overlap)} - prune the recipe and "
+                f"{sorted(allowed - overlap)} - prune the recipe and "
                 "ALLOWED_OVERLAP to match"
             )
         raise AssertionError(
@@ -171,6 +180,7 @@ class DocsStagingPins(unittest.TestCase):
         pins = pinned_paths(inventories)
         staged = staged_paths(GUIDE_PATH.read_text(), candidates=pins, config=config)
         check_overlap(staged & pins)
+        self.assertEqual(staged, {"WORK_LOG.md", "WORK_PLAN.md"})
 
     def test_parse_failure_is_a_failure_not_a_pass(self):
         guide = GUIDE_PATH.read_text()
@@ -202,11 +212,18 @@ class DocsStagingPins(unittest.TestCase):
 class NegativeCases(unittest.TestCase):
     """Exercise overlap changes in a scratch Git repository."""
 
+    def test_unpinned_readme_fails(self):
+        pins = {"README.md"}
+        staged = staged_paths(GUIDE_PATH.read_text(), candidates=pins, config={})
+        with self.assertRaisesRegex(AssertionError, r"Extra pinned paths staged: \['README\.md'\]"):
+            check_overlap(staged & pins)
+
     def test_widened_staged_set_fails(self):
         # Seed the accumulator without changing the loop's literal file list.
         guide = GUIDE_PATH.read_text().replace('staged_paths=""', 'staged_paths="LICENSE"')
         pins = {"README.md", "LICENSE"}
-        staged = staged_paths(guide, candidates=pins)
+        config = {"guide": {"docsMaintenance": {"pinnedPaths": ["README.md"]}}}
+        staged = staged_paths(guide, candidates=pins, config=config)
         with self.assertRaisesRegex(AssertionError, r"Extra pinned paths staged: \['LICENSE'\]"):
             check_overlap(staged & pins)
 
@@ -216,8 +233,9 @@ class NegativeCases(unittest.TestCase):
             "item11-inventory.json": {"hygiene": ["WORK_PLAN.md"]},
         }
         pins = pinned_paths(inventories)
-        staged = staged_paths(GUIDE_PATH.read_text(), candidates=pins)
-        with self.assertRaisesRegex(AssertionError, "WORK_PLAN.md"):
+        config = {"guide": {"docsMaintenance": {"pinnedPaths": ["README.md"]}}}
+        staged = staged_paths(GUIDE_PATH.read_text(), candidates=pins, config=config)
+        with self.assertRaisesRegex(AssertionError, r"Extra pinned paths staged: \['WORK_PLAN\.md'\]"):
             check_overlap(staged & pins)
 
     def test_shrunk_overlap_message_names_the_stale_allowlist_entry(self):
@@ -225,7 +243,7 @@ class NegativeCases(unittest.TestCase):
         config = {"guide": {"docsMaintenance": {"pinnedPaths": ["README.md"]}}}
         staged = staged_paths(GUIDE_PATH.read_text(), candidates=pins, config=config)
         with self.assertRaisesRegex(AssertionError, "no longer staged.*README.md"):
-            check_overlap(staged & pins)
+            check_overlap(staged & pins, allowed={"README.md"})
 
     def test_inventory_without_hygiene_key_is_tolerated(self):
         inventories = {
