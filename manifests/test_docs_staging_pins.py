@@ -1,25 +1,26 @@
 """Tripwire: Guide's docs staging set vs evidence-pinned hygiene files.
 
-Guide's create_docs_pr() calls stage_docs_paths() in .loom/roles/guide-documents.md.
-The helper skips files listed in guide.docsMaintenance.pinnedPaths. Any file
-whose content hash is committed in a manifests/item*-inventory.json hygiene[]
-attestation is re-verified by CI on every PR, so a docs PR that edits a pinned
-file without re-attesting can never pass. See "Item 10 (repo hygiene) and the
-verdict of record" in manifests/README.md for the regeneration cascade a pinned
-edit must perform.
+Guide's Step 5 (`loom-daemon guide create-docs-pr`, documented in
+.loom/roles/guide-documents.md) stages a fixed list of doc files, minus the
+paths listed in guide.docsMaintenance.pinnedPaths in .loom/config.json, plus
+the work_log/WORK_LOG_YYYY-MM.md archives (pinned ones skipped). The staging
+logic lives in the loom-daemon binary, so this test reads the contract the
+role file documents rather than executing shell code. Any file whose content
+hash is committed in a manifests/item*-inventory.json hygiene[] attestation is
+re-verified by CI on every PR, so a docs PR that edits a pinned file without
+re-attesting can never pass. See "Item 10 (repo hygiene) and the verdict of
+record" in manifests/README.md for the regeneration cascade a pinned edit
+must perform.
 
 This test is green while the overlap between the staged set and the pinned set
 is exactly ALLOWED_OVERLAP, and goes red with a named cause if a future Loom
-resync widens the staged set onto another pinned file or shrinks it off the
-allowlist. An unrecognized staging set raises ValueError.
+resync widens the documented staged set onto another pinned file or shrinks it
+off the allowlist. An unrecognized staging description raises ValueError.
 """
 
+import fnmatch
 import json
-import os
 import re
-import shutil
-import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -37,92 +38,35 @@ ALLOWED_OVERLAP = set()
 _ANCHOR_MOVED = "Guide's docs staging anchor moved - re-point this test"
 
 
-def staging_fixture(guide_text):
-    """Extract Guide's staging code and the literal doc paths it expects on disk."""
-
-    def function(name):
-        match = re.search(rf"^{name}\(\) *\{{\n.*?^\}}$", guide_text, re.M | re.S)
-        if not match:
-            raise ValueError(f"{_ANCHOR_MOVED}: missing {name}()")
-        return match.group()
-
-    caller = function("create_docs_pr")
-    snapshot = re.search(r"^[ \t]*DOCS_CHANGED_FILES=", caller, re.M)
-    archive_glob = re.search(r"^WORK_LOG_ARCHIVE_GLOB=.+$", guide_text, re.M)
-    if not snapshot or not archive_glob:
-        raise ValueError(_ANCHOR_MOVED)
-    staging = caller[:snapshot.start()]
-    if not re.search(r"^[ \t]*stage_docs_paths[ \t]*$", staging, re.M):
-        raise ValueError(f"{_ANCHOR_MOVED}: missing stage_docs_paths call")
-
-    helper = function("stage_docs_paths")
-    loop = re.search(
-        r"^[ \t]*for doc_path in ([\w./-]+(?:[ \t]+[\w./-]+)*); do$", helper, re.M
+def staging_contract(guide_text):
+    """Return (fixed doc paths, archive glob) the role file documents for Step 5."""
+    if "loom-daemon guide create-docs-pr" not in guide_text:
+        raise ValueError(f"{_ANCHOR_MOVED}: missing loom-daemon guide create-docs-pr")
+    step = re.search(
+        r"^\d+\.[ \t]+Stages ((?:`[\w./-]+`(?:,[ \t]*|[ \t]+and[ \t]+|,?[ \t]+)?)+)"
+        r"minus the paths the\s+repo declared evidence-pinned",
+        guide_text,
+        re.M,
     )
-    if not loop:
-        raise ValueError(f"{_ANCHOR_MOVED}: expected a literal doc_path list")
-
-    script = "\n".join((
-        archive_glob.group(),
-        function("docs_pinned_paths"),
-        helper,
-        staging + "}",
-        "create_docs_pr",
-    ))
-    return script, set(loop.group(1).split())
+    if not step:
+        raise ValueError(f"{_ANCHOR_MOVED}: missing fixed doc path list")
+    docs = set(re.findall(r"`([\w./-]+)`", step.group(1)))
+    archive_glob = re.search(r"^WORK_LOG_ARCHIVE_GLOB='([^']+)'$", guide_text, re.M)
+    if not archive_glob:
+        raise ValueError(f"{_ANCHOR_MOVED}: missing WORK_LOG_ARCHIVE_GLOB")
+    return docs, archive_glob.group(1)
 
 
 def staged_paths(guide_text, candidates=(), config=None):
-    """Observe the Git index with all fixed docs and candidate pins modified."""
-    script, docs = staging_fixture(guide_text)
-    paths = docs.union(candidates)
-    with tempfile.TemporaryDirectory() as tmp:
-        repo = Path(tmp)
-        # Keep the scratch index, Git configuration and Guide overrides local.
-        env = {
-            "PATH": os.environ["PATH"], "HOME": tmp, "DOCS_WT": tmp,
-            "GIT_CONFIG_NOSYSTEM": "1",
-        }
-
-        def run(*args):
-            return subprocess.run(
-                args,
-                cwd=repo,
-                env=env,
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                check=True,
-                timeout=15,
-            ).stdout
-
-        for name in paths:
-            path = Path(name)
-            if path.is_absolute() or ".." in path.parts or ".git" in path.parts:
-                raise ValueError(f"Expected a repository-relative file: {path}")
-            (repo / path).parent.mkdir(parents=True, exist_ok=True)
-            (repo / path).touch()
-        (repo / ".loom").mkdir(exist_ok=True)
-        config = config or {}
-        (repo / ".loom/config.json").write_text(json.dumps(config))
-        if shutil.which("jq") is None:
-            pins = config.get("guide", {}).get("docsMaintenance", {}).get("pinnedPaths", [])
-            # Guide falls back to jq for an empty override. A space matches no path.
-            env["LOOM_GUIDE_DOCS_PINNED_PATHS"] = " ".join(pins) or " "
-        run("git", "init", "-q")
-        run("git", "add", ".")
-        run(
-            "git", "-c", "user.name=Guide", "-c", "user.email=guide@example.invalid",
-            "commit", "-qm", "Fixture baseline",
-        )
-        for path in paths:
-            with (repo / path).open("a") as f:
-                f.write("\n")
-        try:
-            run("bash", "-euo", "pipefail", "-c", script)
-        except subprocess.CalledProcessError as exc:
-            raise ValueError(f"Guide staging failed: {os.fsdecode(exc.stderr).strip()}") from exc
-        names = run("git", "diff", "--cached", "--name-only", "-z")
-        return set(os.fsdecode(names).split("\0")[:-1])
+    """Model the verb: documented fixed paths plus matching candidate archives,
+    minus configured pinnedPaths."""
+    docs, glob = staging_contract(guide_text)
+    pins = set(
+        (config or {}).get("guide", {}).get("docsMaintenance", {}).get("pinnedPaths", [])
+    )
+    staged = set(docs)
+    staged.update(c for c in candidates if fnmatch.fnmatchcase(c, glob))
+    return staged - pins
 
 
 def pinned_paths(inventories):
@@ -185,21 +129,12 @@ class DocsStagingPins(unittest.TestCase):
     def test_parse_failure_is_a_failure_not_a_pass(self):
         guide = GUIDE_PATH.read_text()
         for old, new in (
-            ("\nstage_docs_paths() {", "\nrenamed() {"),
-            ("for doc_path in ", 'for doc_path in "$MORE_DOCS" '),
+            ("loom-daemon guide create-docs-pr", "loom-daemon guide renamed"),
+            ("Stages `WORK_LOG.md`", "Gathers `WORK_LOG.md`"),
+            ("WORK_LOG_ARCHIVE_GLOB=", "RENAMED_GLOB="),
         ):
             with self.subTest(old=old), self.assertRaisesRegex(ValueError, "anchor moved"):
                 staged_paths(guide.replace(old, new))
-
-    def test_missing_staging_call_fails(self):
-        guide = GUIDE_PATH.read_text().replace("\n  stage_docs_paths\n", "\n")
-        with self.assertRaisesRegex(ValueError, "anchor moved.*stage_docs_paths"):
-            staged_paths(guide)
-
-    def test_unresolved_staging_input_fails(self):
-        guide = GUIDE_PATH.read_text().replace('staged_paths=""', 'staged_paths="$MORE_DOCS"')
-        with self.assertRaisesRegex(ValueError, "Guide staging failed: .*MORE_DOCS"):
-            staged_paths(guide)
 
     def test_guide_excludes_configured_path(self):
         config = {"guide": {"docsMaintenance": {"pinnedPaths": ["README.md"]}}}
@@ -220,7 +155,11 @@ class NegativeCases(unittest.TestCase):
 
     def test_widened_staged_set_fails(self):
         # Seed the accumulator without changing the loop's literal file list.
-        guide = GUIDE_PATH.read_text().replace('staged_paths=""', 'staged_paths="LICENSE"')
+        # Widen the documented fixed list without touching the rest of the contract.
+        guide = GUIDE_PATH.read_text().replace(
+            "Stages `WORK_LOG.md`, `WORK_PLAN.md` and `README.md`",
+            "Stages `WORK_LOG.md`, `WORK_PLAN.md`, `LICENSE` and `README.md`",
+        )
         pins = {"README.md", "LICENSE"}
         config = {"guide": {"docsMaintenance": {"pinnedPaths": ["README.md"]}}}
         staged = staged_paths(guide, candidates=pins, config=config)
