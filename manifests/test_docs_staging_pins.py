@@ -43,8 +43,8 @@ def staging_contract(guide_text):
     if "loom-daemon guide create-docs-pr" not in guide_text:
         raise ValueError(f"{_ANCHOR_MOVED}: missing loom-daemon guide create-docs-pr")
     step = re.search(
-        r"^\d+\.[ \t]+Stages ((?:`[\w./-]+`(?:,[ \t]*|[ \t]+and[ \t]+|,?[ \t]+)?)+)"
-        r"minus the paths the\s+repo declared evidence-pinned",
+        # One lazy character class, no nested quantifier: bounded backtracking.
+        r"^\d+\.[ \t]+Stages ([`\w./,\- \t\n]*?)minus the paths the\s+repo declared evidence-pinned",
         guide_text,
         re.M,
     )
