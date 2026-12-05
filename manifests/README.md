@@ -136,8 +136,10 @@ note above. After the cascade, both `--check` runs above exit 0.
 above), which the edit does not change. Only a changed *inventory* updates
 that hash, per the paragraph above.
 
-`manifests/test_docs_staging_pins.py` runs Guide's staging code in a scratch
-Git repository with `.loom/config.json`'s exclusions and enforces
+`manifests/test_docs_staging_pins.py` reads the staging contract that
+`.loom/roles/guide-documents.md` documents for `loom-daemon guide create-docs-pr`
+(the staging itself now lives in the binary), applies `.loom/config.json`'s
+`pinnedPaths` exclusions, and enforces
 `ALLOWED_OVERLAP = set()` (zero overlap between Guide's staged files and the
 inventories' `hygiene[]` paths). It fails if `README.md` is unpinned or if
 Guide's staged set or any inventory's `hygiene[]` widens onto a new overlap.
