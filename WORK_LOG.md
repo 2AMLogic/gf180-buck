@@ -5,6 +5,10 @@ Maintained by the Guide role.
 
 ## Entries
 
+### 2026-12-06
+
+- **PR #323**: chore(loom): resync installed Loom to v0.20.92
+
 ### 2026-12-04
 
 - **Issue #263** (closed): Decide whether to opt README.md into guide.docsMaintenance.pinnedPaths (Loom v0.20.65 capability, currently unused)
