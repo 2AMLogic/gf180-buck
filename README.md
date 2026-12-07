@@ -113,7 +113,7 @@ new, the other benches one per run.
 
 | Result | Cold-start command | Record |
 |---|---|---|
-| Cold start (T1 item 9): smoke bench, ideal-switch buck bench, `sim/lib` and `design/averaged` unit tests, averaged-model grid (batch fleet) | `source sim/env.sh && sim/cold-start.sh` | `sim/smoke/records/`, `sim/buck-ideal/records/`, `design/averaged/records/` |
+| Cold start (T1 item 9): smoke bench, ideal-switch buck bench, `sim/lib` and `design/averaged` unit tests | `source sim/env.sh && sim/cold-start.sh` | `sim/smoke/records/`, `sim/buck-ideal/records/` |
 | Toolchain smoke (one `.op` + short `.tran`, typical corner) | `sim/smoke/run.sh` | `sim/smoke/records/` |
 | Ideal-switch buck bench (open loop, not a spec claim) | `sim/buck-ideal/run.sh` | `sim/buck-ideal/records/` |
 | Dead-time smoke (real gate drive into the power stage, one operating point + no-dead-time control) | `sim/dead-time/run.sh` | `sim/dead-time/records/` |

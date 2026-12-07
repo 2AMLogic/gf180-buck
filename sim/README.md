@@ -19,25 +19,25 @@ Simulation environment and benches. Results are **simulated**, never measured.
 
 ## Cold start
 
-The one cold-start command (T1 item 9) runs three of the benches the attestation
-covers and their unit tests, and exits 0 only if all of those pass. It is not a
-pass of every attested bench: the rest are hashed in
-`manifests/item9-inventory.json` but not run by the cold start (see below).
+The one cold-start command (T1 item 9) runs two of the benches the attestation
+covers (the smoke and ideal-buck benches) and their unit tests, and exits 0 only
+if all of those pass. It is not a pass of every attested bench: the rest are
+hashed in `manifests/item9-inventory.json` but not run by the cold start (see
+below).
 
 ```
 source sim/env.sh && sim/cold-start.sh
 ```
 
 In order: the smoke bench, the ideal-buck bench, `python3 -m unittest discover sim/lib`,
-the `design/averaged` unit tests, then `design/averaged/run.sh`. The last step sends
-its 162-point grid to the Spot batch fleet through `klt sim`; the request's own
-`batch.capacity_wait_s = 600` (written by `gen_request.py` from `sim/lib/genkit.py`)
-re-launches a launch the fleet refuses for capacity with backoff for up to
-600 s; a submit that still fails exits non-zero and so fails this script, and there
-is no local-grid fallback. Needs `klt` on `PATH`, at the
-version pinned in `.github/workflows/signoff.yml` (currently 0.9.0: the fleet runner
-refuses a client whose version differs from its own, `batch_runner_version_mismatch`),
-in a throwaway environment, not a host install.
+then the `design/averaged` unit tests. It needs the pinned PDK, ngspice, `jq` and
+`python3`; no `klt` and no batch-fleet credential. The 162-point averaged-model
+grid is not part of it (issue #328): the inventory hashes it and
+`design/averaged/run.sh` runs it on its own, through `klt sim` on the Spot batch
+fleet, so that command needs `klt` on `PATH` at the version pinned in
+`.github/workflows/signoff.yml` (currently 0.9.0: the fleet runner refuses a
+client whose version differs from its own, `batch_runner_version_mismatch`), in a
+throwaway environment, not a host install (see `design/README.md`, "Run it").
 Each bench records its evidence append-only under its `records/`; never edit
 or delete a record. The smoke bench writes a record only when its evidence is
 new (issue #180: identical simulator, PDK, model file, deck sha256 and printed
@@ -47,7 +47,7 @@ settled flag, stop time and every result number as the newest record -- all
 but the repo commit and the UTC stamp -- skip the write, failing open); the
 other benches append one record per run. Commit only the records a PR intends.
 
-Attest it (needs the PDK, ngspice and the fleet, so this is local-only):
+Attest it (needs the PDK and ngspice, so this is local-only):
 
 ```
 klt signoff --attest 9 --inventory manifests/item9-inventory.json \
@@ -62,9 +62,9 @@ That skip is not a pass of the cold start. A bench added without being listed in
 the inventory is not caught: the PR adding it must edit
 `manifests/item9-inventory.json` and re-attest. The inventory hashes every bench
 file under `sim/`, `design/averaged/` and `design/smoke/`; the cold start itself
-runs only the smoke, ideal-buck and averaged benches, and the other benches'
-evidence is their own append-only `records/`. The envelope carries the pins
-from the inventory.
+runs only the smoke and ideal-buck benches, and the other benches' evidence (the
+averaged grid's included) is their own append-only `records/`. The envelope
+carries the pins from the inventory.
 
 The pins record the toolchain the dispatch hosts provided at attestation time,
 and they are declarative: `klt signoff --attest` transcribes a pin into a

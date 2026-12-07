@@ -16,7 +16,7 @@ python3 -I "$here/gen_request.py"
 backend="${KLT_SIM_BACKEND:-batch}"
 # The fleet is vCPU-budgeted, so a burst gets batch_no_capacity; the request's
 # batch.capacity_wait_s (above) waits with backoff rather than failing the
-# submit (and the cold start) at once. The field is legal on any backend, so
+# submit at once. The field is legal on any backend, so
 # the backend is passed straight through with no capacity flag to condition.
 set +e
 klt sim "$here/sweep_request.json" --backend "$backend" -o "$build/out" \

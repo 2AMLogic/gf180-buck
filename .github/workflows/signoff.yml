@@ -17,7 +17,7 @@ name: klt signoff
 # T1 item 9 (testbenches shipped) is attested too:
 # manifests/item9-attestation.json is re-hashed against
 # manifests/item9-inventory.json. Its cold start (sim/cold-start.sh)
-# needs the PDK, ngspice and the batch fleet, so it is local_only: CI skips it
+# needs the PDK and ngspice, so it is local_only: CI skips it
 # and carries the committed outcome (listed under skipped_checks, not a pass).
 #
 # A last step runs layout/test_layout.py. The attestation steps above re-hash
