@@ -10,7 +10,7 @@ membership regardless of holds. An entry there may still carry a hold label
 placement in this document, before starting on it.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-04T06:53:11Z (snapshot; compare against live labels)_
+_Generated: 2026-12-07T06:46:39Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -82,10 +82,12 @@ Issues carrying `loom:curated`.
 - **#173**: design/averaged/records: six committed records re-inline a byte-identical 3404-line payload (24,669 of design/'s 29,098 lines) *(curated)*
 - **#274**: Run the PR 273 item 9 attestation on a batch-enabled worker *(curated)* *(held)*
 - **#302**: Complete item 9 signoff for the waveform grader on feature/issue-300 *(curated)* *(held)*
+- **#328**: Take the averaged-model fleet grid out of sim/cold-start.sh: item-9 re-attests park PRs on a batch-enabled worker for a result unchanged in 36 runs *(curated)*
 
 ## Proposed (Architect / Hermit)
 
 - **#96**: Remove 600-line buck_top_kelvin.spice copy: 6-line delta from buck_top.spice *(hermit)* *(held)*
+- **#328**: Take the averaged-model fleet grid out of sim/cold-start.sh: item-9 re-attests park PRs on a batch-enabled worker for a result unchanged in 36 runs *(hermit)*
 
 ## Epics
 
@@ -103,7 +105,7 @@ _None._
 | Held, no other bucket | 8 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 11 |
-| Architect / Hermit proposals | 1 |
+| Curated | 12 |
+| Architect / Hermit proposals | 2 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
