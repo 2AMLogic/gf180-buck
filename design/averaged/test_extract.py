@@ -88,6 +88,7 @@ class RecordEnvelope(unittest.TestCase):
     PARAMS = {"vin": 5.0, "lfac": 1.0, "ceff": 4.7e-6, "esr": 0.005, "iload": 0.25}
     WORKER_BANNER = "******\n** ngspice-%s : Circuit level simulation program\n******\n"
     WORKER_LINE = "** ngspice-%s : Circuit level simulation program"
+    FAILED_PROBE = "wrapper diagnostic\nngspice-wrapper: version probe unavailable"
 
     @staticmethod
     def write_sidecar(path, fs, t):
@@ -159,7 +160,7 @@ class RecordEnvelope(unittest.TestCase):
         """The pinned klt 0.9.0 reports engine_build from the submitting host, so a fleet
         run quotes the worker's banner. The first two pairs are the committed records that
         contradict themselves (issue #332)."""
-        for client, runner in (("42", "46"), ("46", "47"), ("42", "47")):
+        for client, runner in (("42", "46"), ("46", "47"), ("42", "47"), ("47", "47.x")):
             with self.subTest(client=client, runner=runner), tempfile.TemporaryDirectory() as d:
                 report = self.fixture(d, banner="ngspice-" + client, version=runner, remote={"job_id": "a"},
                                       worker=self.WORKER_BANNER % runner)
@@ -176,8 +177,10 @@ class RecordEnvelope(unittest.TestCase):
         """A local run, or a remote report whose worker capture carries no version line
         (no capture, a failed --version probe, a non-string): the client's banner, as before."""
         no_version_line = "******\nprobe failed\n"
+        failed_worker = self.worker_capture(self.FAILED_PROBE)
         for remote in ({}, {"job_id": "a"}, {"worker_environment": None}, {"worker_environment": {"simulator": None}},
-                       self.worker_capture(None), self.worker_capture(47), self.worker_capture(no_version_line)):
+                       self.worker_capture(None), self.worker_capture(47), self.worker_capture(no_version_line),
+                       failed_worker, {"fleet": [failed_worker]}):
             with self.subTest(remote=remote), tempfile.TemporaryDirectory() as d:
                 rec = extract.build_record(self.fixture(d, remote=remote), self.request_file(d))
                 self.assertEqual((rec["ngspice"], rec["ngspice_banner"]), ("47", ["ngspice-47"]))
@@ -190,6 +193,13 @@ class RecordEnvelope(unittest.TestCase):
     def test_sharded_run_quotes_the_banner_every_shard_reported(self):
         with tempfile.TemporaryDirectory() as d:
             report = self.fixture(d, banner="ngspice-46", version="47", remote=self.shards("47"))
+            rec = extract.build_record(report, self.request_file(d))
+        self.assertEqual(rec["ngspice_banner"], [self.WORKER_LINE % "47"])
+
+    def test_non_list_fleet_preserves_direct_worker_banner(self):
+        with tempfile.TemporaryDirectory() as d:
+            report = self.fixture(d, banner="ngspice-42", version="47", remote={"fleet": 2},
+                                  worker=self.WORKER_BANNER % "47")
             rec = extract.build_record(report, self.request_file(d))
         self.assertEqual(rec["ngspice_banner"], [self.WORKER_LINE % "47"])
 
@@ -240,18 +250,29 @@ class RecordEnvelope(unittest.TestCase):
                     self.assertIn(text, str(cm.exception))
 
     def test_main_writes_no_record_from_a_contradicting_report(self):
-        with tempfile.TemporaryDirectory() as d:
-            report = os.path.join(d, "report.json")
-            with open(report, "w") as fh:
-                json.dump(self.fixture(d, banner="ngspice-42", version="47", remote={"job_id": "a"}), fh)
-            out = os.path.join(d, "records")
-            err = io.StringIO()
-            with contextlib.redirect_stderr(err):
-                rc = extract.main(["--report", report, "--request", self.request_file(d), "--out-dir", out])
-            self.assertNotEqual(rc, 0)
-            self.assertFalse(os.path.exists(out))
-            for text in ("ngspice-42", "'47'", "no runner banner"):
-                self.assertIn(text, err.getvalue())
+        cases = [
+            ({"banner": "ngspice-42", "version": "47", "remote": {"job_id": "a"}},
+             ("ngspice-42", "'47'", "no runner banner")),
+            ({"banner": "ngspice-42", "version": "47", "worker": self.FAILED_PROBE},
+             ("ngspice-42", "'47'", "no runner banner")),
+            ({"version": "wrapper", "worker": self.FAILED_PROBE},
+             ("ngspice-47", "'wrapper'", "no runner banner")),
+            ({"banner": self.FAILED_PROBE.splitlines()[1], "version": "wrapper"},
+             ("no ngspice version line", "'wrapper'", "no runner banner")),
+        ]
+        for kwargs, expected in cases:
+            with self.subTest(report=kwargs), tempfile.TemporaryDirectory() as d:
+                report = os.path.join(d, "report.json")
+                with open(report, "w") as fh:
+                    json.dump(self.fixture(d, **kwargs), fh)
+                out = os.path.join(d, "records")
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    rc = extract.main(["--report", report, "--request", self.request_file(d), "--out-dir", out])
+                self.assertNotEqual(rc, 0)
+                self.assertFalse(os.path.exists(out))
+                for text in expected:
+                    self.assertIn(text, err.getvalue())
 
     @staticmethod
     def request_file(d, body='{"netlist": "buck_avg.spice"}'):

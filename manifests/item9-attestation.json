@@ -24,7 +24,7 @@
         "role": "testbench",
         "path": "design/averaged/extract.py",
         "passed": true,
-        "content_hash": "sha256:5b1dece93e20b4d43794e61a75fc8a5681d20ed8683af0f821a91513f174f921"
+        "content_hash": "sha256:6f87a1d4bb0c9e71a985443bf40c98a45225341ecd8fb48c91501f99f8bbc162"
       },
       {
         "check": "present",
@@ -45,7 +45,7 @@
         "role": "testbench",
         "path": "design/averaged/test_extract.py",
         "passed": true,
-        "content_hash": "sha256:1ab6930340aac9adf4fb46292efdb44f05b06fc7bb82a1c76a6c1163cedc3bb0"
+        "content_hash": "sha256:ab6582e168c8911dd6396b463d24a7b76a9c4b0e128baac9764ca19049733e5d"
       },
       {
         "check": "present",

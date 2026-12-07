@@ -107,7 +107,7 @@ def load_point(sidecar):
 
 
 AXES = ("vin", "lfac", "ceff", "esr", "iload")
-NGSPICE_VERSION = re.compile(r"ngspice-([\w.]+)")
+NGSPICE_VERSION = re.compile(r"ngspice-([0-9][\w.]*)")
 
 
 class ProvenanceError(ValueError):
@@ -116,7 +116,7 @@ class ProvenanceError(ValueError):
 
 def version_line(banner):
     """The banner line a record quotes (its second line) when that line names an
-    ngspice version, parsed as klt derives environment.engine_version; else [].
+    digit-led ngspice version such as 47 or 47.x; else [].
     A missing, non-string or versionless banner is []."""
     line = banner.strip().splitlines()[1:2] if isinstance(banner, str) else []
     return line if line and NGSPICE_VERSION.search(line[0]) else []
@@ -125,10 +125,12 @@ def version_line(banner):
 def runner_version_lines(remote):
     """The distinct version lines the run's workers reported: the one under
     environment.remote.worker_environment, or one per member of remote.fleet[] on a
-    sharded run. A worker with no capture, a failed --version probe (version_banner
-    null) or any other malformed block contributes none."""
+    sharded run. A worker with no capture or a malformed banner contributes none."""
     remote = remote if isinstance(remote, dict) else {}
-    blocks = [remote] + [e for e in (remote.get("fleet") or []) if isinstance(e, dict)]
+    fleet = remote.get("fleet")
+    blocks = [remote]
+    if isinstance(fleet, list):
+        blocks.extend(member for member in fleet if isinstance(member, dict))
     lines = []
     for block in blocks:
         worker = block.get("worker_environment")
