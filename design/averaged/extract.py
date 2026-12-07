@@ -15,12 +15,16 @@ Definitions (per point):
 Phase is unwrapped from the lowest frequency sample, where T is an integrator.
 
 Record plumbing is sim/lib/recordkit.py, the one shared copy (stdlib-only too).
+The record's ngspice_banner quotes the simulator that ran the sweep, never the
+submitting host's, and is checked against the record's ngspice version
+(ngspice_provenance).
 """
 import argparse
 import hashlib
 import json
 import math
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -103,10 +107,71 @@ def load_point(sidecar):
 
 
 AXES = ("vin", "lfac", "ceff", "esr", "iload")
+NGSPICE_VERSION = re.compile(r"ngspice-([\w.]+)")
+
+
+class ProvenanceError(ValueError):
+    """The report's ngspice provenance cannot be written as one self-consistent record."""
+
+
+def version_line(banner):
+    """The banner line a record quotes (its second line) when that line names an
+    ngspice version, parsed as klt derives environment.engine_version; else [].
+    A missing, non-string or versionless banner is []."""
+    line = banner.strip().splitlines()[1:2] if isinstance(banner, str) else []
+    return line if line and NGSPICE_VERSION.search(line[0]) else []
+
+
+def runner_version_lines(remote):
+    """The distinct version lines the run's workers reported: the one under
+    environment.remote.worker_environment, or one per member of remote.fleet[] on a
+    sharded run. A worker with no capture, a failed --version probe (version_banner
+    null) or any other malformed block contributes none."""
+    remote = remote if isinstance(remote, dict) else {}
+    blocks = [remote] + [e for e in (remote.get("fleet") or []) if isinstance(e, dict)]
+    lines = []
+    for block in blocks:
+        worker = block.get("worker_environment")
+        simulator = worker.get("simulator") if isinstance(worker, dict) else None
+        line = version_line(simulator.get("version_banner")) if isinstance(simulator, dict) else []
+        if line and line not in lines:
+            lines.append(line)
+    return lines
+
+
+def ngspice_provenance(env):
+    """(ngspice, ngspice_banner) of a record built from `report["environment"]`, or
+    ProvenanceError. ngspice is environment.engine_version, the version klt read off
+    the simulator that ran the corners; ngspice_banner quotes that simulator's version
+    line: the worker's own banner when the report carries one, else
+    engine_build.version_banner. On the pinned klt 0.9.0 engine_build is the
+    submitting host's ngspice, which on a fleet submit can differ from the runner's
+    (issue #332; klt moved it to client_engine_build in klayout-tools#5566), so it is
+    only the fallback and is checked like the worker's: the version the quoted line
+    names must equal engine_version. A report whose only banner disagrees, or that
+    names none, is refused rather than recorded contradicting itself -- results_sha256
+    covers points alone, so nothing downstream would flag it."""
+    version = env.get("engine_version")
+    build = env.get("engine_build")
+    client = version_line(build.get("version_banner")) if isinstance(build, dict) else []
+    runner = runner_version_lines(env.get("remote"))
+    if len(runner) > 1:
+        raise ProvenanceError("the report's workers ran different ngspice builds (%s)"
+                              % ", ".join(repr(line[0]) for line in runner))
+    line, source = (runner[0], "worker banner") if runner else (
+        client, "engine_build.version_banner, the submitting host's; the report has no runner banner")
+    if not line:
+        raise ProvenanceError("the report has no ngspice version line to quote (engine_version %r; %s)"
+                              % (version, source))
+    if NGSPICE_VERSION.search(line[0]).group(1) != version:
+        raise ProvenanceError("ngspice banner %r contradicts engine_version %r (%s)"
+                              % (line[0].strip(), version, source))
+    return version, line
 
 
 def build_record(report, request_path):
     env = report.get("environment", {})
+    ngspice, ngspice_banner = ngspice_provenance(env)
     points, problems = [], []
     for c in report["corners"]:
         p = c.get("params") or {}
@@ -127,8 +192,8 @@ def build_record(report, request_path):
         "kind": "averaged-loop-gain-sweep (simulated, not measured)",
         "target": TARGET,
         "bounds_note": "pass/fail per point: fc in [100,250] kHz, PM >= 45 deg, GM >= 10 dB (GM 'none' = no -180 crossing in band)",
-        "ngspice": env.get("engine_version"),
-        "ngspice_banner": (env.get("engine_build") or {}).get("version_banner", "").splitlines()[1:2],
+        "ngspice": ngspice,
+        "ngspice_banner": ngspice_banner,
         "deck_sha256": env.get("netlist_sha256"),
         "request_sha256": recordkit.sha256(request_path),
         "precision": {"fc": "kHz, %d decimals" % FC_KHZ_DIGITS, "pm": "deg, %d decimals" % PM_DIGITS, "gm": "dB, %d decimals" % GM_DIGITS},
@@ -161,7 +226,11 @@ def main(argv=None):
     a = ap.parse_args(argv)
     with open(a.report) as fh:
         report = json.load(fh)
-    rec = build_record(report, a.request)
+    try:
+        rec = build_record(report, a.request)
+    except ProvenanceError as e:
+        print("extract.py: %s" % e, file=sys.stderr)
+        return 1
     if rec["errored_corners"] or not rec["point_count"]:
         print("extract.py: %d corner(s) produced no loop gain: %s" % (len(rec["errored_corners"]), rec["errored_corners"][:3]), file=sys.stderr)
         return 1
