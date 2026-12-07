@@ -7,6 +7,11 @@ Maintained by the Guide role.
 
 ### 2026-12-07
 
+- **PR #334**: chore(loom): resync installed Loom to v0.20.108
+- **PR #333**: fix(averaged): quote the runner's ngspice banner, refuse mismatches
+- **Issue #328** (closed): Take the averaged-model fleet grid out of sim/cold-start.sh: item-9 re-attests park PRs on a batch-enabled worker for a result unchanged in 36 runs
+- **PR #331**: refactor(sim): take the averaged grid out of the item-9 cold start
+- **PR #330**: chore(loom): resync installed Loom to v0.20.103
 - **PR #327**: chore(loom): resync installed Loom to v0.20.101
 
 ### 2026-12-06
