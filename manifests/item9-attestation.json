@@ -38,7 +38,7 @@
         "role": "testbench",
         "path": "design/averaged/run.sh",
         "passed": true,
-        "content_hash": "sha256:57df41f018c27f15552a62fcc8fe4fad64404d4d67ba34efbfe4cc7ab73eb30e"
+        "content_hash": "sha256:381dc006eea4ee2b9131c4860430649be0e432f5ec9184f81d9c821a28bf31d4"
       },
       {
         "check": "present",
@@ -122,7 +122,7 @@
         "role": "testbench",
         "path": "sim/cold-start.sh",
         "passed": true,
-        "content_hash": "sha256:5cbf748491f58a2883dcd7100df30aad30de14df25c7f5e1066fefb100cdc8f1"
+        "content_hash": "sha256:aa317f49fe5da601eec1336e6106d5e1dca47168275be8b076e61d0a1d7a38c0"
       },
       {
         "check": "present",
@@ -839,7 +839,7 @@
         "path": "manifests/item9-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:333bf35c61454f73d0e0d4824b4bd0a5a670419aecb3f69f9570b5e7c9ec52d8"
+      "content_hash": "sha256:92755f2ed27f6df7e68d5a9b4793fbe3e21f85b701e8d27ff29fd8fcbfcc3181"
     }
   }
 }

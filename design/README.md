@@ -35,9 +35,11 @@ GM >= 10 dB. Failing points are reported as failures.
     design/averaged/run.sh                      # sweep -> extract -> records/<utc>-<hash>.json
     python3 -m unittest discover design/averaged   # extraction unit tests (no simulator needed)
 
-`run.sh` regenerates the request and submits it with `klt sim`; on a dispatch
-worker `KLT_SIM_BACKEND=batch` sends the grid to the Spot batch fleet, and
-`run.sh` defaults to `batch` otherwise. The request's own
+The grid is not run by the item-9 cold start (`sim/cold-start.sh`, issue #328):
+`manifests/item9-inventory.json` hashes its files, and this is the one command
+that runs it. `run.sh` regenerates the request and submits it with `klt sim`; on
+a dispatch worker `KLT_SIM_BACKEND=batch` sends the grid to the Spot batch fleet,
+and `run.sh` defaults to `batch` otherwise. The request's own
 `batch.capacity_wait_s = 600` (written by `gen_request.py` from
 `sim/lib/genkit.py`) re-launches a launch the vCPU-budgeted fleet refuses
 (`batch_no_capacity` / `batch_concurrency_cap`) with jittered
