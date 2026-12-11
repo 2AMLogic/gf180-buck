@@ -10,7 +10,7 @@ membership regardless of holds. An entry there may still carry a hold label
 placement in this document, before starting on it.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-07T22:09:52Z (snapshot; compare against live labels)_
+_Generated: 2026-12-11T21:41:42Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -82,7 +82,6 @@ Issues carrying `loom:curated`.
 - **#173**: design/averaged/records: six committed records re-inline a byte-identical 3404-line payload (24,669 of design/'s 29,098 lines) *(curated)*
 - **#274**: Run the PR 273 item 9 attestation on a batch-enabled worker *(curated)* *(held)*
 - **#302**: Complete item 9 signoff for the waveform grader on feature/issue-300 *(curated)* *(held)*
-- **#332**: design/averaged/extract.py: ngspice_banner and ngspice come from different runner-report fields, with no consistency check *(curated)* *(held)*
 
 ## Proposed (Architect / Hermit)
 
@@ -104,7 +103,7 @@ _None._
 | Held, no other bucket | 8 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 12 |
+| Curated | 11 |
 | Architect / Hermit proposals | 1 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->

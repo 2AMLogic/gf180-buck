@@ -5,6 +5,10 @@ Maintained by the Guide role.
 
 ## Entries
 
+### 2026-12-10
+
+- **Issue #332** (closed): design/averaged/extract.py: ngspice_banner and ngspice come from different runner-report fields, with no consistency check
+
 ### 2026-12-08
 
 - **PR #336**: chore(loom): resync installed Loom to v0.20.112
