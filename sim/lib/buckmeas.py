@@ -207,20 +207,33 @@ def settle(t, vout, il, f_sw, *, t_end=None, t_clk0=0.0, window_cycles=WINDOW_CY
     return res
 
 
-def switching_frequency(t, vsw, vin, t0, t1, *, min_cycles=MIN_FSW_CYCLES):
-    """R7: rising crossings of vin/2 on V(sw) in [t0, t1], Schmitt-guarded
-    against edge ringing. Unavailable below `min_cycles` cycles."""
+def sw_rising_crossings(t, vsw, vin):
+    """Rising crossings of vin/2 on V(sw) over the whole trace, Schmitt-guarded
+    against edge ringing.
+
+    The guard arms on a sample below vin/4 and disarms at each counted edge, so
+    ringing that re-crosses vin/2 before the node has fallen below vin/4 is not
+    a second edge. The one switch-node edge definition: the R7 grade and every
+    bench clock read off V(sw) (rawgrade and the collectors) count these."""
     vth, vlo = vin / 2.0, vin / 4.0
-    armed, crossings = False, []
+    armed, out = False, []
     for i in range(1, len(t)):
         if vsw[i - 1] < vlo:
             armed = True
         if armed and vsw[i - 1] < vth <= vsw[i]:
-            dv = vsw[i] - vsw[i - 1]
-            tx = t[i - 1] + (vth - vsw[i - 1]) / dv * (t[i] - t[i - 1])
+            out.append(lerp_crossing(t[i - 1], t[i], vsw[i - 1], vsw[i], vth))
             armed = False
-            if t0 <= tx <= t1:
-                crossings.append(tx)
+    return out
+
+
+def switching_frequency(t, vsw, vin, t0, t1, *, min_cycles=MIN_FSW_CYCLES):
+    """R7: rising crossings of vin/2 on V(sw) in [t0, t1] (both ends inclusive),
+    Schmitt-guarded against edge ringing. Unavailable below `min_cycles` cycles.
+
+    The guard runs over the whole trace and the window selects crossings after
+    it, so an edge inside the window is still armed by a sample below vin/4
+    from before t0."""
+    crossings = [tx for tx in sw_rising_crossings(t, vsw, vin) if t0 <= tx <= t1]
     cycles = max(len(crossings) - 1, 0)
     res = {"available": False, "hz": None, "cycles": cycles, "t_start_s": t0, "t_end_s": t1,
            "min_cycles": min_cycles}
