@@ -40,11 +40,18 @@ klt signoff --attest 1 --inventory design/inventory-item1.json \
     -o manifests/item1-attestation.json
 ```
 
-Set `evidence["1"].content_hash` in `gf180-buck.json` to
-`sha256:$(sha256sum design/inventory-item1.json)`, then do the item-10 steps
-below. CI re-runs `--attest 1 ... --check` (netlist checks skipped there). Note
-that `klt signoff --manifest` alone does not go stale when a listed member
-changes, only the `--check` does (klayout-tools#4764).
+Copy the full `sha256:`-prefixed value printed by the following command into
+`evidence["1"].content_hash` in `manifests/gf180-buck.json`. It covers the
+inventory and its listed files.
+
+```sh
+jq -r '.provenance.input.content_hash' manifests/item1-attestation.json
+```
+
+Then follow the item-10 steps below. CI re-runs `--attest 1 ... --check`
+(netlist checks skipped there). Note that `klt signoff --manifest` alone does
+not go stale when a listed member changes, only the `--check` does
+(klayout-tools#4764).
 
 ### Item 2 (layout)
 
