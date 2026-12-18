@@ -2,6 +2,10 @@
 
 Sections moved byte-for-byte from [WORK_LOG.md](../WORK_LOG.md) by `loom-daemon work-docs archive`.
 
+### 2026-10-18
+
+- **PR #10**: docs(spec): record PDK variant pins (spec A vs sim D) and model-file hash check
+- **Issue #9** (closed): Reconcile PDK variant/revision pins: spec (gf180mcuA) vs sim/pdk.json (gf180mcuD)
 ### 2026-10-17
 
 - **PR #8**: feat(sim): pin gf180mcuD PDK, env.sh revision check, inverter smoke bench
