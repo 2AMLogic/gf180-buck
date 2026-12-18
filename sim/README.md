@@ -32,22 +32,24 @@ worker runs this one line, from the repository root, before anything that source
 `env.sh`:
 
 ```
-GF180_PDK_PATH="$(sim/setup-pdk.sh)"; export GF180_PDK_PATH
+GF180_PDK_PATH="$(sim/setup-pdk.sh)" && export GF180_PDK_PATH
 ```
 
 [`setup-pdk.sh`](setup-pdk.sh) reads the revision and variant from `pdk.json`,
 downloads the official release (`efabless/volare`, tag `gf180mcu-<revision>`: eight
 `.tar.zst` assets, 770 MB, about 10 s on the worker it was verified on), extracts
 `gf180mcuD` into a staging directory under its destination, verifies it there through
-`env.sh` (pinned revision, both model-file sha256 values), and publishes it with one
-rename, so a partial or corrupt tree is never visible at the final path. Besides the
-tools above it needs `gh`, `tar`, `zstd` and `python3`, and it writes only under its
-destination.
+`env.sh` (pinned revision, both model-file sha256 values), checks the required PDK
+xschem symbol files, and publishes it with one rename after verification. Besides
+the tools above it needs `realpath`, `gh`, `tar`, `zstd` and `python3`, and it writes
+only under its destination. The invocation returns a nonzero status if setup fails.
 
 - **Location**: `<dest>/versions/c6d73a35f524070e85faff4a6a9eef49553ebc2b/gf180mcuD`.
   `<dest>` is `--dest DIR`, else `$GF180_PDK_DEST`, else
   `${XDG_CACHE_HOME:-$HOME/.cache}/gf180-buck/pdk`: a user-writable cache path.
-  `~/.ciel`, `~/.volare` and `~/.local` are refused. Inside a dispatched job
+  `~/.ciel`, `~/.volare` and `~/.local`, including their resolved locations, are
+  refused before creating directories. The `versions/<revision>/gf180mcuD`
+  hierarchy must be physically under the destination. Inside a dispatched job
   `XDG_CACHE_HOME` is set by the runtime to its own cache directory (on the worker
   used to verify the script, 2026-12-18:
   `/home/ubuntu/.loom/opt/opencode-1.19.6/xdg/cache`), so the default there is per
@@ -60,7 +62,7 @@ destination.
   unset, or `gf180mcuD`: `env.sh` refuses another variant.
 - **Reruns**: on a verified install the script downloads nothing and prints the path
   again. `sim/setup-pdk.sh --check` verifies and never downloads. An install at the
-  destination that fails `env.sh` is reported (`PDK_MISMATCH`) and left as it is;
+  destination that fails verification is reported (`PDK_MISMATCH`) and left as it is;
   remove it to install again. Another revision may sit beside it under
   `<dest>/versions/`, untouched.
 - **Simulation and netlisting only**: `lib/pdk_env.sh` reads `GF180_PDK_PATH`, so it
@@ -69,14 +71,15 @@ destination.
   §2); DRC, LVS, extraction and the EM budget do not read the variable.
 
 For a throwaway install, name a directory and delete it afterwards:
-`GF180_PDK_PATH="$(sim/setup-pdk.sh --dest /tmp/gf180-pdk)"; export GF180_PDK_PATH`.
+`GF180_PDK_PATH="$(sim/setup-pdk.sh --dest /tmp/gf180-pdk)" && export GF180_PDK_PATH`.
 
 [`lib/test_setup_pdk.py`](lib/test_setup_pdk.py) covers the script with no network
 and no real PDK: a fixture pin, fixture release assets and a stand-in `gh`. It
 asserts that `env.sh` and the script each refuse a wrong revision path and tampered
-model bytes, that a rerun on a verified install and `--check` never call `gh`, that
-nothing is published when the download fails or the bytes fail the gate, and which
-destinations are refused.
+model bytes, that the script refuses missing required PDK symbols, that a rerun
+on a verified install and `--check` never call `gh`, that nothing is published
+when the download or verification fails, and that managed destinations are refused
+even through symlinks.
 
 ## Cold start
 

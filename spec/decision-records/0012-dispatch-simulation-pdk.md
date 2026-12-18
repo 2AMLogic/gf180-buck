@@ -56,11 +56,14 @@ records.
    [`sim/setup-pdk.sh`](../../sim/setup-pdk.sh) reads the revision and variant from `sim/pdk.json`,
    downloads the official release (`efabless/volare`, tag `gf180mcu-<revision>`), extracts
    `gf180mcuD` into a staging directory under the caller's `<dest>`, verifies it there through
-   `sim/env.sh`, and publishes it with one rename to `<dest>/versions/<revision>/gf180mcuD`. It
+   `sim/env.sh`, checks the PDK xschem symbol files required by the schematics, and publishes it
+   with one rename to `<dest>/versions/<revision>/gf180mcuD`. It
    prints that path, which the job exports as `GF180_PDK_PATH`. It writes nowhere else:
    `<dest>` is `--dest`, else `$GF180_PDK_DEST`, else
    `${XDG_CACHE_HOME:-$HOME/.cache}/gf180-buck/pdk`, and a destination inside `~/.ciel`,
-   `~/.volare` or `~/.local` is refused. The procedure is [`sim/README.md`](../../sim/README.md).
+   `~/.volare` or `~/.local` is refused, including their resolved locations. The publication
+   hierarchy must be physically under the destination. The procedure is
+   [`sim/README.md`](../../sim/README.md).
 4. **That `GF180_PDK_PATH` is a simulation and netlisting setting only.** It is read by
    `sim/lib/pdk_env.sh`, so it selects the PDK for every bench under `sim/` and for
    `design/netlist.sh`. The layout environment keeps its own pin, `gf180mcuA` at `f6eeac7d…`, and
@@ -129,10 +132,10 @@ pull request. All of them are toolchain checks, not spec claims.
   `sim/setup-pdk.sh` at worker bootstrap, and the live check on a freshly provisioned worker are
   a worker-spec change in 2AMLogic/2am (`infra/aws/loom-worker/`), to be filed there and linked
   from #345. This record covers the repository side only.
-- **Only the two model files are pinned.** `sim/setup-pdk.sh` accepts an install by revision and
-  by the sha256 of `sm141064.ngspice` and `design.ngspice`. The rest of the tree, the xschem
-  symbols included, is whatever the release tag carried when it was installed; no other file of
-  the install is hash-pinned in this repo.
+- **Only the two model files are hash-pinned.** `sim/setup-pdk.sh` verifies the revision and
+  the sha256 of `sm141064.ngspice` and `design.ngspice`. It also checks that each PDK symbol
+  required by the schematics exists and is readable and nonempty. The symbol bytes and other
+  files come from the release tag, without individual pinned hashes.
 - 0002 §4's first residual stands: why the spec's PDK facts were read at `f6eeac7d…` while
   simulation was pinned at `c6d73a35…` is recorded nowhere, and this record does not invent a
   reason.

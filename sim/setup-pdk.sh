@@ -14,10 +14,10 @@
 # the revision from.
 #
 # On success stdout carries exactly one line, the variant directory, so
-#   GF180_PDK_PATH="$(sim/setup-pdk.sh)"; export GF180_PDK_PATH
+#   GF180_PDK_PATH="$(sim/setup-pdk.sh)" && export GF180_PDK_PATH
 # is the whole invocation. Everything else goes to stderr. Exit 0 only when
 # the tree at that path passes sim/env.sh (pinned revision and both model
-# file sha256 values) -- the same gate, not a copy of it.
+# file sha256 values) and has the PDK symbols required for netlisting.
 #
 # The bytes are the official volare release (efabless/volare, tag
 # gf180mcu-<revision>). They are downloaded and extracted into a staging
@@ -38,7 +38,7 @@ usage: sim/setup-pdk.sh [--dest DIR] [--check]
   --dest DIR   install root; default $GF180_PDK_DEST, else
                ${XDG_CACHE_HOME:-$HOME/.cache}/gf180-buck/pdk
   --check      verify the install at <dest>/versions/<revision>/<variant>
-               through sim/env.sh and print its path; never download
+               (model pin and required PDK symbols) and print its path; never download
 stdout is the variant directory to export as GF180_PDK_PATH.
 EOF
 }
@@ -58,7 +58,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-for tool in jq sha256sum dirname; do
+for tool in jq sha256sum dirname realpath; do
   command -v "$tool" >/dev/null 2>&1 || fail MISSING_TOOL "$tool not found on PATH"
 done
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -74,10 +74,17 @@ if [[ -z "$dest" ]]; then
 fi
 [[ "$dest" == /* ]] || dest="$PWD/$dest"
 
+# Protect both the managed directory names and their physical locations.
+managed_dirs=("$HOME/.ciel" "$HOME/.volare" "$HOME/.local")
+for managed in "${managed_dirs[@]}"; do
+  resolved="$(realpath -m -- "$managed")" || fail BAD_DEST "cannot resolve $managed"
+  managed_dirs+=("$resolved")
+done
+
 # check_dest: refuse an install root this script must not write.
 check_dest() {
   local managed
-  for managed in "$HOME/.ciel" "$HOME/.volare" "$HOME/.local"; do
+  for managed in "${managed_dirs[@]}"; do
     [[ "$1" != "$managed" && "$1" != "$managed"/* ]] \
       || fail BAD_DEST "$1 is inside $managed, which is not this script's to write (the fleet's or volare's own tree); choose another --dest"
   done
@@ -89,23 +96,39 @@ check_dest() {
 }
 check_dest "$dest"
 
-# resolve_dest: make an existing install root absolute with its symlinks
-# resolved -- the form sim/env.sh resolves it to -- and re-check it there.
-resolve_dest() {
-  dest="$(cd -P "$dest" && pwd -P)"
-  check_dest "$dest"
-}
-[[ ! -d "$dest" ]] || resolve_dest
+# Resolve even nonexistent destinations before mkdir can follow a symlink
+# or create an intermediate directory. Use this same path for all writes.
+dest="$(realpath -m -- "$dest")" || fail BAD_DEST "cannot resolve destination"
+check_dest "$dest"
 final="$dest/versions/$revision/$variant"
 
+# Require a physical versions/revision/variant hierarchy under dest. In
+# particular, an existing versions symlink could redirect publication.
+check_install_location() {
+  local path resolved
+  for path in "$dest/versions" "$dest/versions/$revision" "$final"; do
+    resolved="$(realpath -m -- "$path")" || fail BAD_DEST "cannot resolve $path"
+    [[ "$resolved" == "$path" && ! -L "$path" ]] \
+      || fail BAD_DEST "$path resolves to $resolved; expected a directory under $dest"
+  done
+}
+check_install_location
+
 # gate DIR: run sim/env.sh, the repository's PDK gate, against DIR in a
-# subshell. Its message goes to stderr; the status says whether DIR is the
-# pinned revision with the pinned model bytes.
+# subshell, then check the six PDK symbols used by design/schematics/*.sch.
+# The other symbols come from xschem's device library or that source directory
+# (see design/schematics/xschemrc and the symbol coverage test).
 gate() {
   (
     unset PDK PDK_ROOT
     # shellcheck source=env.sh
-    GF180_PDK_PATH="$1" PDK_PIN_FILE="$pin" source "$here/env.sh" >/dev/null
+    GF180_PDK_PATH="$1" PDK_PIN_FILE="$pin" source "$here/env.sh" >/dev/null || exit 1
+    for symbol in cap_mim_2f0fF.sym nfet_03v3.sym nfet_06v0.sym \
+                  pfet_03v3.sym pfet_06v0.sym ppolyf_u.sym; do
+      path="$1/libs.tech/xschem/symbols/$symbol"
+      [[ -f "$path" && -r "$path" && -s "$path" ]] \
+        || fail PDK_MISMATCH "required xschem symbol missing, empty or unreadable: $path"
+    done
   )
 }
 
@@ -115,7 +138,7 @@ if [[ -e "$final" ]]; then
     echo "$final"
     exit 0
   fi
-  fail PDK_MISMATCH "$final exists but does not pass sim/env.sh (message above); it was not changed. Remove it to re-install"
+  fail PDK_MISMATCH "$final exists but does not pass verification (message above); it was not changed. Remove it to re-install"
 fi
 
 if $check_only; then
@@ -134,8 +157,6 @@ for tool in gh tar zstd python3; do
 done
 
 mkdir -p "$dest"
-resolve_dest
-final="$dest/versions/$revision/$variant"
 stage="$(mktemp -d "$dest/.stage.XXXXXXXX")"
 trap 'rm -rf -- "$stage"' EXIT
 trap 'exit 130' INT
@@ -162,11 +183,12 @@ for asset in "${assets[@]}"; do
 done
 
 if ! gate "$staged"; then
-  fail PDK_MISMATCH "the downloaded release $tag does not pass sim/env.sh (message above); nothing was installed"
+  fail PDK_MISMATCH "the downloaded release $tag does not pass verification (message above); nothing was installed"
 fi
 
 # rename(2): atomic, and it refuses an existing target instead of moving the
 # staged tree into it.
+check_install_location
 mkdir -p "$dest/versions"
 if ! python3 -c 'import os, sys; os.rename(sys.argv[1], sys.argv[2])' \
      "$stage/versions/$revision" "$dest/versions/$revision" 2>/dev/null; then
@@ -175,7 +197,7 @@ if ! python3 -c 'import os, sys; os.rename(sys.argv[1], sys.argv[2])' \
   [[ -d "$final" ]] \
     || fail INSTALL_FAILED "could not publish $dest/versions/$revision: the path already exists and is not a $variant directory"
   gate "$final" \
-    || fail PDK_MISMATCH "$final was published by another run and does not pass sim/env.sh (message above); this run's verified copy was discarded with its staging directory"
+    || fail PDK_MISMATCH "$final was published by another run and does not pass verification (message above); this run's verified copy was discarded with its staging directory"
   note "another run installed $dest/versions/$revision first; verified it"
   echo "$final"
   exit 0

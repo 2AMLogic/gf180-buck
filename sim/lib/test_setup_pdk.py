@@ -17,6 +17,7 @@ Run: python3 -I -m unittest discover sim/lib
 import hashlib
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -34,7 +35,13 @@ MODEL = "libs.tech/ngspice/sm141064.ngspice"
 DESIGN = "libs.tech/ngspice/design.ngspice"
 IP = "libs.ref/gf180mcu_fd_io/top.spice"
 FILES = {MODEL: b".model fixture_nmos nmos\n", DESIGN: b"* fixture corner defaults\n"}
-TAMPERED = {MODEL: b".model fixture_nmos nmos, tampered\n", DESIGN: FILES[DESIGN]}
+SYMBOLS = (
+    "cap_mim_2f0fF.sym", "nfet_03v3.sym", "nfet_06v0.sym",
+    "pfet_03v3.sym", "pfet_06v0.sym", "ppolyf_u.sym",
+)
+SYMBOL_FILES = {f"libs.tech/xschem/symbols/{name}": b"v {fixture symbol}\n" for name in SYMBOLS}
+INSTALL_FILES = {**FILES, **SYMBOL_FILES}
+TAMPERED = {**INSTALL_FILES, MODEL: b".model fixture_nmos nmos, tampered\n"}
 SCRUB = (
     "GF180_PDK_PATH",
     "PDK",
@@ -50,6 +57,7 @@ SCRUB = (
 
 GH_STUB = r"""#!/usr/bin/env bash
 set -euo pipefail
+[[ "${1:-}" != --fixture-probe ]] || exit 0
 printf '%s\n' "$@" >> "$GH_STUB_LOG"
 echo >> "$GH_STUB_LOG"
 [[ "${GH_STUB_MODE:-ok}" == ok ]] || { echo "gh: simulated download failure" >&2; exit 1; }
@@ -102,8 +110,7 @@ def make_assets(assets_dir, variant, files):
         (
             "common",
             {
-                variant + "/" + MODEL: files[MODEL],
-                variant + "/" + DESIGN: files[DESIGN],
+                **{variant + "/" + rel: data for rel, data in files.items()},
                 DECOY_VARIANT + "/" + MODEL: b"decoy model, must not be installed\n",
             },
         ),
@@ -190,7 +197,7 @@ class SetupPdkFixture(unittest.TestCase):
         with open(self.log, encoding="utf-8") as fh:
             return [record.split("\n") for record in fh.read().split("\n\n") if record]
 
-    def install(self, dest=None, revision=REV, variant=VARIANT, files=FILES):
+    def install(self, dest=None, revision=REV, variant=VARIANT, files=INSTALL_FILES):
         base = os.path.join(dest or self.dest, "versions", revision, variant)
         write_files(base, files)
         return base
@@ -264,6 +271,38 @@ class CheckTests(SetupPdkFixture):
         self.assert_rejected(proc, "PDK_MISMATCH", MODEL, sha256(FILES[MODEL]))
         self.assertEqual(calls, [])
 
+    def test_every_required_pdk_symbol_is_checked(self):
+        # The PDK symbol inventory excludes xschem's stock device symbols
+        # and the hierarchical symbols shipped in design/schematics.
+        schematics = os.path.join(SIM, "..", "design", "schematics")
+        stock = {"capa.sym", "res.sym", "ipin.sym", "opin.sym", "iopin.sym", "lab_pin.sym"}
+        required = set()
+        for name in os.listdir(schematics):
+            if name.endswith(".sch"):
+                with open(os.path.join(schematics, name), encoding="utf-8") as fh:
+                    required.update(re.findall(r"^C \{([^}]+)\}", fh.read(), re.MULTILINE))
+        self.assertEqual(required - stock - set(os.listdir(schematics)), set(SYMBOLS))
+
+        final = self.install()
+        for rel, data in SYMBOL_FILES.items():
+            with self.subTest(symbol=rel):
+                os.remove(os.path.join(final, rel))
+                before = snapshot(final)
+                for args in ((), ("--check",)):
+                    proc, calls = self.run_setup("--dest", self.dest, *args)
+                    self.assert_rejected(proc, "PDK_MISMATCH", rel)
+                    self.assertEqual(calls, [])
+                    self.assertEqual(snapshot(final), before)
+                write_files(final, {rel: data})
+
+    def test_an_empty_required_symbol_is_refused(self):
+        rel = next(iter(SYMBOL_FILES))
+        final = self.install(files={**INSTALL_FILES, rel: b""})
+        proc, calls = self.run_setup("--dest", self.dest, "--check")
+        self.assert_rejected(proc, "PDK_MISMATCH", rel)
+        self.assertEqual(calls, [])
+        self.assertEqual(os.path.getsize(os.path.join(final, rel)), 0)
+
     def test_reports_a_missing_install_without_creating_the_destination(self):
         proc, calls = self.run_setup("--dest", self.dest, "--check")
         self.assert_rejected(proc, "PDK_NOT_FOUND", REV, VARIANT, "holds nothing")
@@ -301,7 +340,11 @@ class InstallTests(SetupPdkFixture):
 
     def setUp(self):
         super().setUp()
-        make_assets(self.assets, VARIANT, FILES)
+        try:
+            subprocess.run([os.path.join(self.bin, "gh"), "--fixture-probe"], env=self.env(), check=True)
+        except PermissionError:
+            self.skipTest("temporary filesystem does not allow execution of the gh fixture")
+        make_assets(self.assets, VARIANT, INSTALL_FILES)
 
     def assert_download(self, calls):
         self.assertEqual(len(calls), 1, calls)
@@ -316,7 +359,7 @@ class InstallTests(SetupPdkFixture):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout, final + "\n")
         self.assert_download(calls)
-        self.assertEqual(snapshot(final), snapshot_of({**FILES, IP: b"* fixture ip\n"}))
+        self.assertEqual(snapshot(final), snapshot_of({**INSTALL_FILES, IP: b"* fixture ip\n"}))
         self.assertEqual(os.listdir(self.dest), ["versions"])
         self.assertEqual(os.listdir(os.path.join(self.dest, "versions")), [REV])
         self.assertEqual(os.listdir(os.path.join(self.dest, "versions", REV)), [VARIANT])
@@ -332,8 +375,8 @@ class InstallTests(SetupPdkFixture):
         proc, _calls = self.run_setup("--dest", self.dest)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout, final + "\n")
-        self.assertEqual(snapshot(other), snapshot_of(FILES))
-        self.assertEqual(os.listdir(os.path.join(self.dest, "versions")), [OTHER_REV, REV])
+        self.assertEqual(snapshot(other), snapshot_of(INSTALL_FILES))
+        self.assertCountEqual(os.listdir(os.path.join(self.dest, "versions")), [OTHER_REV, REV])
 
     def test_nothing_is_left_when_the_download_fails(self):
         proc, calls = self.run_setup("--dest", self.dest, GH_STUB_MODE="fail")
@@ -349,13 +392,20 @@ class InstallTests(SetupPdkFixture):
         self.assertIn(f"env.sh: PDK_MISMATCH: {MODEL}", proc.stderr)
         self.assertEqual(os.listdir(self.dest), [])
 
+    def test_nothing_is_published_when_a_required_symbol_is_missing(self):
+        shutil.rmtree(self.assets)
+        make_assets(self.assets, VARIANT, FILES)
+        proc, _calls = self.run_setup("--dest", self.dest)
+        self.assert_rejected(proc, "PDK_MISMATCH", "libs.tech/xschem/symbols/", "nothing was installed")
+        self.assertEqual(os.listdir(self.dest), [])
+
     def test_another_run_that_published_a_valid_install_first_is_kept(self):
         final = os.path.join(self.dest, "versions", REV, VARIANT)
-        hook = self.write_hook("publish-first.sh", {**FILES, IP: b"* fixture ip\n"})
+        hook = self.write_hook("publish-first.sh", {**INSTALL_FILES, IP: b"* fixture ip\n"})
         proc, _calls = self.run_setup("--dest", self.dest, GH_STUB_HOOK=f"{hook} {final}")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout, final + "\n")
-        self.assertEqual(snapshot(final), snapshot_of({**FILES, IP: b"* fixture ip\n"}))
+        self.assertEqual(snapshot(final), snapshot_of({**INSTALL_FILES, IP: b"* fixture ip\n"}))
         self.assertEqual(sorted(os.listdir(final)), ["libs.ref", "libs.tech"])
         self.assertEqual(os.listdir(self.dest), ["versions"])
 
@@ -365,6 +415,24 @@ class InstallTests(SetupPdkFixture):
         proc, _calls = self.run_setup("--dest", self.dest, GH_STUB_HOOK=f"{hook} {final}")
         self.assert_rejected(proc, "PDK_MISMATCH", MODEL, "another run")
         self.assertEqual(snapshot(final), snapshot_of(TAMPERED))
+        self.assertEqual(os.listdir(self.dest), ["versions"])
+
+    def test_another_run_that_published_without_symbols_is_refused(self):
+        final = os.path.join(self.dest, "versions", REV, VARIANT)
+        hook = self.write_hook("publish-partial.sh", FILES)
+        proc, _calls = self.run_setup("--dest", self.dest, GH_STUB_HOOK=f"{hook} {final}")
+        self.assert_rejected(proc, "PDK_MISMATCH", "libs.tech/xschem/symbols/", "another run")
+        self.assertEqual(snapshot(final), snapshot_of(FILES))
+        self.assertEqual(os.listdir(self.dest), ["versions"])
+
+    def test_publication_parent_is_rechecked_after_download(self):
+        managed = os.path.join(self.home, ".ciel")
+        os.makedirs(managed)
+        hook = shlex.join(["ln", "-s", managed, os.path.join(self.dest, "versions")])
+        proc, calls = self.run_setup("--dest", self.dest, GH_STUB_HOOK=hook)
+        self.assert_rejected(proc, "BAD_DEST", managed)
+        self.assert_download(calls)
+        self.assertEqual(os.listdir(managed), [])
         self.assertEqual(os.listdir(self.dest), ["versions"])
 
 
@@ -410,12 +478,58 @@ class DestinationTests(SetupPdkFixture):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout, final + "\n")
 
+    def test_a_symlink_to_a_safe_destination_is_printed_resolved(self):
+        final = self.install()
+        alias = os.path.join(self.root, "alias")
+        os.symlink(self.dest, alias)
+        proc, calls = self.run_setup("--dest", alias, "--check")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout, final + "\n")
+        self.assertEqual(calls, [])
+
     def test_a_managed_pdk_tree_is_refused_before_anything_is_created(self):
         for managed in (".ciel", ".volare", ".local/share/pdk"):
             with self.subTest(managed=managed):
                 proc, calls = self.run_setup("--dest", os.path.join(self.home, managed, "pdk"))
                 self.assert_rejected(proc, "BAD_DEST", f"{self.home}/{managed}")
                 self.assertEqual(calls, [])
+        self.assertEqual(os.listdir(self.home), [])
+
+    def test_nonexistent_dest_under_a_symlink_into_a_managed_tree_is_refused(self):
+        managed = os.path.join(self.home, ".ciel")
+        os.makedirs(managed)
+        alias = os.path.join(self.root, "alias")
+        os.symlink(managed, alias)
+        proc, calls = self.run_setup("--dest", os.path.join(alias, "new", "pdk"))
+        self.assert_rejected(proc, "BAD_DEST", managed)
+        self.assertEqual(calls, [])
+        self.assertEqual(os.listdir(managed), [])
+
+    def test_a_managed_root_that_is_itself_a_symlink_is_protected(self):
+        managed = os.path.join(self.root, "managed")
+        os.makedirs(managed)
+        os.symlink(managed, os.path.join(self.home, ".volare"))
+        proc, calls = self.run_setup("--dest", os.path.join(managed, "new", "pdk"))
+        self.assert_rejected(proc, "BAD_DEST", managed)
+        self.assertEqual(calls, [])
+        self.assertEqual(os.listdir(managed), [])
+
+    def test_a_symlinked_versions_parent_is_refused_before_writing(self):
+        managed = os.path.join(self.home, ".local")
+        os.makedirs(managed)
+        os.makedirs(self.dest)
+        os.symlink(managed, os.path.join(self.dest, "versions"))
+        proc, calls = self.run_setup("--dest", self.dest)
+        self.assert_rejected(proc, "BAD_DEST", managed)
+        self.assertEqual(calls, [])
+        self.assertEqual(os.listdir(managed), [])
+        self.assertEqual(os.listdir(self.dest), ["versions"])
+
+    def test_a_normalized_path_into_a_managed_tree_is_refused(self):
+        managed = os.path.join(self.home, ".ciel")
+        proc, calls = self.run_setup("--dest", os.path.join(self.home, "unused", "..", ".ciel", "pdk"))
+        self.assert_rejected(proc, "BAD_DEST", managed)
+        self.assertEqual(calls, [])
         self.assertEqual(os.listdir(self.home), [])
 
     def test_a_dest_inside_a_versions_directory_is_refused(self):
