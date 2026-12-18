@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# sim/setup-pdk.sh -- install the simulation PDK pinned in sim/pdk.json into
+# a directory of your choice, verify it, and print the GF180_PDK_PATH to
+# export. It is how a machine whose fleet PDK is another revision (decision
+# record 0012) gets the pinned one without touching a host-managed path.
+#
+#   sim/setup-pdk.sh [--dest DIR]   # install if absent, verify, print the variant dir
+#   sim/setup-pdk.sh --check [...]  # verify the install that is there; never download
+#
+# <dest> is --dest, else $GF180_PDK_DEST, else
+# ${XDG_CACHE_HOME:-$HOME/.cache}/gf180-buck/pdk -- a user-writable cache
+# path, never ~/.ciel, ~/.volare or ~/.local. The install lands at
+# <dest>/versions/<revision>/<variant>, the layout sim/lib/pdk_env.sh reads
+# the revision from.
+#
+# On success stdout carries exactly one line, the variant directory, so
+#   GF180_PDK_PATH="$(sim/setup-pdk.sh)"; export GF180_PDK_PATH
+# is the whole invocation. Everything else goes to stderr. Exit 0 only when
+# the tree at that path passes sim/env.sh (pinned revision and both model
+# file sha256 values) -- the same gate, not a copy of it.
+#
+# The bytes are the official volare release (efabless/volare, tag
+# gf180mcu-<revision>). They are downloaded and extracted into a staging
+# directory next to the destination, gated there, and published by a single
+# rename, so a partial or corrupt tree is never visible at the final path.
+# Rerunning on a verified install downloads nothing; an install that is there
+# and does not verify is reported and left alone.
+#
+# Test hook: PDK_PIN_FILE=<path> reads a different pdk.json (as in env.sh).
+
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+pin="${PDK_PIN_FILE:-$here/pdk.json}"
+release_repo=efabless/volare
+
+usage() {
+  cat >&2 <<'EOF'
+usage: sim/setup-pdk.sh [--dest DIR] [--check]
+  --dest DIR   install root; default $GF180_PDK_DEST, else
+               ${XDG_CACHE_HOME:-$HOME/.cache}/gf180-buck/pdk
+  --check      verify the install at <dest>/versions/<revision>/<variant>
+               through sim/env.sh and print its path; never download
+stdout is the variant directory to export as GF180_PDK_PATH.
+EOF
+}
+
+fail() { echo "setup-pdk.sh: $1: $2" >&2; exit "${3:-1}"; }
+note() { echo "setup-pdk.sh: $*" >&2; }
+usage_error() { usage; echo "setup-pdk.sh: USAGE: $1" >&2; exit 2; }
+
+dest="${GF180_PDK_DEST:-}"
+check_only=false
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --dest)   [[ -n "${2:-}" ]] || usage_error "--dest needs a directory"; dest="$2"; shift 2 ;;
+    --check)  check_only=true; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage_error "unknown argument '$1'" ;;
+  esac
+done
+
+for tool in jq sha256sum; do
+  command -v "$tool" >/dev/null 2>&1 || fail MISSING_TOOL "$tool not found on PATH"
+done
+[[ -f "$pin" ]] || fail NO_PIN_FILE "$pin not found"
+variant="$(jq -r .variant "$pin")"
+revision="$(jq -r .revision "$pin")"
+
+if [[ -z "$dest" ]]; then
+  cache="${XDG_CACHE_HOME:-}"
+  [[ "$cache" == /* ]] || cache="$HOME/.cache"
+  dest="$cache/gf180-buck/pdk"
+fi
+[[ "$dest" == /* ]] || dest="$PWD/$dest"
+
+# check_dest: refuse an install root this script must not write.
+check_dest() {
+  local managed
+  for managed in "$HOME/.ciel" "$HOME/.volare" "$HOME/.local"; do
+    [[ "$1" != "$managed" && "$1" != "$managed"/* ]] \
+      || fail BAD_DEST "$1 is inside $managed, which is not this script's to write (the fleet's or volare's own tree); choose another --dest"
+  done
+  case "$1" in
+    */versions|*/versions/*)
+      fail BAD_DEST "$1 contains a '/versions' path element; sim/env.sh reads the revision from the first '/versions/<revision>/' segment of the resolved path" ;;
+  esac
+  [[ ! -e "$1" || -d "$1" ]] || fail BAD_DEST "$1 exists and is not a directory"
+}
+check_dest "$dest"
+
+# resolve_dest: make an existing install root absolute with its symlinks
+# resolved -- the form sim/env.sh resolves it to -- and re-check it there.
+resolve_dest() {
+  dest="$(cd -P "$dest" && pwd -P)"
+  check_dest "$dest"
+}
+[[ ! -d "$dest" ]] || resolve_dest
+final="$dest/versions/$revision/$variant"
+
+# gate DIR: run sim/env.sh, the repository's PDK gate, against DIR in a
+# subshell. Its message goes to stderr; the status says whether DIR is the
+# pinned revision with the pinned model bytes.
+gate() {
+  (
+    unset PDK PDK_ROOT
+    # shellcheck source=env.sh
+    GF180_PDK_PATH="$1" PDK_PIN_FILE="$pin" source "$here/env.sh" >/dev/null
+  )
+}
+
+if [[ -e "$final" ]]; then
+  if gate "$final"; then
+    note "verified $final"
+    echo "$final"
+    exit 0
+  fi
+  fail PDK_MISMATCH "$final exists but does not pass sim/env.sh (message above); it was not changed. Remove it to re-install"
+fi
+
+if $check_only; then
+  found=""
+  shopt -s nullglob
+  for entry in "$dest"/versions/*; do found+="$(basename "$entry") "; done
+  shopt -u nullglob
+  if [[ -n "$found" ]]; then
+    fail PDK_MISMATCH "$variant at the pinned revision $revision is not installed under $dest/versions (found: ${found% }). Run sim/setup-pdk.sh without --check to install it"
+  fi
+  fail PDK_NOT_FOUND "$final is not installed ($dest/versions holds nothing). Run sim/setup-pdk.sh without --check to install it"
+fi
+
+for tool in gh tar zstd python3; do
+  command -v "$tool" >/dev/null 2>&1 || fail MISSING_TOOL "$tool not found on PATH"
+done
+
+mkdir -p "$dest"
+resolve_dest
+final="$dest/versions/$revision/$variant"
+stage="$(mktemp -d "$dest/.stage.XXXXXXXX")"
+trap 'rm -rf -- "$stage"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+# Staged one /versions/<revision>/ level down, so sim/env.sh reads the same
+# revision from the staged path it will read from the published one.
+staged="$stage/versions/$revision/$variant"
+mkdir -p "$stage/assets" "$staged"
+
+tag="gf180mcu-$revision"
+note "downloading release $tag from $release_repo"
+gh release download "$tag" --repo "$release_repo" --dir "$stage/assets" \
+  || fail DOWNLOAD_FAILED "gh release download $tag --repo $release_repo exited $?"
+
+shopt -s nullglob
+assets=("$stage"/assets/*.tar.zst)
+shopt -u nullglob
+[[ ${#assets[@]} -gt 0 ]] || fail DOWNLOAD_FAILED "$tag has no .tar.zst assets under $stage/assets"
+
+note "extracting $variant from ${#assets[@]} assets"
+for asset in "${assets[@]}"; do
+  tar -I zstd -xf "$asset" -C "$staged" --strip-components=1 "$variant" \
+    || fail INSTALL_FAILED "extracting $(basename "$asset") exited $?"
+done
+
+if ! gate "$staged"; then
+  fail PDK_MISMATCH "the downloaded release $tag does not pass sim/env.sh (message above); nothing was installed"
+fi
+
+# rename(2): atomic, and it refuses an existing target instead of moving the
+# staged tree into it.
+mkdir -p "$dest/versions"
+if ! python3 -c 'import os, sys; os.rename(sys.argv[1], sys.argv[2])' \
+     "$stage/versions/$revision" "$dest/versions/$revision" 2>/dev/null; then
+  # Another run published while this one was staging. Its tree stands only if
+  # it verifies; this run's staged copy is discarded with the staging dir.
+  [[ -d "$final" ]] \
+    || fail INSTALL_FAILED "could not publish $dest/versions/$revision: the path already exists and is not a $variant directory"
+  gate "$final" \
+    || fail PDK_MISMATCH "$final was published by another run and does not pass sim/env.sh (message above); this run's verified copy was discarded with its staging directory"
+  note "another run installed $dest/versions/$revision first; verified it"
+  echo "$final"
+  exit 0
+fi
+
+note "installed and verified $final"
+echo "$final"
