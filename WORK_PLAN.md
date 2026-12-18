@@ -10,7 +10,7 @@ membership regardless of holds. An entry there may still carry a hold label
 placement in this document, before starting on it.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-11T21:41:42Z (snapshot; compare against live labels)_
+_Generated: 2026-12-18T12:29:17Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -54,12 +54,13 @@ Issues currently being built (`loom:building`).
 - **#173**: design/averaged/records: six committed records re-inline a byte-identical 3404-line payload (24,669 of design/'s 29,098 lines)
 - **#271**: Share the switch-node ringing guard between clock extraction and R7 grading
 - **#298**: Simplify stressmeas.py redundant waveform scans, bisect dead_time slicing, and dead test locals
+- **#347**: Correct item-1 manifest hash instructions in manifests/README.md
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-_None._
+- **#348**: docs: use the envelope input hash for item 1
 
 ## Approved (Awaiting Merge)
 
@@ -82,6 +83,7 @@ Issues carrying `loom:curated`.
 - **#173**: design/averaged/records: six committed records re-inline a byte-identical 3404-line payload (24,669 of design/'s 29,098 lines) *(curated)*
 - **#274**: Run the PR 273 item 9 attestation on a batch-enabled worker *(curated)* *(held)*
 - **#302**: Complete item 9 signoff for the waveform grader on feature/issue-300 *(curated)* *(held)*
+- **#347**: Correct item-1 manifest hash instructions in manifests/README.md *(curated)*
 
 ## Proposed (Architect / Hermit)
 
@@ -99,11 +101,11 @@ _None._
 | Very important | 1 |
 | Important | 7 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 3 |
-| Held, no other bucket | 8 |
-| PRs awaiting review | 0 |
+| In Progress (`loom:building`) | 4 |
+| Held, no other bucket | 9 |
+| PRs awaiting review | 1 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 11 |
+| Curated | 12 |
 | Architect / Hermit proposals | 1 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->

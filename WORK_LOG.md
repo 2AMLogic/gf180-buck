@@ -9,6 +9,11 @@ Maintained by the Guide role.
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-18
+
+- **PR #346**: refactor: run klt netlist --check once per block in design/netlist.sh
+- **Issue #344** (closed): Run klt netlist --check once per block in design/netlist.sh
+
 ### 2026-12-17
 
 - **PR #342**: Bump Repo Skills 0.26.1 -> 0.29.20
@@ -289,8 +294,3 @@ Maintained by the Guide role.
 ### 2026-10-21
 
 - **PR #12**: Bump Repo Skills 0.24.3 -> 0.24.7
-
-### 2026-10-18
-
-- **PR #10**: docs(spec): record PDK variant pins (spec A vs sim D) and model-file hash check
-- **Issue #9** (closed): Reconcile PDK variant/revision pins: spec (gf180mcuA) vs sim/pdk.json (gf180mcuD)
