@@ -378,6 +378,24 @@ class InstallTests(SetupPdkFixture):
         self.assertEqual(snapshot(other), snapshot_of(INSTALL_FILES))
         self.assertCountEqual(os.listdir(os.path.join(self.dest, "versions")), [OTHER_REV, REV])
 
+    def test_installs_alongside_another_variant_at_the_same_revision(self):
+        other = self.install(variant=DECOY_VARIANT, files={MODEL: b"existing A model\n"})
+        before = snapshot(other)
+        final = os.path.join(self.dest, "versions", REV, VARIANT)
+        proc, calls = self.run_setup("--dest", self.dest)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout, final + "\n")
+        self.assert_download(calls)
+        self.assertEqual(snapshot(other), before)
+        self.assertEqual(snapshot(final), snapshot_of({**INSTALL_FILES, IP: b"* fixture ip\n"}))
+        self.assertCountEqual(os.listdir(os.path.dirname(final)), [DECOY_VARIANT, VARIANT])
+        os.remove(self.log)
+        proc, calls = self.run_setup("--dest", self.dest, "--check")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout, final + "\n")
+        self.assertEqual(calls, [])
+        self.assertEqual(snapshot(other), before)
+
     def test_nothing_is_left_when_the_download_fails(self):
         proc, calls = self.run_setup("--dest", self.dest, GH_STUB_MODE="fail")
         self.assert_rejected(proc, "DOWNLOAD_FAILED", f"gf180mcu-{REV}")
@@ -423,6 +441,15 @@ class InstallTests(SetupPdkFixture):
         proc, _calls = self.run_setup("--dest", self.dest, GH_STUB_HOOK=f"{hook} {final}")
         self.assert_rejected(proc, "PDK_MISMATCH", "libs.tech/xschem/symbols/", "another run")
         self.assertEqual(snapshot(final), snapshot_of(FILES))
+        self.assertEqual(os.listdir(self.dest), ["versions"])
+
+    def test_an_empty_variant_created_during_download_is_left_alone(self):
+        final = os.path.join(self.dest, "versions", REV, VARIANT)
+        hook = shlex.join(["mkdir", "-p", final])
+        proc, calls = self.run_setup("--dest", self.dest, GH_STUB_HOOK=hook)
+        self.assert_rejected(proc, "PDK_MISMATCH", "another run")
+        self.assert_download(calls)
+        self.assertEqual(os.listdir(final), [])
         self.assertEqual(os.listdir(self.dest), ["versions"])
 
     def test_publication_parent_is_rechecked_after_download(self):
@@ -486,6 +513,28 @@ class DestinationTests(SetupPdkFixture):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout, final + "\n")
         self.assertEqual(calls, [])
+
+    def test_destinations_with_whitespace_or_sed_metacharacters_are_refused(self):
+        for name in ("PDK Cache", "PDK\tCache", "PDK\n", "PDK&Cache", "PDK|Cache", "PDK\\Cache"):
+            with self.subTest(name=name):
+                dest = os.path.join(self.root, name)
+                proc, calls = self.run_setup("--dest", dest)
+                self.assert_rejected(proc, "BAD_DEST", "choose another --dest")
+                self.assertEqual(calls, [])
+                self.assertFalse(os.path.exists(dest))
+
+    def test_a_symlink_to_an_installed_destination_with_spaces_is_refused(self):
+        dest = os.path.join(self.root, "PDK Cache")
+        final = self.install(dest=dest)
+        before = snapshot(final)
+        alias = os.path.join(self.root, "alias")
+        os.symlink(dest, alias)
+        for args in ((), ("--check",)):
+            with self.subTest(args=args):
+                proc, calls = self.run_setup("--dest", alias, *args)
+                self.assert_rejected(proc, "BAD_DEST", dest, "whitespace")
+                self.assertEqual(calls, [])
+                self.assertEqual(snapshot(final), before)
 
     def test_a_managed_pdk_tree_is_refused_before_anything_is_created(self):
         for managed in (".ciel", ".volare", ".local/share/pdk"):

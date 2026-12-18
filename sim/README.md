@@ -47,6 +47,10 @@ only under its destination. The invocation returns a nonzero status if setup fai
 - **Location**: `<dest>/versions/c6d73a35f524070e85faff4a6a9eef49553ebc2b/gf180mcuD`.
   `<dest>` is `--dest DIR`, else `$GF180_PDK_DEST`, else
   `${XDG_CACHE_HOME:-$HOME/.cache}/gf180-buck/pdk`: a user-writable cache path.
+  Choose a destination whose resolved path contains no whitespace, `&`, `|`, or
+  backslash. The simulation decks substitute model paths with `sed` into unquoted
+  SPICE directives, so setup rejects such destinations with `BAD_DEST` before
+  downloading or writing anything.
   `~/.ciel`, `~/.volare` and `~/.local`, including their resolved locations, are
   refused before creating directories. The `versions/<revision>/gf180mcuD`
   hierarchy must be physically under the destination. Inside a dispatched job
@@ -63,8 +67,9 @@ only under its destination. The invocation returns a nonzero status if setup fai
 - **Reruns**: on a verified install the script downloads nothing and prints the path
   again. `sim/setup-pdk.sh --check` verifies and never downloads. An install at the
   destination that fails verification is reported (`PDK_MISMATCH`) and left as it is;
-  remove it to install again. Another revision may sit beside it under
-  `<dest>/versions/`, untouched.
+  remove it to install again. Other revisions under `<dest>/versions/` and other
+  variants under `<dest>/versions/<revision>/` can coexist with the simulation
+  install. Publication renames only the verified variant directory.
 - **Simulation and netlisting only**: `lib/pdk_env.sh` reads `GF180_PDK_PATH`, so it
   selects the PDK for every bench here and for `design/netlist.sh`. The layout
   environment keeps its own pin, `gf180mcuA` at `f6eeac7d…` (decision record 0002
@@ -79,7 +84,8 @@ asserts that `env.sh` and the script each refuse a wrong revision path and tampe
 model bytes, that the script refuses missing required PDK symbols, that a rerun
 on a verified install and `--check` never call `gh`, that nothing is published
 when the download or verification fails, and that managed destinations are refused
-even through symlinks.
+even through symlinks. It also checks that existing sibling variants are preserved
+and that paths unsuitable for the simulation decks are rejected before setup writes.
 
 ## Cold start
 

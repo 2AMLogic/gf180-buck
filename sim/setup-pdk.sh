@@ -11,7 +11,8 @@
 # ${XDG_CACHE_HOME:-$HOME/.cache}/gf180-buck/pdk -- a user-writable cache
 # path, never ~/.ciel, ~/.volare or ~/.local. The install lands at
 # <dest>/versions/<revision>/<variant>, the layout sim/lib/pdk_env.sh reads
-# the revision from.
+# the revision from. The resolved destination must be free of whitespace and
+# sed replacement metacharacters (&, |, backslash) for the simulation decks.
 #
 # On success stdout carries exactly one line, the variant directory, so
 #   GF180_PDK_PATH="$(sim/setup-pdk.sh)" && export GF180_PDK_PATH
@@ -37,6 +38,7 @@ usage() {
 usage: sim/setup-pdk.sh [--dest DIR] [--check]
   --dest DIR   install root; default $GF180_PDK_DEST, else
                ${XDG_CACHE_HOME:-$HOME/.cache}/gf180-buck/pdk
+               resolved path must contain no whitespace, &, |, or backslash
   --check      verify the install at <dest>/versions/<revision>/<variant>
                (model pin and required PDK symbols) and print its path; never download
 stdout is the variant directory to export as GF180_PDK_PATH.
@@ -97,9 +99,16 @@ check_dest() {
 check_dest "$dest"
 
 # Resolve even nonexistent destinations before mkdir can follow a symlink
-# or create an intermediate directory. Use this same path for all writes.
-dest="$(realpath -m -- "$dest")" || fail BAD_DEST "cannot resolve destination"
+# or create an intermediate directory. Read the NUL-delimited result so that
+# even trailing whitespace is preserved for validation.
+IFS= read -r -d '' dest < <(realpath -mz -- "$dest") || fail BAD_DEST "cannot resolve destination"
 check_dest "$dest"
+# The smoke decks substitute the model paths using sed into unquoted SPICE
+# include directives. Reject paths that would break that substitution or parse.
+case "$dest" in
+  *[[:space:]]*|*'&'*|*'|'*|*\\*)
+    fail BAD_DEST "resolved destination '$dest' contains whitespace or sed replacement metacharacters (&, |, backslash); choose another --dest for the simulation decks" ;;
+esac
 final="$dest/versions/$revision/$variant"
 
 # Require a physical versions/revision/variant hierarchy under dest. In
@@ -186,19 +195,24 @@ if ! gate "$staged"; then
   fail PDK_MISMATCH "the downloaded release $tag does not pass verification (message above); nothing was installed"
 fi
 
-# rename(2): atomic, and it refuses an existing target instead of moving the
-# staged tree into it.
+# Reuse the revision parent even when it already holds other variants. Publish
+# only the verified variant by rename(2), which keeps the final slot atomic.
 check_install_location
-mkdir -p "$dest/versions"
-if ! python3 -c 'import os, sys; os.rename(sys.argv[1], sys.argv[2])' \
-     "$stage/versions/$revision" "$dest/versions/$revision" 2>/dev/null; then
+mkdir -p "$dest/versions/$revision" \
+  || fail INSTALL_FAILED "could not create the revision directory $dest/versions/$revision"
+check_install_location
+# An already-present slot, even an empty one, needs verification. Concurrent
+# installers publish nonempty trees, so rename cannot overwrite their result.
+if [[ -e "$final" ]] || ! python3 -c 'import os, sys; os.rename(sys.argv[1], sys.argv[2])' \
+     "$staged" "$final" 2>/dev/null; then
   # Another run published while this one was staging. Its tree stands only if
   # it verifies; this run's staged copy is discarded with the staging dir.
+  check_install_location
   [[ -d "$final" ]] \
-    || fail INSTALL_FAILED "could not publish $dest/versions/$revision: the path already exists and is not a $variant directory"
+    || fail INSTALL_FAILED "could not publish the staged variant to $final"
   gate "$final" \
     || fail PDK_MISMATCH "$final was published by another run and does not pass verification (message above); this run's verified copy was discarded with its staging directory"
-  note "another run installed $dest/versions/$revision first; verified it"
+  note "another run installed $final first; verified it"
   echo "$final"
   exit 0
 fi

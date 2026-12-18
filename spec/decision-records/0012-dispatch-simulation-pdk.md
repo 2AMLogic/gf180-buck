@@ -57,13 +57,15 @@ records.
    downloads the official release (`efabless/volare`, tag `gf180mcu-<revision>`), extracts
    `gf180mcuD` into a staging directory under the caller's `<dest>`, verifies it there through
    `sim/env.sh`, checks the PDK xschem symbol files required by the schematics, and publishes it
-   with one rename to `<dest>/versions/<revision>/gf180mcuD`. It
-   prints that path, which the job exports as `GF180_PDK_PATH`. It writes nowhere else:
+   with one rename to `<dest>/versions/<revision>/gf180mcuD`, preserving any other variants of
+   the revision. It prints that path, which the job exports as `GF180_PDK_PATH`. It writes
+   nowhere else:
    `<dest>` is `--dest`, else `$GF180_PDK_DEST`, else
    `${XDG_CACHE_HOME:-$HOME/.cache}/gf180-buck/pdk`, and a destination inside `~/.ciel`,
    `~/.volare` or `~/.local` is refused, including their resolved locations. The publication
-   hierarchy must be physically under the destination. The procedure is
-   [`sim/README.md`](../../sim/README.md).
+   hierarchy must be physically under the destination, whose resolved path must contain no
+   whitespace, `&`, `|`, or backslash because of the simulation decks' path substitution.
+   The procedure is [`sim/README.md`](../../sim/README.md).
 4. **That `GF180_PDK_PATH` is a simulation and netlisting setting only.** It is read by
    `sim/lib/pdk_env.sh`, so it selects the PDK for every bench under `sim/` and for
    `design/netlist.sh`. The layout environment keeps its own pin, `gf180mcuA` at `f6eeac7d…`, and
