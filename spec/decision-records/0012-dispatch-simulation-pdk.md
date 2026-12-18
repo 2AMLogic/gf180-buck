@@ -105,7 +105,9 @@ diff -rq <dest>/versions/$rev/gf180mcuD/libs.tech/xschem/symbols ~/.ciel/gf180mc
 - The release install and the worker's `~/.volare` install of `c6d73a35…` differ nowhere else in
   the whole `gf180mcuD` tree except that the volare install has a `SOURCES` file and the release
   has `libs.ref/gf180mcu_osu_sc_gp12t3v3` and `gf180mcu_osu_sc_gp9t3v3`, which this repo does not
-  use.
+  use. The smoke bench agrees: with the release install it prints the same five numbers on
+  ngspice-47 ([`sim/smoke/records/20261218T225609Z-d56b7a5aa8d2.md`](../../sim/smoke/records/20261218T225609Z-d56b7a5aa8d2.md))
+  as with the volare install ([`20261203T034521Z-ceaafd480ab9.md`](../../sim/smoke/records/20261203T034521Z-ceaafd480ab9.md)).
 - Symbols: 60 files at `c6d73a35…`, 66 at `f6eeac7d…`; 15 differ (the 13 FET symbols `nfet_*` /
   `pfet_*`, and `npolyf_s`, `npolyf_u`) and 6 exist only at `f6eeac7d…` (§1).
 
@@ -114,11 +116,12 @@ install, not from a release download.
 
 ## 4. No recorded verdict changes
 
-No graded bench was run for this record and nothing under `sim/**/records/` or
-`design/**/records/` was added or edited. The only runs are the verification of
-`sim/setup-pdk.sh` reported in its pull request (`source sim/env.sh`,
-`design/netlist.sh --check` and `sim/cold-start.sh` against the install the script produced);
-they are toolchain checks, not spec claims.
+No graded bench was run for this record and nothing under `design/**/records/` or the closed-loop
+`sim/*/records/` was added or edited. The one new file is the smoke-bench record of the
+`sim/setup-pdk.sh` verification named in §3, written by `sim/cold-start.sh` because the model
+file's path was new; its five numbers equal the previous record's. The other runs of that
+verification (`design/netlist.sh --check` and the rest of the cold start) are reported in the
+pull request. All of them are toolchain checks, not spec claims.
 
 ## 5. Not established here
 
