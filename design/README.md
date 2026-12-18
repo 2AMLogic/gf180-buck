@@ -199,7 +199,19 @@ Regenerate and check (never raw `xschem`; `netlist.sh` wraps `klt netlist`):
     design/netlist.sh --check [BLOCK...]   # status: match, or DRIFTED (exit 1)
 
 `netlist.sh --check` passes `--ignore-comments` because xschem writes the absolute `** sch_path:`
-of the checkout into the netlist; every non-comment line is still compared.
+of the checkout into the netlist; every non-comment line is still compared. Each block is
+netlisted once per check: the `match`/`drifted`/`error` lines and the exit status come from
+the same `klt` run, and a non-zero status prints `<block>: DRIFTED` even when no line matched.
+
+### `test_netlist.py` — `netlist.sh` against a counting `klt` stand-in
+
+    python3 -I -m unittest discover -s design -p 'test_netlist.py'
+
+Stdlib only; needs no PDK, no xschem and no klt. It copies `netlist.sh` into a temporary
+tree with a stub `sim/env.sh` and a stub `klt` that logs its argv, and asserts one check
+call per block (named block or the default set) with the arguments above, the filtered
+status lines, the `DRIFTED` fallback for a failed run that prints none, later blocks still
+checked after a failure, the aggregate exit status, and the write branch.
 
 ### `check_geometry.py` — finger width and length pre-check (issue #116)
 
