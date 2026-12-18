@@ -30,8 +30,6 @@
 
 set -euo pipefail
 
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-pin="${PDK_PIN_FILE:-$here/pdk.json}"
 release_repo=efabless/volare
 
 usage() {
@@ -60,9 +58,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-for tool in jq sha256sum; do
+for tool in jq sha256sum dirname; do
   command -v "$tool" >/dev/null 2>&1 || fail MISSING_TOOL "$tool not found on PATH"
 done
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+pin="${PDK_PIN_FILE:-$here/pdk.json}"
 [[ -f "$pin" ]] || fail NO_PIN_FILE "$pin not found"
 variant="$(jq -r .variant "$pin")"
 revision="$(jq -r .revision "$pin")"

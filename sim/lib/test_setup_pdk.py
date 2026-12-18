@@ -469,6 +469,7 @@ class UsageTests(SetupPdkFixture):
             check=False,
         )
         self.assert_rejected(proc, "MISSING_TOOL", "jq")
+        self.assertEqual(proc.stderr, "setup-pdk.sh: MISSING_TOOL: jq not found on PATH\n")
         self.assertFalse(os.path.exists(self.dest))
 
 
