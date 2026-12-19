@@ -27,6 +27,22 @@ def triangle(t, f=F, pp=0.2):
     return pp * (2 * ph if ph < 0.5 else 2 * (1 - ph)) - pp / 2
 
 
+def ringing_square(n_cycles, vin=5.0):
+    """Samples of a switch node that rings after every rising edge: it falls from
+    the rail to 1.6 V (above vin/4, so the guard is not re-armed) and climbs back
+    over vin/2 before it drops to 0.2 V. The k-th real edge is t[5k] -> t[5k+1]."""
+    t, v = [0.0], [0.2]
+    for k in range(n_cycles):
+        t += [k * T + 0.3 * T, k * T + 0.4 * T, k * T + 0.5 * T, k * T + 0.6 * T, (k + 1) * T]
+        v += [vin, 1.6, vin, 0.2, 0.2]
+    return t, v
+
+
+def real_edges(t):
+    """The k-th real edge's crossing of 2.5 V, by the inline interpolation R7 used."""
+    return [t[5 * k] + (2.5 - 0.2) / (5.0 - 0.2) * (t[5 * k + 1] - t[5 * k]) for k in range(len(t) // 5)]
+
+
 class SettleTest(unittest.TestCase):
     def test_sine_plus_triangle_is_settled(self):
         t = grid(120)
@@ -87,6 +103,33 @@ class FrequencyTest(unittest.TestCase):
                      if v > 4 else 0.0) for x, v in zip(t, vsw)]
         r = bm.switching_frequency(t, ring, 5.0, 10 * T, 150 * T)
         self.assertAlmostEqual(r["hz"], F, delta=F * 1e-2)
+
+    def test_ringing_re_crossings_are_not_counted(self):
+        t, v = ringing_square(20)
+        xs = bm.sw_rising_crossings(t, v, 5.0)
+        self.assertEqual(xs, real_edges(t))  # exact: the interpolation order every record was graded with
+        self.assertEqual(len(bm.crossings(t, v, 2.5)), 40)  # unguarded, the ring re-crosses vin/2 once more per cycle
+        r = bm.switching_frequency(t, v, 5.0, 0.0, t[-1], min_cycles=19)
+        self.assertTrue(r["available"])
+        self.assertEqual(r["cycles"], 19)
+        self.assertEqual(r["hz"], 19 / (xs[19] - xs[0]))
+
+    def test_window_bounded_by_exact_crossings_is_inclusive(self):
+        t, v = ringing_square(20)
+        xs = bm.sw_rising_crossings(t, v, 5.0)
+        r = bm.switching_frequency(t, v, 5.0, xs[3], xs[17], min_cycles=14)
+        self.assertTrue(r["available"])
+        self.assertEqual(r["cycles"], 14)  # 15 edges: both end points are inside [t0, t1]
+        self.assertEqual(r["hz"], 14 / (xs[17] - xs[3]))
+
+    def test_edge_armed_before_the_window_is_counted(self):
+        t, v = ringing_square(20)
+        xs = bm.sw_rising_crossings(t, v, 5.0)
+        # t0 falls after the last sample below vin/4 (11 T) and before the edge that sample arms
+        r = bm.switching_frequency(t, v, 5.0, 11 * T + 0.1 * T, 13 * T + 0.2 * T, min_cycles=2)
+        self.assertTrue(r["available"])
+        self.assertEqual(r["cycles"], 2)
+        self.assertEqual(r["hz"], 2 / (xs[13] - xs[11]))
 
 
 class RippleTest(unittest.TestCase):
