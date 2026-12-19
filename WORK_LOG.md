@@ -9,8 +9,15 @@ Maintained by the Guide role.
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-19
+
+- **PR #352**: perf(sim): stream the rawgrade ASCII reader instead of holding the file
+- **Issue #351** (closed): Stream rawgrade ASCII parsing to remove full-file intermediate allocations
+
 ### 2026-12-18
 
+- **PR #348**: docs: use the envelope input hash for item 1
+- **Issue #347** (closed): Correct item-1 manifest hash instructions in manifests/README.md
 - **PR #346**: refactor: run klt netlist --check once per block in design/netlist.sh
 - **Issue #344** (closed): Run klt netlist --check once per block in design/netlist.sh
 
