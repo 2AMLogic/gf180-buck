@@ -7,6 +7,7 @@ import os
 import sys
 import tempfile
 import unittest
+from itertools import cycle
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,10 +18,11 @@ T = 1.0 / F
 VIN, ILOAD, VO = 5.0, 0.25, 1.8
 DUTY = 0.36
 I_SRC = 0.1  # A drawn from the board-side source -> Pin = 0.5 W -> eta = 0.9
+NAMES = ["time", "i(lind)", "v(out)", "v(sw_d)", "v(vsrc)", "i(vsrc)"]
 
 
 def write_raw(path, n_cycles, vout_fn=None, per_cycle=100, t0=0.0, names=None, skip_cycle=None):
-    names = names or ["time", "i(lind)", "v(out)", "v(sw_d)", "v(vsrc)", "i(vsrc)"]
+    names = names or NAMES
     dt = T / per_cycle
     rows = []
     for k in range(int(n_cycles * per_cycle) + 1):
@@ -120,6 +122,116 @@ class RawGradeTest(unittest.TestCase):
         r = rg.grade_columns(cols, VIN, ILOAD, step_max=T / 100 * 1.001)
         self.assertFalse(r["graded"])
         self.assertEqual(r, rg.grade(self.path, VIN, ILOAD, step_max=T / 100 * 1.001))
+
+
+class ReadAsciiRawTest(unittest.TestCase):
+    """The one ASCII reader behind the path-based grader and the collectors: the columns it
+    returns and the reasons it refuses a rawfile with."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = os.path.join(self.tmp.name, "waveform.raw")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def read(self, text, needed=rg.NEEDED):
+        """Lay `text` down byte for byte (a CRLF stays one) and read it back as a rawfile."""
+        with open(self.path, "w", newline="") as fh:
+            fh.write(text)
+        return rg.read_ascii_raw(self.path, needed)
+
+    def parts(self, n_cycles=5, names=None):
+        """A fixture as the reader cuts it: the header through its `Values:` line, and the body tokens."""
+        write_raw(self.path, n_cycles, names=names)
+        with open(self.path) as fh:
+            head, _, body = fh.read().partition("\nValues:\n")
+        return head + "\nValues:\n", body.split()
+
+    def test_every_vector_is_returned_in_file_order(self):
+        """Vectors beyond NEEDED are columns too, in the order the header lists them."""
+        names = ["time", "v(xtop.gh)", "i(lind)", "v(out)", "v(sw_d)", "v(vsrc)", "i(vsrc)", "v(gnd_d)"]
+        write_raw(self.path, 5, names=names)
+        c = rg.read_ascii_raw(self.path)
+        self.assertEqual(list(c), names)
+        for n in names:
+            self.assertEqual(len(c[n]), 501)
+        self.assertEqual(c["v(vsrc)"], [VIN] * 501)
+        self.assertEqual(c["v(xtop.gh)"], [0.0] * 501)  # a vector the fixture does not model
+        self.assertAlmostEqual(c["time"][-1], 5 * T)
+
+    def test_the_whitespace_between_tokens_does_not_matter(self):
+        """One value per line as ngspice writes it, or the same tokens run together with spaces,
+        tabs, blank lines, CRLF line endings and no final newline: one parse."""
+        head, toks = self.parts()
+        want = self.read(head + "\n".join(toks) + "\n")
+        per_point = "\n".join(" ".join(toks[k:k + 7]) for k in range(0, len(toks), 7))
+        mixed = "".join(t + s for t, s in zip(toks, cycle([" ", "\t", "   ", "\n", "\n\n\t"])))
+        layouts = {"one token per line": "\n".join(toks), "one point per line": per_point,
+                   "tabs, spaces and blank lines": mixed, "CRLF": "\r\n".join(toks)}
+        for label, body in layouts.items():
+            with self.subTest(layout=label):
+                self.assertEqual(self.read(head + body), want)
+        self.assertEqual(self.read(head.replace("\n", "\r\n") + "\r\n".join(toks) + "\r\n"), want)
+
+    def test_header_names_are_lowercased(self):
+        head, toks = self.parts(names=["Time", "I(LIND)", "v(out)", "V(SW_D)", "v(vsrc)", "i(vsrc)"])
+        c = self.read(head + "\n".join(toks))
+        self.assertEqual(list(c), NAMES)  # and NEEDED, all lower case, is satisfied
+
+    def test_point_indexes_are_skipped_not_read(self):
+        """Token 0 of each point is its index: dropped, never converted, so indexes that are not
+        the point's number, or not numbers at all, parse to the same columns."""
+        head, toks = self.parts()
+        want = self.read(head + "\n".join(toks))
+        for label, index in (("a word", "idx"), ("a dash", "-")):
+            reindexed = list(toks)
+            for k in range(0, len(reindexed), 7):
+                reindexed[k] = index
+            with self.subTest(indexes=label):
+                self.assertEqual(self.read(head + "\n".join(reindexed)), want)
+
+    def test_a_truncated_point_is_refused_with_its_token_count(self):
+        """A body that stops inside a point is malformed, and the reason counts every token read:
+        inside the first point, inside a later one, and with only the last token missing."""
+        head, toks = self.parts()
+        for cut in (3, 7 * 12 + 1, len(toks) - 1):
+            with self.subTest(tokens=cut):
+                with self.assertRaises(ValueError) as cm:
+                    self.read(head + " ".join(toks[:cut]))
+                self.assertEqual(str(cm.exception), "malformed rawfile: %d tokens for 6 variables" % cut)
+
+    def test_a_value_that_is_not_a_number_is_the_float_error(self):
+        head, toks = self.parts(1)
+        toks[9] = "x"
+        with self.assertRaisesRegex(ValueError, "could not convert string to float: 'x'"):
+            self.read(head + "\n".join(toks))
+
+    def test_the_token_count_is_checked_before_any_value(self):
+        """A body that is both truncated and carries a value that is not a number is refused as
+        the truncated one: the count comes first, as it did when the whole body was tokenized
+        before the first value was converted."""
+        head, toks = self.parts(1)
+        toks[9] = "x"
+        with self.assertRaises(ValueError) as cm:
+            self.read(head + " ".join(toks[:-1]))
+        self.assertEqual(str(cm.exception), "malformed rawfile: %d tokens for 6 variables" % (len(toks) - 1))
+
+    def test_a_rawfile_without_variables_is_malformed(self):
+        """No `Variables:` header names a column, so nothing is a point, whatever follows."""
+        for label, text in (("empty", ""), ("header only", "Title: synthetic\nFlags: real\n"),
+                            ("unnamed values", "Title: synthetic\nValues:\n0\t1.0\n1\t2.0\n")):
+            with self.subTest(rawfile=label):
+                with self.assertRaises(ValueError) as cm:
+                    self.read(text)
+                body = text.partition("\nValues:\n")[2]
+                count = len(body.split())
+                self.assertEqual(str(cm.exception), "malformed rawfile: %d tokens for 0 variables" % count)
+
+    def test_a_rawfile_with_no_points_holds_empty_columns(self):
+        """Every vector is named and `Values:` is followed by nothing: no point and no refusal."""
+        head, _ = self.parts()
+        self.assertEqual(self.read(head), {n: [] for n in NAMES})
 
 
 class ClockFromCrossingsTest(unittest.TestCase):
