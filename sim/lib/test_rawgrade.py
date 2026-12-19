@@ -2,12 +2,14 @@
 
 Run: python3 -m unittest discover sim/lib
 """
+import gc
 import math
 import os
 import sys
 import tempfile
 import unittest
 from itertools import cycle
+from types import FrameType
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -206,6 +208,27 @@ class ReadAsciiRawTest(unittest.TestCase):
         toks[9] = "x"
         with self.assertRaisesRegex(ValueError, "could not convert string to float: 'x'"):
             self.read(head + "\n".join(toks))
+
+    def test_handled_conversion_error_releases_reader_frame(self):
+        head, toks = self.parts(1)
+        toks[-1] = "bad"
+
+        def reader_frame_count():
+            return sum(isinstance(obj, FrameType) and obj.f_code is rg.read_ascii_raw.__code__
+                       for obj in gc.get_objects())
+
+        if gc.isenabled():
+            gc.disable()
+            self.addCleanup(gc.enable)
+        before = reader_frame_count()
+        # Handle the exception like the collector. assertRaises clears traceback frames.
+        try:
+            self.read(head + " ".join(toks))
+        except ValueError as exc:
+            self.assertEqual(str(exc), "could not convert string to float: 'bad'")
+        else:
+            self.fail("reader accepted a bad final value")
+        self.assertEqual(reader_frame_count(), before)
 
     def test_the_token_count_is_checked_before_any_value(self):
         """A body that is both truncated and carries a value that is not a number is refused as

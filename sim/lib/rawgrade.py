@@ -61,22 +61,23 @@ def read_ascii_raw(path, needed=NEEDED):
         cols = {name: [] for name in names}
         n = len(names) + 1  # tokens per point: its index, then one value per variable
         count = 0  # body tokens read
-        bad = None  # the first value that is not a float, raised only if the token count checks out
+        conversion_error = None
         toks = _tokens(fh)
         for point in iter(lambda: list(islice(toks, n)), []):
             count += len(point)
             if len(point) < n:
                 break
-            if bad is None:
+            if conversion_error is None:
                 try:
                     for name, tok in zip(names, point[1:]):
                         cols[name].append(float(tok))
                 except ValueError as exc:
-                    bad = exc
+                    # Keep the diagnostic without retaining this frame via the traceback.
+                    conversion_error = str(exc)
     if count % n:
         raise ValueError("malformed rawfile: %d tokens for %d variables" % (count, len(names)))
-    if bad is not None:
-        raise bad
+    if conversion_error is not None:
+        raise ValueError(conversion_error)
     missing = [v for v in needed if v not in cols]
     if missing:
         raise ValueError("rawfile lacks vectors %s" % missing)
