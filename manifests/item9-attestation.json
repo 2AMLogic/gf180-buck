@@ -304,7 +304,7 @@
         "role": "testbench",
         "path": "sim/lib/rawgrade.py",
         "passed": true,
-        "content_hash": "sha256:d01793d24fc09ab60d34ad409c597d2ffa51d608ce2ca111a34c218465e4f8cd"
+        "content_hash": "sha256:a18c984373cb34ea823f8873fc7480f5c5b2a5bffa92f6d304e99bc528cd3d73"
       },
       {
         "check": "present",
@@ -346,7 +346,7 @@
         "role": "testbench",
         "path": "sim/lib/test_rawgrade.py",
         "passed": true,
-        "content_hash": "sha256:b146823f192ae5737a9a55ca11a131699642cfc489c9cf7b02f2ca793140473e"
+        "content_hash": "sha256:a4c9d1647e24fe71aedc5a522322f3d86372147dbf844bf4a7f89b3736f63c3e"
       },
       {
         "check": "present",
