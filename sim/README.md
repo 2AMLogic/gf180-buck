@@ -47,10 +47,12 @@ only under its destination. The invocation returns a nonzero status if setup fai
 - **Location**: `<dest>/versions/c6d73a35f524070e85faff4a6a9eef49553ebc2b/gf180mcuD`.
   `<dest>` is `--dest DIR`, else `$GF180_PDK_DEST`, else
   `${XDG_CACHE_HOME:-$HOME/.cache}/gf180-buck/pdk`: a user-writable cache path.
-  Choose a destination whose resolved path contains no whitespace, `&`, `|`, or
-  backslash. The simulation decks substitute model paths with `sed` into unquoted
-  SPICE directives, so setup rejects such destinations with `BAD_DEST` before
-  downloading or writing anything.
+  Choose a destination whose resolved path contains no colon, whitespace, single
+  or double quote, semicolon, ampersand, vertical bar or backslash. xschem splits
+  its symbol search path on colons. The simulation decks use `sed` to insert
+  model paths into unquoted ngspice `.include` and `.lib` directives.
+  Setup reports `BAD_DEST` for these characters before downloading or writing,
+  including when checking an existing install.
   `~/.ciel`, `~/.volare` and `~/.local`, including their resolved locations, are
   refused before creating directories. The `versions/<revision>/gf180mcuD`
   hierarchy must be physically under the destination. Inside a dispatched job
@@ -85,7 +87,7 @@ model bytes, that the script refuses missing required PDK symbols, that a rerun
 on a verified install and `--check` never call `gh`, that nothing is published
 when the download or verification fails, and that managed destinations are refused
 even through symlinks. It also checks that existing sibling variants are preserved
-and that paths unsuitable for the simulation decks are rejected before setup writes.
+and that paths unsuitable for xschem or the simulation decks are rejected before setup writes.
 
 ## Cold start
 

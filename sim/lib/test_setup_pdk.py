@@ -466,6 +466,11 @@ class InstallTests(SetupPdkFixture):
 class DestinationTests(SetupPdkFixture):
     """Where <dest> comes from, and where it may never be."""
 
+    unsupported_names = (
+        "PDK Cache", "PDK\tCache", "PDK\n", "PDK&Cache", "PDK|Cache", "PDK\\Cache",
+        "run-2026-12-18T23:54:00", "engineer's-cache", 'pdk"v1"', "pdk;v1",
+    )
+
     def test_default_is_gf180_buck_under_xdg_cache_home(self):
         xdg = os.path.join(self.root, "xdg-cache")
         final = self.install(dest=os.path.join(xdg, "gf180-buck", "pdk"))
@@ -507,15 +512,15 @@ class DestinationTests(SetupPdkFixture):
 
     def test_a_symlink_to_a_safe_destination_is_printed_resolved(self):
         final = self.install()
-        alias = os.path.join(self.root, "alias")
+        alias = os.path.join(self.root, "alias:latest")
         os.symlink(self.dest, alias)
         proc, calls = self.run_setup("--dest", alias, "--check")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout, final + "\n")
         self.assertEqual(calls, [])
 
-    def test_destinations_with_whitespace_or_sed_metacharacters_are_refused(self):
-        for name in ("PDK Cache", "PDK\tCache", "PDK\n", "PDK&Cache", "PDK|Cache", "PDK\\Cache"):
+    def test_unsupported_destinations_are_refused_before_installation(self):
+        for name in self.unsupported_names:
             with self.subTest(name=name):
                 dest = os.path.join(self.root, name)
                 proc, calls = self.run_setup("--dest", dest)
@@ -523,18 +528,18 @@ class DestinationTests(SetupPdkFixture):
                 self.assertEqual(calls, [])
                 self.assertFalse(os.path.exists(dest))
 
-    def test_a_symlink_to_an_installed_destination_with_spaces_is_refused(self):
-        dest = os.path.join(self.root, "PDK Cache")
-        final = self.install(dest=dest)
-        before = snapshot(final)
-        alias = os.path.join(self.root, "alias")
-        os.symlink(dest, alias)
-        for args in ((), ("--check",)):
-            with self.subTest(args=args):
-                proc, calls = self.run_setup("--dest", alias, *args)
-                self.assert_rejected(proc, "BAD_DEST", dest, "whitespace")
-                self.assertEqual(calls, [])
-                self.assertEqual(snapshot(final), before)
+    def test_installed_trees_at_unsupported_resolved_paths_are_refused(self):
+        for index, name in enumerate(self.unsupported_names):
+            dest = os.path.join(self.root, name)
+            final = self.install(dest=dest)
+            alias = os.path.join(self.root, f"alias-{index}")
+            os.symlink(dest, alias)
+            for args in ((), ("--check",)):
+                with self.subTest(name=name, args=args):
+                    proc, calls = self.run_setup("--dest", alias, *args)
+                    self.assert_rejected(proc, "BAD_DEST", dest, "choose another --dest")
+                    self.assertEqual(calls, [])
+                    self.assertEqual(snapshot(final), snapshot_of(INSTALL_FILES))
 
     def test_a_managed_pdk_tree_is_refused_before_anything_is_created(self):
         for managed in (".ciel", ".volare", ".local/share/pdk"):

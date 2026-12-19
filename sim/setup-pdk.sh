@@ -11,8 +11,9 @@
 # ${XDG_CACHE_HOME:-$HOME/.cache}/gf180-buck/pdk -- a user-writable cache
 # path, never ~/.ciel, ~/.volare or ~/.local. The install lands at
 # <dest>/versions/<revision>/<variant>, the layout sim/lib/pdk_env.sh reads
-# the revision from. The resolved destination must be free of whitespace and
-# sed replacement metacharacters (&, |, backslash) for the simulation decks.
+# the revision from. For xschem and the simulation decks, the resolved path
+# must contain no colon, whitespace, single or double quote, semicolon,
+# ampersand, vertical bar or backslash.
 #
 # On success stdout carries exactly one line, the variant directory, so
 #   GF180_PDK_PATH="$(sim/setup-pdk.sh)" && export GF180_PDK_PATH
@@ -38,7 +39,8 @@ usage() {
 usage: sim/setup-pdk.sh [--dest DIR] [--check]
   --dest DIR   install root; default $GF180_PDK_DEST, else
                ${XDG_CACHE_HOME:-$HOME/.cache}/gf180-buck/pdk
-               resolved path must contain no whitespace, &, |, or backslash
+               resolved path must contain no colon, whitespace, single or double
+               quote, semicolon, ampersand, vertical bar or backslash
   --check      verify the install at <dest>/versions/<revision>/<variant>
                (model pin and required PDK symbols) and print its path; never download
 stdout is the variant directory to export as GF180_PDK_PATH.
@@ -103,9 +105,13 @@ check_dest "$dest"
 # even trailing whitespace is preserved for validation.
 IFS= read -r -d '' dest < <(realpath -mz -- "$dest") || fail BAD_DEST "cannot resolve destination"
 check_dest "$dest"
-# The smoke decks substitute the model paths using sed into unquoted SPICE
-# include directives. Reject paths that would break that substitution or parse.
+# xschem splits its library path on colons. The smoke deck substitutes model
+# paths with sed and passes them to ngspice in unquoted .include and .lib lines.
 case "$dest" in
+  *:*)
+    fail BAD_DEST "xschem splits its library path at the colon in '$dest'. Please choose another --dest." ;;
+  *"'"*|*'"'*|*';'*)
+    fail BAD_DEST "ngspice cannot read '$dest' as an unquoted model path containing a quote or semicolon. Please choose another --dest." ;;
   *[[:space:]]*|*'&'*|*'|'*|*\\*)
     fail BAD_DEST "resolved destination '$dest' contains whitespace or sed replacement metacharacters (&, |, backslash); choose another --dest for the simulation decks" ;;
 esac

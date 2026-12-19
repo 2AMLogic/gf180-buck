@@ -63,8 +63,10 @@ records.
    `<dest>` is `--dest`, else `$GF180_PDK_DEST`, else
    `${XDG_CACHE_HOME:-$HOME/.cache}/gf180-buck/pdk`, and a destination inside `~/.ciel`,
    `~/.volare` or `~/.local` is refused, including their resolved locations. The publication
-   hierarchy must be physically under the destination, whose resolved path must contain no
-   whitespace, `&`, `|`, or backslash because of the simulation decks' path substitution.
+   hierarchy must be physically under the destination. Its resolved path must contain no colon
+   because xschem uses colons to separate symbol directories. The decks' `sed` substitution
+   and unquoted ngspice model paths also rule out whitespace, single and double quotes,
+   semicolons, ampersands, vertical bars and backslashes.
    The procedure is [`sim/README.md`](../../sim/README.md).
 4. **That `GF180_PDK_PATH` is a simulation and netlisting setting only.** It is read by
    `sim/lib/pdk_env.sh`, so it selects the PDK for every bench under `sim/` and for
