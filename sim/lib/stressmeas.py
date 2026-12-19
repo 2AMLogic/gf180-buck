@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """stressmeas: R2 (device stress) and R14 (dead time) measures on a switched buck_top waveform.
 
 Pure functions over lists of floats (stdlib only), driven by sim/device-stress/collect.py.
@@ -36,9 +35,41 @@ def device_voltages(vin, sw, gnd, gh, gl):
 
 def stress_peaks(t, vin, sw, gnd, gh, gl):
     """R2 peaks over the whole waveform: SW min / max (die side, and relative to the die ground) and the
-    largest |terminal voltage| of the six device pairs, with the time and the name of each."""
+    largest |terminal voltage| of the six device pairs, with the time and the name of each.
+    Ties resolve to the earliest sample, and across terminals to the first device pair."""
     dv = device_voltages(vin, sw, gnd, gh, gl)
-    sw_rel = [s - n for s, n in zip(sw, gnd)]
+    sw_rel = dv["ls_vds"]
+    if any(s != s for s in (sum(sw), *(sum(y) for y in dv.values()))):
+        return _stress_peaks_sampled(t, sw, sw_rel, dv)    # NaN: comparisons are unordered, keep the per-sample scan
+    sw_min_abs, sw_min_rel, sw_max = min(sw), min(sw_rel), max(sw)
+    i_abs, i_rel = sw.index(sw_min_abs), sw_rel.index(sw_min_rel)
+    if sw_min_abs < sw_min_rel:
+        i_min = i_abs
+    elif sw_min_rel < sw_min_abs:
+        i_min = i_rel
+    else:
+        i_min = min(i_abs, i_rel)
+    worst = None
+    per_terminal = {}
+    for name, y in dv.items():
+        lo, hi = min(y), max(y)
+        a_lo, a_hi = abs(lo), abs(hi)
+        if a_lo < a_hi:
+            k, abs_v = y.index(hi), a_hi
+        elif a_hi < a_lo:
+            k, abs_v = y.index(lo), a_lo
+        else:
+            k, abs_v = min(y.index(lo), y.index(hi)), a_hi
+        per_terminal[name] = abs_v
+        if worst is None or abs_v > worst["abs_v"]:
+            worst = {"terminal": name, "abs_v": abs_v, "signed_v": y[k], "t_s": t[k]}
+    return {"sw_min_v": min(sw_min_abs, sw_min_rel), "sw_min_t_s": t[i_min],
+            "sw_min_die_abs_v": sw_min_abs, "sw_min_vs_gnd_v": sw_min_rel,
+            "sw_max_v": sw_max, "terminal_max": worst, "per_terminal_max_abs_v": per_terminal}
+
+
+def _stress_peaks_sampled(t, sw, sw_rel, dv):
+    """stress_peaks by per-sample index selection (the original algorithm), used when any series holds a NaN."""
     i_min = min(range(len(sw)), key=lambda k: min(sw[k], sw_rel[k]))
     worst = None
     for name, y in dv.items():
@@ -52,7 +83,7 @@ def stress_peaks(t, vin, sw, gnd, gh, gl):
 
 
 def r2_verdict(peaks):
-    """(sw_ok, term_ok, binding) for one unit. Pure comparison against the unrelaxed limits."""
+    """(sw_ok, term_ok) for one unit. Pure comparison against the unrelaxed limits."""
     sw_ok = peaks["sw_min_v"] >= R2_SW_MIN
     term_ok = max(peaks["terminal_max"]["abs_v"], peaks["sw_max_v"]) <= R2_TERM_MAX
     return sw_ok, term_ok
@@ -84,10 +115,14 @@ def dead_time(t, vin, gnd, gh, gl, vth_n, vth_p, t0, t1):
     `overlap_s` sums every sample interval with at least one overlapped end sample, so it is an upper bound,
     quantised to the .tran step (100 ps); any non-zero value means the zero-overlap rule is broken.
     A transition with no partner (window edge) is not counted."""
-    idx = [i for i in range(len(t)) if t0 <= t[i] <= t1]
-    tt = [t[i] for i in idx]
-    vn = [gl[i] - gnd[i] for i in idx]       # NMOS Vgs
-    vp = [vin[i] - gh[i] for i in idx]       # PMOS Vsg
+    if t0 <= t1:    # False for an inverted or NaN-bounded window: empty, as a per-sample t0 <= t[i] <= t1 scan gives
+        lo = bisect.bisect_left(t, t0)
+        hi = bisect.bisect_right(t, t1)
+    else:
+        lo = hi = 0
+    tt = t[lo:hi]
+    vn = [g - n for g, n in zip(gl[lo:hi], gnd[lo:hi])]       # NMOS Vgs
+    vp = [v - g for v, g in zip(vin[lo:hi], gh[lo:hi])]       # PMOS Vsg
     ls_off, ls_on = crossings(tt, vn, vth_n, False), crossings(tt, vn, vth_n, True)
     hs_on, hs_off = crossings(tt, vp, vth_p, True), crossings(tt, vp, vth_p, False)
 
@@ -95,18 +130,21 @@ def dead_time(t, vin, gnd, gh, gl, vth_n, vth_p, t0, t1):
         out = []
         for o in offs:
             k = bisect.bisect_right(ons, o)
-            nxt = offs[bisect.bisect_right(offs, o)] if bisect.bisect_right(offs, o) < len(offs) else None
+            j = bisect.bisect_right(offs, o)
+            nxt = offs[j] if j < len(offs) else None
             if k < len(ons) and (nxt is None or ons[k] < nxt):
                 out.append(ons[k] - o)
         return out
     td_ls_hs = pairs(ls_off, hs_on)
     td_hs_ls = pairs(hs_off, ls_on)
     overlap = 0.0
-    for k in range(1, len(tt)):
-        a = vn[k - 1] > vth_n and vp[k - 1] > vth_p
-        b = vn[k] > vth_n and vp[k] > vth_p
-        if a or b:
-            overlap += tt[k] - tt[k - 1]
+    if tt:
+        prev = vn[0] > vth_n and vp[0] > vth_p
+        for k in range(1, len(tt)):
+            cur = vn[k] > vth_n and vp[k] > vth_p
+            if prev or cur:
+                overlap += tt[k] - tt[k - 1]
+            prev = cur
     allv = td_ls_hs + td_hs_ls
     return {"td_ls_off_to_hs_on_s": td_ls_hs, "td_hs_off_to_ls_on_s": td_hs_ls,
             "n_pairs": [len(td_ls_hs), len(td_hs_ls)],
