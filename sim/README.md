@@ -169,6 +169,18 @@ typical process, 27 °C, Vin 5.0 V, 0.5 A DC sink on SW. Writes a new append-onl
 `sim/dead-time/records/<UTC>-<sha>.json`. Simulated, not measured; not a corner
 run. See `design/README.md`.
 
+## Soft-start follower at the 1.50 V reference
+
+```
+sim/soft-start-follower/run.sh    # one 2-unit control + one 135-unit grid, both through `klt sim` on the batch fleet
+```
+
+The transistor-level `soft_start` standalone, its reference input on an ideal source at 1.47, 1.50
+and 1.53 V, over C-full and the 2.97-3.63 V control rail, driving the amplifier input directly
+(2 pF). A 1.20 V control on each existing smoke load reproduces the published endpoints. It
+measures the follower's settled error for decision record 0008 section 7.2 and grades no spec row.
+See [`soft-start-follower/README.md`](soft-start-follower/README.md).
+
 ## Shared bench harness
 
 The five closed-loop benches -- `steady-state`, `current-limit`, `device-stress`, `load-step`,

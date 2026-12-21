@@ -1,0 +1,40 @@
+* gf180-buck soft-start follower bench (issue #362): the transistor-level `soft_start` block
+* (design/netlists/soft_start.spice) standalone, its reference input driven by an ideal source at the
+* 1.50 V common mode of decision record 0008. Body for `klt sim` (no .control). Request axes are the
+* process, the control supply (source Vdd33), the temperature and the params vref_in / rdiv; everything
+* else is fixed here and stated in README.md.
+* --- inlined from gf180mcuD/libs.tech/ngspice/design.ngspice (sha256 091cb530bf85160a1f07878fb81f789ca367d018991c8ab41a584cd1a85c6692) ---
+.param
++  sw_stat_global = 0
++  sw_stat_mismatch = 0
++ mc_skew = 3
++ res_mc_skew = 3
++ cap_mc_skew = 3
++  fnoicor = 0
+* --- end inline ---
+.include ../../design/netlists/soft_start.spice
+
+* ---- request axes (klt corners.params overrides these defaults) ----
+* vref_in  the ideal reference at VBG (V): 1.47 / 1.50 / 1.53 = the 1.50 V reference - / + 2 %; 1.20 = the control
+* rdiv     each leg of the divider on the output (ohm): 1e12 = none (the follower drives the amplifier
+*          input directly); 1e6 = RREF1 / RREF2 of buck_top, the load of design/smoke/vref_div.spice
+.param vref_in=1.5 rdiv=1e12
+* ---- fixed bench assumptions: the stimulus of design/smoke/soft_start.spice ----
+.param ibias=10u cea=2p t_en=1u
+
+* Control supply: klt sets its value per corner (corners.supply_v.vdd33)
+Vdd33 vdd33 0 3.3
+* Bias into IBIAS
+Ib 0 ibias {ibias}
+* Ideal reference: a step at t = 0
+Vbg vbg 0 {vref_in}
+* EN: 0 -> the control rail at t_en with 10 ns edges (the smoke's 3.3 V high is the rail at 3.30 V)
+Ven en_raw 0 PULSE(0 1 {t_en} 10n 10n 1 2)
+Ben en 0 V=v(en_raw)*v(vdd33)
+Xdut ibias vbg en vref_ss css vdd33 0 soft_start
+* Load: the error-amplifier input the follower drives directly once RREF1 / RREF2 are gone (decision
+* record 0008, section 1) -- a MOS gate, 2 pF and no DC current, as design/smoke/vref_div.spice. With
+* rdiv = 1e6 the existing divider is added on the output; vref is its midpoint.
+Rref1 vref_ss vref {rdiv}
+Rref2 vref 0 {rdiv}
+Cea vref_ss 0 {cea}
