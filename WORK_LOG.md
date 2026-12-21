@@ -11,6 +11,9 @@ Maintained by the Guide role.
 
 ### 2026-12-21
 
+- **PR #366**: fix: stop roadmap stamp test helpers reading the caller's stdin
+- **Issue #361** (closed): manifests/test_roadmap_stamp.py hangs when stdin stays open: git hash-object --stdin inherits the caller's stdin
+- **PR #360**: docs: refresh the roadmap to 2026-12-21
 - **PR #359**: perf(sim): skip unused steady-state work in the R2/R14 collector
 - **Issue #358** (closed): Skip unused steady-state calculations in the R2/R14 collector
 
