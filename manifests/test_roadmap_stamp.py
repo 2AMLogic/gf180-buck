@@ -30,6 +30,7 @@ roadmap-staleness warning must not be able to change the T1 tier verdict
 of record.
 """
 
+import os
 import re
 import subprocess
 import sys
@@ -175,7 +176,11 @@ def stamp_distance_warning(sha, cwd=REPO_ROOT):
 
 
 def _run(args, cwd):
-    return subprocess.run(args, cwd=str(cwd), capture_output=True, text=True)
+    # Empty stdin, never the caller's: `git hash-object --stdin` would
+    # otherwise wait on a terminal or harness socket that never reaches EOF.
+    return subprocess.run(
+        args, cwd=str(cwd), stdin=subprocess.DEVNULL,
+        capture_output=True, text=True)
 
 
 def scratch_repo(tmp):
@@ -349,6 +354,35 @@ class StampDistance(unittest.TestCase):
         self.assertIsNone(stamp_distance_warning(self.root_sha, cwd=self.repo))
         substantive, total = doc_excluding_distance(self.root_sha, cwd=self.repo)
         self.assertEqual((substantive, total), (0, 20))
+
+
+class HelperStdin(unittest.TestCase):
+    """`_run` children never hold the test runner's stdin."""
+
+    def test_run_child_does_not_inherit_callers_stdin(self):
+        # Stand a pipe that never reaches EOF in for fd 0: the shape of a
+        # terminal or an agent harness socket, where an inheriting
+        # `git hash-object --stdin` waits forever. The child reports which
+        # file its stdin is instead of reading it, so a regression fails
+        # here rather than hanging the suite.
+        read_end, write_end = os.pipe()
+        saved = os.dup(0)
+        try:
+            os.dup2(read_end, 0)
+            inherited = os.fstat(read_end)
+            r = _run(
+                [sys.executable, "-c",
+                 "import os; s = os.fstat(0); print(s.st_dev, s.st_ino)"],
+                REPO_ROOT)
+        finally:
+            os.dup2(saved, 0)
+            for fd in (saved, read_end, write_end):
+                os.close(fd)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotEqual(
+            r.stdout.split(),
+            [str(inherited.st_dev), str(inherited.st_ino)],
+            "_run handed the caller's stdin to its child")
 
 
 if __name__ == "__main__":
