@@ -10,7 +10,7 @@ membership regardless of holds. An entry there may still carry a hold label
 placement in this document, before starting on it.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-20T23:15:03Z (snapshot; compare against live labels)_
+_Generated: 2026-12-21T06:31:05Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -55,6 +55,7 @@ Issues currently being built (`loom:building`).
 - **#173**: design/averaged/records: six committed records re-inline a byte-identical 3404-line payload (24,669 of design/'s 29,098 lines)
 - **#271**: Share the switch-node ringing guard between clock extraction and R7 grading
 - **#298**: Simplify stressmeas.py redundant waveform scans, bisect dead_time slicing, and dead test locals
+- **#309**: Run the PR 305 item 9 cold start on a batch-enabled worker
 - **#345**: sim/env.sh refuses the PDK revision fleet workers ship, so local evidence cannot be regenerated there
 
 ## PRs Awaiting Review
@@ -84,6 +85,7 @@ Issues carrying `loom:curated`.
 - **#173**: design/averaged/records: six committed records re-inline a byte-identical 3404-line payload (24,669 of design/'s 29,098 lines) *(curated)*
 - **#274**: Run the PR 273 item 9 attestation on a batch-enabled worker *(curated)* *(held)*
 - **#302**: Complete item 9 signoff for the waveform grader on feature/issue-300 *(curated)* *(held)*
+- **#309**: Run the PR 305 item 9 cold start on a batch-enabled worker *(curated)*
 - **#345**: sim/env.sh refuses the PDK revision fleet workers ship, so local evidence cannot be regenerated there *(curated)*
 
 ## Proposed (Architect / Hermit)
@@ -102,11 +104,11 @@ _None._
 | Very important | 1 |
 | Important | 8 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 1 |
-| In Progress (`loom:building`) | 4 |
-| Held, no other bucket | 8 |
+| In Progress (`loom:building`) | 5 |
+| Held, no other bucket | 7 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 1 |
-| Curated | 12 |
+| Curated | 13 |
 | Architect / Hermit proposals | 1 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
