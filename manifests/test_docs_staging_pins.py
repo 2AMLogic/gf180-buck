@@ -1,66 +1,72 @@
 """Tripwire: Guide's docs staging set vs evidence-pinned hygiene files.
 
-Guide's Document Maintenance phase stages a fixed file set inside
-create_docs_pr() in .loom/roles/guide.md. On this repo some of those files are
-evidence-pinned: their content hash is committed in a
-manifests/item*-inventory.json hygiene[] attestation, and CI re-verifies it on
-every PR, so a docs PR that edits a pinned file without re-attesting can never
-pass. See "Item 10 (repo hygiene) and the verdict of record" in
-manifests/README.md for the regeneration cascade a pinned edit must perform.
+Guide's Step 5 (`loom-daemon guide create-docs-pr`, documented in
+.loom/roles/guide-documents.md) stages a fixed list of doc files, minus the
+paths listed in guide.docsMaintenance.pinnedPaths in .loom/config.json, plus
+the work_log/WORK_LOG_YYYY-MM.md archives (pinned ones skipped). The staging
+logic lives in the loom-daemon binary, so this test reads the contract the
+role file documents rather than executing shell code. Any file whose content
+hash is committed in a manifests/item*-inventory.json hygiene[] attestation is
+re-verified by CI on every PR, so a docs PR that edits a pinned file without
+re-attesting can never pass. See "Item 10 (repo hygiene) and the verdict of
+record" in manifests/README.md for the regeneration cascade a pinned edit
+must perform.
 
 This test is green while the overlap between the staged set and the pinned set
 is exactly ALLOWED_OVERLAP, and goes red with a named cause if a future Loom
-resync widens the staged set onto another pinned file or shrinks it off the
-allowlist. If the create_docs_pr
-staging anchor cannot be parsed it FAILS rather than skips: an unparseable
-anchor must never read as a pass. The generic defect (hardcoded staging set,
-mergeability-blind skip of an open docs PR) is filed upstream at
-rjwalters/loom#13897.
+resync widens the documented staged set onto another pinned file or shrinks it
+off the allowlist. An unrecognized staging description raises ValueError.
 """
 
+import fnmatch
 import json
 import re
 import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-GUIDE_PATH = REPO_ROOT / ".loom" / "roles" / "guide.md"
+GUIDE_PATH = REPO_ROOT / ".loom" / "roles" / "guide-documents.md"
 MANIFESTS_DIR = Path(__file__).resolve().parent
 
-# Pinned paths Guide's docs PR is known to stage today. Each entry here must be
-# covered by the regeneration recipe in manifests/README.md (item-10 section).
-# A new overlap is a deliberate change: extend the recipe and this allowlist
-# together, or stop staging the file.
-ALLOWED_OVERLAP = {"README.md"}
+# Pinned paths Guide's docs PR is known to stage today. Empty because
+# .loom/config.json excludes README.md via guide.docsMaintenance.pinnedPaths;
+# each entry added here must be covered by the regeneration recipe in
+# manifests/README.md (item-10 section). A new overlap is a deliberate change:
+# extend the recipe and this allowlist together, or exclude the file in config.
+ALLOWED_OVERLAP = set()
 
-_ANCHOR_MOVED = "the `create_docs_pr` staging anchor moved - re-point this test"
+_ANCHOR_MOVED = "Guide's docs staging anchor moved - re-point this test"
 
 
-def staged_paths(guide_text):
-    """Literal paths staged by create_docs_pr()'s fixed `git add` line.
+def staging_contract(guide_text):
+    """Return (fixed doc paths, archive glob) the role file documents for Step 5."""
+    if "loom-daemon guide create-docs-pr" not in guide_text:
+        raise ValueError(f"{_ANCHOR_MOVED}: missing loom-daemon guide create-docs-pr")
+    step = re.search(
+        # One lazy character class, no nested quantifier: bounded backtracking.
+        r"^\d+\.[ \t]+Stages ([`\w./,\- \t\n]*?)minus the paths the\s+repo declared evidence-pinned",
+        guide_text,
+        re.M,
+    )
+    if not step:
+        raise ValueError(f"{_ANCHOR_MOVED}: missing fixed doc path list")
+    docs = set(re.findall(r"`([\w./-]+)`", step.group(1)))
+    archive_glob = re.search(r"^WORK_LOG_ARCHIVE_GLOB='([^']+)'$", guide_text, re.M)
+    if not archive_glob:
+        raise ValueError(f"{_ANCHOR_MOVED}: missing WORK_LOG_ARCHIVE_GLOB")
+    return docs, archive_glob.group(1)
 
-    Raises ValueError when the function anchor or a literal staging path cannot
-    be found: an unparseable staging set would otherwise make the overlap check
-    pass vacuously on an empty set. Shell-expanded arguments (the per-file
-    archive `git add` loop) are not literal staged paths and are ignored.
-    """
-    joined = re.sub(r"\\\n\s*", " ", guide_text)
-    anchor = re.search(r"^create_docs_pr\(\)\s*\{", joined, re.M)
-    if anchor is None:
-        raise ValueError(_ANCHOR_MOVED)
-    body = joined[anchor.end():]
-    close = re.search(r"^\}", body, re.M)
-    body = body[: close.start()] if close else body[:4000]
-    paths = set()
-    for add in re.finditer(r"^\s*git\s+(?:-C\s+\S+\s+)?add\s+(.+)$", body, re.M):
-        for token in add.group(1).split():
-            token = token.strip("'\"")
-            if token.startswith("-") or "$" in token or "`" in token:
-                continue
-            paths.add(token)
-    if not paths:
-        raise ValueError(_ANCHOR_MOVED)
-    return paths
+
+def staged_paths(guide_text, candidates=(), config=None):
+    """Model the verb: documented fixed paths plus matching candidate archives,
+    minus configured pinnedPaths."""
+    docs, glob = staging_contract(guide_text)
+    pins = set(
+        (config or {}).get("guide", {}).get("docsMaintenance", {}).get("pinnedPaths", [])
+    )
+    staged = set(docs)
+    staged.update(c for c in candidates if fnmatch.fnmatchcase(c, glob))
+    return staged - pins
 
 
 def pinned_paths(inventories):
@@ -75,19 +81,21 @@ def pinned_paths(inventories):
     return paths
 
 
-def check_overlap(overlap):
+def check_overlap(overlap, allowed=None):
     """The single assertion the tripwire exists for."""
-    if overlap != ALLOWED_OVERLAP:
-        if overlap - ALLOWED_OVERLAP:
+    if allowed is None:
+        allowed = ALLOWED_OVERLAP
+    if overlap != allowed:
+        if overlap - allowed:
             direction = (
                 "Extra pinned paths staged: "
-                f"{sorted(overlap - ALLOWED_OVERLAP)} - extend the recipe and "
+                f"{sorted(overlap - allowed)} - extend the recipe and "
                 "ALLOWED_OVERLAP together"
             )
         else:
             direction = (
                 "Allowlisted pinned paths no longer staged (overlap shrank): "
-                f"{sorted(ALLOWED_OVERLAP - overlap)} - prune the recipe and "
+                f"{sorted(allowed - overlap)} - prune the recipe and "
                 "ALLOWED_OVERLAP to match"
             )
         raise AssertionError(
@@ -112,108 +120,85 @@ class DocsStagingPins(unittest.TestCase):
         self.assertTrue(
             inventories, "no manifests/item*-inventory.json found - glob broke"
         )
-        overlap = staged_paths(GUIDE_PATH.read_text()) & pinned_paths(inventories)
-        check_overlap(overlap)
+        config = json.loads((REPO_ROOT / ".loom/config.json").read_text())
+        pins = pinned_paths(inventories)
+        staged = staged_paths(GUIDE_PATH.read_text(), candidates=pins, config=config)
+        check_overlap(staged & pins)
+        self.assertEqual(staged, {"WORK_LOG.md", "WORK_PLAN.md"})
 
     def test_parse_failure_is_a_failure_not_a_pass(self):
-        # A resync that moves or rewrites the staging line must fail loudly
-        # here, never skip-as-pass on an unparseable (empty) staged set.
-        with self.assertRaises(ValueError) as no_anchor:
-            staged_paths('docs_pr() {\n  git add -A\n}\n')
-        self.assertIn("anchor moved", str(no_anchor.exception))
-        with self.assertRaises(ValueError) as no_literals:
-            staged_paths(
-                'create_docs_pr() {\n'
-                '  git -C "$DOCS_WT" add "$DOCS_STAGED"\n'
-                '}\n'
-            )
-        self.assertIn("anchor moved", str(no_literals.exception))
+        guide = GUIDE_PATH.read_text()
+        for old, new in (
+            ("loom-daemon guide create-docs-pr", "loom-daemon guide renamed"),
+            ("Stages `WORK_LOG.md`", "Gathers `WORK_LOG.md`"),
+            ("WORK_LOG_ARCHIVE_GLOB=", "RENAMED_GLOB="),
+        ):
+            with self.subTest(old=old), self.assertRaisesRegex(ValueError, "anchor moved"):
+                staged_paths(guide.replace(old, new))
+
+    def test_guide_excludes_configured_path(self):
+        config = {"guide": {"docsMaintenance": {"pinnedPaths": ["README.md"]}}}
+        guide = GUIDE_PATH.read_text()
+        unfiltered = staged_paths(guide)
+        self.assertIn("README.md", unfiltered)
+        self.assertEqual(staged_paths(guide, config=config), unfiltered - {"README.md"})
 
 
 class NegativeCases(unittest.TestCase):
-    """Fixture-driven proof the tripwire trips; no .loom/roles/guide.md edit."""
+    """Exercise overlap changes in a scratch Git repository."""
+
+    def test_unpinned_readme_fails(self):
+        pins = {"README.md"}
+        staged = staged_paths(GUIDE_PATH.read_text(), candidates=pins, config={})
+        with self.assertRaisesRegex(AssertionError, r"Extra pinned paths staged: \['README\.md'\]"):
+            check_overlap(staged & pins)
 
     def test_widened_staged_set_fails(self):
-        # Staging line widened onto a second pinned path (LICENSE is in
-        # item10's hygiene[]): the overlap check must reject it, naming the
-        # extra path and pointing at the recipe.
-        text = (
-            "create_docs_pr() {\n"
-            '  git -C "$DOCS_WT" add WORK_LOG.md WORK_PLAN.md README.md LICENSE\n'
-            "}\n"
+        # Seed the accumulator without changing the loop's literal file list.
+        # Widen the documented fixed list without touching the rest of the contract.
+        guide = GUIDE_PATH.read_text().replace(
+            "Stages `WORK_LOG.md`, `WORK_PLAN.md` and `README.md`",
+            "Stages `WORK_LOG.md`, `WORK_PLAN.md`, `LICENSE` and `README.md`",
         )
-        inventories = {
-            "item9-inventory.json": {"schema_version": 1},
-            "item10-inventory.json": {
-                "hygiene": ["README.md", "LICENSE"],
-            },
-        }
-        overlap = staged_paths(text) & pinned_paths(inventories)
-        with self.assertRaises(AssertionError) as ctx:
-            check_overlap(overlap)
-        self.assertIn("LICENSE", str(ctx.exception))
+        pins = {"README.md", "LICENSE"}
+        config = {"guide": {"docsMaintenance": {"pinnedPaths": ["README.md"]}}}
+        staged = staged_paths(guide, candidates=pins, config=config)
+        with self.assertRaisesRegex(AssertionError, r"Extra pinned paths staged: \['LICENSE'\]"):
+            check_overlap(staged & pins)
 
     def test_new_pinned_inventory_fails(self):
-        # Same staging line, but a future inventory pins WORK_PLAN.md: the
-        # glob must pick the new inventory up and the check must fail.
-        text = (
-            "create_docs_pr() {\n"
-            '  git -C "$DOCS_WT" add WORK_LOG.md WORK_PLAN.md README.md\n'
-            "}\n"
-        )
         inventories = {
             "item10-inventory.json": {"hygiene": ["README.md"]},
             "item11-inventory.json": {"hygiene": ["WORK_PLAN.md"]},
         }
-        overlap = staged_paths(text) & pinned_paths(inventories)
-        with self.assertRaises(AssertionError) as ctx:
-            check_overlap(overlap)
-        self.assertIn("WORK_PLAN.md", str(ctx.exception))
+        pins = pinned_paths(inventories)
+        config = {"guide": {"docsMaintenance": {"pinnedPaths": ["README.md"]}}}
+        staged = staged_paths(GUIDE_PATH.read_text(), candidates=pins, config=config)
+        with self.assertRaisesRegex(AssertionError, r"Extra pinned paths staged: \['WORK_PLAN\.md'\]"):
+            check_overlap(staged & pins)
 
     def test_shrunk_overlap_message_names_the_stale_allowlist_entry(self):
-        # When the upstream fix (rjwalters/loom#13897) lands and README.md
-        # stops being staged, the overlap shrinks below the allowlist: the
-        # failure must name the stale allowlist entry, not report an empty
-        # "extra staged" list.
-        text = (
-            "create_docs_pr() {\n"
-            '  git -C "$DOCS_WT" add WORK_LOG.md WORK_PLAN.md\n'
-            "}\n"
-        )
-        inventories = {
-            "item10-inventory.json": {"hygiene": ["README.md"]},
-        }
-        overlap = staged_paths(text) & pinned_paths(inventories)
-        with self.assertRaises(AssertionError) as ctx:
-            check_overlap(overlap)
-        self.assertIn("no longer staged", str(ctx.exception))
-        self.assertIn("README.md", str(ctx.exception))
+        pins = {"README.md"}
+        config = {"guide": {"docsMaintenance": {"pinnedPaths": ["README.md"]}}}
+        staged = staged_paths(GUIDE_PATH.read_text(), candidates=pins, config=config)
+        with self.assertRaisesRegex(AssertionError, "no longer staged.*README.md"):
+            check_overlap(staged & pins, allowed={"README.md"})
 
     def test_inventory_without_hygiene_key_is_tolerated(self):
-        text = (
-            "create_docs_pr() {\n"
-            '  git -C "$DOCS_WT" add WORK_LOG.md WORK_PLAN.md README.md\n'
-            "}\n"
-        )
         inventories = {
             "item9-inventory.json": {"schema_version": 1, "benches": ["a.sh"]},
             "item10-inventory.json": {"hygiene": ["README.md"]},
         }
-        overlap = staged_paths(text) & pinned_paths(inventories)
-        check_overlap(overlap)  # no crash, and still exactly the allowlist
+        self.assertEqual(pinned_paths(inventories), {"README.md"})
 
-    def test_archived_files_are_not_staged_paths(self):
-        # The per-file archive loop stages shell-expanded paths; they are not
-        # part of the literal staging set.
-        text = (
-            "create_docs_pr() {\n"
-            '  git -C "$DOCS_WT" add WORK_LOG.md WORK_PLAN.md README.md\n'
-            '  for f in "$DOCS_WT"/work_log/*.md; do\n'
-            '    git -C "$DOCS_WT" add -- "work_log/${f##*/}"\n'
-            "  done\n"
-            "}\n"
-        )
-        self.assertEqual(staged_paths(text), {"WORK_LOG.md", "WORK_PLAN.md", "README.md"})
+    def test_archive_staging_obeys_pattern_and_exclusions(self):
+        archive = "work_log/WORK_LOG_2026-10.md"
+        unrelated = "work_log/draft.md"
+        excluded = "work_log/WORK_LOG_2026-11.md"
+        config = {"guide": {"docsMaintenance": {"pinnedPaths": [excluded]}}}
+        candidates = {archive, unrelated, excluded}
+        staged = staged_paths(GUIDE_PATH.read_text(), candidates, config)
+        self.assertEqual(staged & candidates, {archive})
 
 
 if __name__ == "__main__":

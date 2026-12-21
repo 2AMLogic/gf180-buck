@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SIM_ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import buckmeas as bm  # noqa: E402
+import rawgrade  # noqa: E402
 import stressmeas as sm  # noqa: E402
 from test_recordkit import load_collector  # noqa: E402
 
@@ -93,7 +94,7 @@ DS_FAULT_V = 6.5                  # V, low-side gate spike: over R2's 6.0 V term
                                   # a status_of-only gate would have computed fail R2 outright
 
 
-def write_ds_raw(path, n_cycles, coarse_dt, fine_dt=None, *, fault_v=None):
+def write_ds_raw(path, n_cycles, coarse_dt, fine_dt=None, *, fault_v=None, drift_v=0.0):
     """A device-stress window: buck_top switching at F, complementary gate drive with dead time
     DS_DEAD, sampled on a NON-UNIFORM column -- `fine_dt` inside every stressmeas edge window
     (the <= 100 ps rule) and `coarse_dt` everywhere else (the whole-run T/200 rule the gate
@@ -101,10 +102,11 @@ def write_ds_raw(path, n_cycles, coarse_dt, fine_dt=None, *, fault_v=None):
     settled cycles rawgrade wants is ~500k rows, so the non-uniform column is both compact and
     the exact shape of the uncovered case: edge-compliant, whole-run-coarse. Every cycle carries
     the same cycle-local offset set, so consecutive settled windows are identical and the 0.4
-    settle test sees a frozen steady state. A step-violating unit returns before any peak, dead
-    time or settled clock is read, so its n_cycles can be small; fault_v spikes the low-side
-    gate for one sample in the second cycle, so its waveform would fail R2 on peaks had the
-    gate not stopped grading first."""
+    settle test sees a frozen steady state -- unless `drift_v` ramps Vout by that much per
+    cycle, which locks the clock but leaves the run unsettled. A step-violating unit returns
+    before any peak, dead time or settled clock is read, so its n_cycles can be small; fault_v
+    spikes the low-side gate for one sample in the second cycle, so its waveform would fail R2
+    on peaks had the gate not stopped grading first."""
     names = ("time", "i(lind)", "v(out)", "v(sw_d)", "v(vsrc)", "i(vsrc)",
              "v(xtop.gh)", "v(xtop.gl)", "v(vin_d)", "v(gnd_d)")
     T = 1.0 / F
@@ -138,9 +140,10 @@ def write_ds_raw(path, n_cycles, coarse_dt, fine_dt=None, *, fault_v=None):
                 continue    # the boundary timestamp belongs to the previous cycle's LS turn-off
             hs_on = DS_DEAD <= o < DUTY * T
             gl = fault_v if o == fault_o and cycle == 1 else (5.0 if o >= DUTY * T + DS_DEAD else 0.0)
+            vout = VO + drift_v * (cycle + o / T) + 0.005 * math.sin(2.0 * math.pi * o / T)
             rows.append([cycle * T + o,
                          0.25 + RIPPLE * ((1.0 - 2.0 * abs(o / T - 0.5)) - 0.5),   # i(lind)
-                         VO + 0.005 * math.sin(2.0 * math.pi * o / T),             # v(out), v(vo)-like
+                         vout,                                                     # v(out), v(vo)-like
                          VIN if hs_on else 0.0,                                    # v(sw_d)
                          VIN, -0.25 * 0.4,                                         # v(vsrc), i(vsrc)
                          0.0 if hs_on else 5.0, gl, VIN, 0.0])                     # gh, gl, vin_d, gnd_d
@@ -158,6 +161,14 @@ def _write_rawfile(path, names, rows):
     with open(path, "w") as fh:
         fh.write("".join(out))
     return path
+
+
+def drop_vectors(src, dst, drop):
+    """The run in `src` saved again without the vectors named in `drop`."""
+    c = rawgrade.read_ascii_raw(src)
+    names = [n for n in c if n not in drop]
+    rows = [[c[n][k] for n in names] for k in range(len(c["time"]))]
+    return _write_rawfile(dst, names, rows)
 
 
 def corner(cid, raw):
@@ -615,6 +626,10 @@ class DeviceStressStepGateTest(unittest.TestCase):
             "tol": write_ds_raw(os.path.join(d, "tol.raw"), cls.CYCLES, TOL_DT, DS_FINE_DT),
             "bad": write_ds_raw(os.path.join(d, "bad.raw"), 4, BAD_DT, DS_FINE_DT, fault_v=DS_FAULT_V),
             "edge": write_ds_raw(os.path.join(d, "edge.raw"), cls.CYCLES, 2.0e-9),
+            # the two ways a measure window falls back to the whole saved run: too few cycles
+            # to lock a clock, and a clock over a Vout still moving
+            "short": write_ds_raw(os.path.join(d, "short.raw"), 4, OK_DT, DS_FINE_DT),
+            "drift": write_ds_raw(os.path.join(d, "drift.raw"), cls.CYCLES, OK_DT, DS_FINE_DT, drift_v=0.01),
         }
 
     @classmethod
@@ -676,6 +691,46 @@ class DeviceStressStepGateTest(unittest.TestCase):
             with self.subTest(fixture=label):
                 self.assertEqual(parse.call_count, 1)
                 self.assertEqual(grade.call_count, 0 if label == "bad" else 1)
+
+    def test_a_full_run_measure_window_scans_dead_time_once(self):
+        """An ungraded or unsettled unit measures R14 over the whole saved run, which is the
+        window `dead_time_saved_window` is read over anyway, so one scan fills both fields."""
+        for label, graded in (("short", False), ("drift", True)):
+            with mock.patch.object(self.mod.sm, "dead_time", wraps=self.mod.sm.dead_time) as scan:
+                u = self.unit(label)
+            with self.subTest(fixture=label):
+                self.assertEqual(u["graded"], graded)
+                self.assertFalse(u["settled"])
+                self.assertEqual(u["measure_window_s"], u["window_saved_s"])
+                self.assertEqual(scan.call_count, 1)
+                self.assertEqual(u["dead_time_saved_window"], u["dead_time"])
+                self.assertIsNotNone(self.mod.r14_margin(u))
+
+    def test_a_settled_unit_scans_dead_time_over_both_windows(self):
+        """A settled unit measures over its last 20 cycles, so the whole-run scan stays its
+        own pass and the two fields hold different results: the saved run carries every pair."""
+        with mock.patch.object(self.mod.sm, "dead_time", wraps=self.mod.sm.dead_time) as scan:
+            u = self.unit("ok")
+        self.assertTrue(u["settled"])
+        self.assertNotEqual(u["measure_window_s"], u["window_saved_s"])
+        self.assertEqual(scan.call_count, 2)
+        for i in (0, 1):
+            self.assertGreater(u["dead_time_saved_window"]["n_pairs"][i], u["dead_time"]["n_pairs"][i])
+
+    def test_a_rawfile_without_the_gate_vectors_is_an_ungraded_unit(self):
+        """rawgrade.read_ascii_raw is handed NEEDED + GATE_VECTORS and raises its one
+        `rawfile lacks vectors` message, which the unit carries as its reason before any step
+        gate, peak or dead time is read; a vector missing from both sets is named in one pass."""
+        gates = list(self.mod.GATE_VECTORS)
+        for label, missing in (("gates", gates), ("gates-and-il", ["i(lind)"] + gates)):
+            path = drop_vectors(self.raw["ok"], os.path.join(self.tmp.name, "lacks-%s.raw" % label), missing)
+            u = self.mod.unit_record(self.ds_corner(path))
+            with self.subTest(missing=label):
+                self.assertFalse(u["graded"])
+                self.assertFalse(u["settled"])
+                self.assertEqual(u["reason"], "rawfile lacks vectors %s" % missing)
+                for field in ("step_max_s", "peaks", "dead_time", "measure_window_s"):
+                    self.assertNotIn(field, u)
 
     def test_the_gated_unit_reads_no_value_not_fail_even_though_its_peaks_would_fail_r2(self):
         """0009 §2's distinguishing case. The gated waveform carries a 6.5 V gate spike, so the

@@ -10,7 +10,7 @@ Block manifest and tier verdict of record, graded by `klt signoff`.
 | `item10-inventory.json` | T1 item 10 attestation inventory: hygiene files plus the audit commands whose exit status is attested. |
 | `item10-attestation.json` | Envelope from `klt signoff --attest 10`. Never hand-written. |
 | `item9-inventory.json` | T1 item 9 attestation inventory: every bench file, the `sim/cold-start.sh` cold start, PDK and tool pins. |
-| `item9-attestation.json` | Envelope from `klt signoff --attest 9`. Never hand-written; the cold start needs the PDK, ngspice and the batch fleet, so it is written locally, see [`../sim/README.md`](../sim/README.md#cold-start). The manifest cites it with the sha256 of `item9-inventory.json`. |
+| `item9-attestation.json` | Envelope from `klt signoff --attest 9`. Never hand-written; the cold start needs the PDK and ngspice, so it is written locally, see [`../sim/README.md`](../sim/README.md#cold-start). The manifest cites it with the sha256 of `item9-inventory.json`. |
 | `check_readme.py` | The README structure and relative-link check the inventory runs. |
 | `design-evidence-tiers.md` | Vendored, byte-identical copy of klayout-tools `docs/design-evidence-tiers.md` at commit `44cc42323184a2f3a440b89789bf174488a6b1e4`. Do not edit. |
 | `gf180-buck.signoff.json` | Verdict of record: raw `klt signoff` output. Never hand-written. |
@@ -40,11 +40,18 @@ klt signoff --attest 1 --inventory design/inventory-item1.json \
     -o manifests/item1-attestation.json
 ```
 
-Set `evidence["1"].content_hash` in `gf180-buck.json` to
-`sha256:$(sha256sum design/inventory-item1.json)`, then do the item-10 steps
-below. CI re-runs `--attest 1 ... --check` (netlist checks skipped there). Note
-that `klt signoff --manifest` alone does not go stale when a listed member
-changes, only the `--check` does (klayout-tools#4764).
+Copy the full `sha256:`-prefixed value printed by the following command into
+`evidence["1"].content_hash` in `manifests/gf180-buck.json`. It covers the
+inventory and its listed files.
+
+```sh
+jq -r '.provenance.input.content_hash' manifests/item1-attestation.json
+```
+
+Then follow the item-10 steps below. CI re-runs `--attest 1 ... --check`
+(netlist checks skipped there). Note that `klt signoff --manifest` alone does
+not go stale when a listed member changes, only the `--check` does
+(klayout-tools#4764).
 
 ### Item 2 (layout)
 
@@ -92,17 +99,21 @@ klt signoff --manifest manifests/gf180-buck.json \
     --check manifests/gf180-buck.signoff.json
 ```
 
-#### When a staged docs file is evidence-pinned (the regeneration cascade)
+#### Evidence-pinned hygiene files and Guide's docs staging (the regeneration cascade)
 
-Guide's Document Maintenance PR stages a fixed file set — `WORK_LOG.md`,
-`WORK_PLAN.md`, `README.md` (`create_docs_pr()` in `.loom/roles/guide.md`) —
-and `README.md` is a `hygiene[]` member of the item-10 inventory. So a docs PR
-that actually edits `README.md` (Guide's docs PR is the common trigger) changes
-its content hash, and the signoff-record check above fails until the envelope
-and the record are regenerated in the same PR. Any PR editing **any**
-`hygiene[]` member must regenerate exactly two committed files — the record
-twice and the envelope once, in this order — with the throwaway-venv `klt`
-from above:
+Guide's `stage_docs_paths()` in `.loom/roles/guide-documents.md` stages
+`WORK_LOG.md`, `WORK_PLAN.md`, and `README.md` unless the repo excludes paths
+through `guide.docsMaintenance.pinnedPaths` in `.loom/config.json`. Because
+`README.md` is a `hygiene[]` member of the item-10 inventory, a routine Guide
+docs PR that edits it changes its content hash and cannot pass CI without
+re-attesting item 10. **Decision:** this repository opts `README.md` into
+`guide.docsMaintenance.pinnedPaths` in `.loom/config.json` so routine Guide
+docs PRs stage only `WORK_LOG.md` and `WORK_PLAN.md` (warning instead of
+staging `README.md` edits) without triggering README re-attestation.
+
+Any PR intentionally editing **any** `hygiene[]` member (including `README.md`)
+must still regenerate exactly two committed files — the record twice and the
+envelope once, in this order — with the throwaway-venv `klt` from above:
 
 ```
 klt signoff --manifest manifests/gf180-buck.json \
@@ -132,10 +143,14 @@ note above. After the cascade, both `--check` runs above exit 0.
 above), which the edit does not change. Only a changed *inventory* updates
 that hash, per the paragraph above.
 
-`manifests/test_docs_staging_pins.py` is the tripwire for this collision: it
-fails if a Loom resync ever widens Guide's staged set onto another pinned
-file. The generic defect (a hardcoded docs staging set, and a phase skip that
-does not check the open docs PR's mergeability) is filed upstream at
+`manifests/test_docs_staging_pins.py` reads the staging contract that
+`.loom/roles/guide-documents.md` documents for `loom-daemon guide create-docs-pr`
+(the staging itself now lives in the binary), applies `.loom/config.json`'s
+`pinnedPaths` exclusions, and enforces
+`ALLOWED_OVERLAP = set()` (zero overlap between Guide's staged files and the
+inventories' `hygiene[]` paths). It fails if `README.md` is unpinned or if
+Guide's staged set or any inventory's `hygiene[]` widens onto a new overlap.
+The original staging issue is documented in
 [rjwalters/loom#13897](https://github.com/rjwalters/loom/issues/13897).
 
 ## CI

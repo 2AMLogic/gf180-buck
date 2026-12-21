@@ -33,13 +33,13 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:60d55d138a7454eacbf6ea25651d7fe8f9842a2e4881dd6091a94e836030b85d",
+        "content_hash": "sha256:b931732bda686fca0edb58f41123d515314925522bded2a90c242ec20ccce500",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
           "t1_item": 1,
           "path": null,
-          "content_hash": "sha256:60d55d138a7454eacbf6ea25651d7fe8f9842a2e4881dd6091a94e836030b85d",
+          "content_hash": "sha256:b931732bda686fca0edb58f41123d515314925522bded2a90c242ec20ccce500",
           "input_verified": true,
           "members": [
             {
@@ -63,7 +63,7 @@
                 "path": "design/netlist.sh",
                 "scope": "repo"
               },
-              "content_hash": "sha256:a2677fecac97496ade3bf795e130abfb135ccfe4e7398c36c4898c0fc9ea2503",
+              "content_hash": "sha256:bc0fd8a4d71a00923c9977ae3991016d0490c666693b235cb8ddd52f5483419f",
               "status": "verified"
             },
             {
@@ -419,7 +419,7 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:333bf35c61454f73d0e0d4824b4bd0a5a670419aecb3f69f9570b5e7c9ec52d8",
+        "content_hash": "sha256:92755f2ed27f6df7e68d5a9b4793fbe3e21f85b701e8d27ff29fd8fcbfcc3181",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
@@ -428,7 +428,7 @@
             "path": "manifests/item9-inventory.json",
             "scope": "repo"
           },
-          "content_hash": "sha256:333bf35c61454f73d0e0d4824b4bd0a5a670419aecb3f69f9570b5e7c9ec52d8",
+          "content_hash": "sha256:92755f2ed27f6df7e68d5a9b4793fbe3e21f85b701e8d27ff29fd8fcbfcc3181",
           "input_verified": true,
           "summary": "T1 item 9 (Testbenches shipped): 115/115 attestation checks passed (klt signoff --attest)",
           "source": "manifests/item9-inventory.json",

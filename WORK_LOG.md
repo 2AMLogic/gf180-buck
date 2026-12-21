@@ -3,8 +3,72 @@
 Chronological record of merged PRs and closed issues, newest first.
 Maintained by the Guide role.
 
+## Entries
+
+## Archives
+
+- [2026-10](work_log/WORK_LOG_2026-10.md)
+
+### 2026-12-19
+
+- **PR #352**: perf(sim): stream the rawgrade ASCII reader instead of holding the file
+- **Issue #351** (closed): Stream rawgrade ASCII parsing to remove full-file intermediate allocations
+
+### 2026-12-18
+
+- **PR #348**: docs: use the envelope input hash for item 1
+- **Issue #347** (closed): Correct item-1 manifest hash instructions in manifests/README.md
+- **PR #346**: refactor: run klt netlist --check once per block in design/netlist.sh
+- **Issue #344** (closed): Run klt netlist --check once per block in design/netlist.sh
+
+### 2026-12-17
+
+- **PR #342**: Bump Repo Skills 0.26.1 -> 0.29.20
+
+### 2026-12-16
+
+- **PR #341**: chore(loom): resync installed Loom to v0.20.144
+- **PR #340**: chore(loom): resync installed Loom to v0.20.136
+
+### 2026-12-13
+
+- **PR #339**: chore(loom): resync installed Loom to v0.20.125
+
+### 2026-12-10
+
+- **Issue #332** (closed): design/averaged/extract.py: ngspice_banner and ngspice come from different runner-report fields, with no consistency check
+
+### 2026-12-08
+
+- **PR #336**: chore(loom): resync installed Loom to v0.20.112
+
+### 2026-12-07
+
+- **PR #334**: chore(loom): resync installed Loom to v0.20.108
+- **PR #333**: fix(averaged): quote the runner's ngspice banner, refuse mismatches
+- **Issue #328** (closed): Take the averaged-model fleet grid out of sim/cold-start.sh: item-9 re-attests park PRs on a batch-enabled worker for a result unchanged in 36 runs
+- **PR #331**: refactor(sim): take the averaged grid out of the item-9 cold start
+- **PR #330**: chore(loom): resync installed Loom to v0.20.103
+- **PR #327**: chore(loom): resync installed Loom to v0.20.101
+
+### 2026-12-06
+
+- **PR #325**: chore(loom): resync installed Loom to v0.20.100
+- **PR #323**: chore(loom): resync installed Loom to v0.20.92
+
+### 2026-12-04
+
+- **Issue #263** (closed): Decide whether to opt README.md into guide.docsMaintenance.pinnedPaths (Loom v0.20.65 capability, currently unused)
+- **PR #321**: chore: exclude README.md from Guide docs staging via pinnedPaths
+- **PR #320**: chore(loom): resync installed Loom to v0.20.87
+- **Issue #255** (closed): Docs-staging tripwire names the wrong anchor when the stage_docs_paths() parse fails
+- **PR #318**: chore(loom): resync installed Loom to v0.20.86
+- **PR #316**: chore(loom): resync installed Loom to v0.20.84
+
 ### 2026-12-03
 
+- **Issue #304** (closed): Skip duplicate dead_time scan and GATE_VECTORS check in sim/device-stress/collect.py
+- **PR #307**: perf(sim): reuse device-stress dead time and rawgrade's vector check
 - **Issue #293** (closed): Parse each device-stress waveform once when grading R2 and R14
 - **PR #296**: perf(sim): grade device-stress settling from the collector's own parse of the waveform
 - **Issue #295** (closed): Grade each steady-state step-gate fixture once across row assertions
@@ -237,16 +301,3 @@ Maintained by the Guide role.
 ### 2026-10-21
 
 - **PR #12**: Bump Repo Skills 0.24.3 -> 0.24.7
-
-### 2026-10-18
-
-- **PR #10**: docs(spec): record PDK variant pins (spec A vs sim D) and model-file hash check
-- **Issue #9** (closed): Reconcile PDK variant/revision pins: spec (gf180mcuA) vs sim/pdk.json (gf180mcuD)
-
-### 2026-10-17
-
-- **PR #8**: feat(sim): pin gf180mcuD PDK, env.sh revision check, inverter smoke bench
-- **PR #7**: docs(spec): ratify buck target spec with EM budget, thick-metal coverage and sibling reuse
-- **PR #1**: chore(loom): Install Loom 0.19.1181
-- **Issue #4** (closed): Pin the PDK and commit a smoke simulation (T1 item 9 bring-up)
-- **Issue #2** (closed): Draft and ratify the target spec

@@ -24,7 +24,7 @@
         "role": "testbench",
         "path": "design/averaged/extract.py",
         "passed": true,
-        "content_hash": "sha256:ea5817174d06ad69ac855097a020e025e2d788d2c93cc351111d2b9e2c3916b5"
+        "content_hash": "sha256:6f87a1d4bb0c9e71a985443bf40c98a45225341ecd8fb48c91501f99f8bbc162"
       },
       {
         "check": "present",
@@ -38,14 +38,14 @@
         "role": "testbench",
         "path": "design/averaged/run.sh",
         "passed": true,
-        "content_hash": "sha256:57df41f018c27f15552a62fcc8fe4fad64404d4d67ba34efbfe4cc7ab73eb30e"
+        "content_hash": "sha256:381dc006eea4ee2b9131c4860430649be0e432f5ec9184f81d9c821a28bf31d4"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "design/averaged/test_extract.py",
         "passed": true,
-        "content_hash": "sha256:b2b8367da04b11a398207fc2b87cc9e079f93cd24e44c434a1d3d70c2a2cac57"
+        "content_hash": "sha256:ab6582e168c8911dd6396b463d24a7b76a9c4b0e128baac9764ca19049733e5d"
       },
       {
         "check": "present",
@@ -122,7 +122,7 @@
         "role": "testbench",
         "path": "sim/cold-start.sh",
         "passed": true,
-        "content_hash": "sha256:5cbf748491f58a2883dcd7100df30aad30de14df25c7f5e1066fefb100cdc8f1"
+        "content_hash": "sha256:aa317f49fe5da601eec1336e6106d5e1dca47168275be8b076e61d0a1d7a38c0"
       },
       {
         "check": "present",
@@ -227,7 +227,7 @@
         "role": "testbench",
         "path": "sim/device-stress/collect.py",
         "passed": true,
-        "content_hash": "sha256:4f0b15c195a7eae5e701f9c4bb6984c3e4e0b875123c686dccd4f3daae7bbc95"
+        "content_hash": "sha256:6d4b55a4d397b7988cbefe4a9014ac932ef7168fe5f79a302e1113f5b2c19992"
       },
       {
         "check": "present",
@@ -304,7 +304,7 @@
         "role": "testbench",
         "path": "sim/lib/rawgrade.py",
         "passed": true,
-        "content_hash": "sha256:652bc5a24eb1e4f4bc839de7fc8c2dcc2d70234c156257a7e9a91fef8a92dae5"
+        "content_hash": "sha256:a18c984373cb34ea823f8873fc7480f5c5b2a5bffa92f6d304e99bc528cd3d73"
       },
       {
         "check": "present",
@@ -332,7 +332,7 @@
         "role": "testbench",
         "path": "sim/lib/test_collect_step_gate.py",
         "passed": true,
-        "content_hash": "sha256:dec3c5d655cd63e450a1356e37bde75bb15bb5f30842d7345ad93696653d46a8"
+        "content_hash": "sha256:a82601c842ef1fb6123b3b118f60f2912135e28974e3e74b047654a91f7a4d51"
       },
       {
         "check": "present",
@@ -346,7 +346,7 @@
         "role": "testbench",
         "path": "sim/lib/test_rawgrade.py",
         "passed": true,
-        "content_hash": "sha256:33c9f3aa029fa8a8d8ca7559c515c3adb9d37d2bfc5d34a207a3736d0500d551"
+        "content_hash": "sha256:a4c9d1647e24fe71aedc5a522322f3d86372147dbf844bf4a7f89b3736f63c3e"
       },
       {
         "check": "present",
@@ -839,7 +839,7 @@
         "path": "manifests/item9-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:333bf35c61454f73d0e0d4824b4bd0a5a670419aecb3f69f9570b5e7c9ec52d8"
+      "content_hash": "sha256:92755f2ed27f6df7e68d5a9b4793fbe3e21f85b701e8d27ff29fd8fcbfcc3181"
     }
   }
 }

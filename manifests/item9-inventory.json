@@ -2,7 +2,7 @@
   "schema_version": 1,
   "kind": "t1-attestation-inventory",
   "t1_item": 9,
-  "description": "gf180-buck testbenches: every bench deck, parameter file, request, runner and measurement module under sim/, design/averaged/ and design/smoke/. sim/cold-start.sh is the one cold start: smoke bench, ideal-buck bench, the sim/lib and design/averaged unit tests, then the 162-point averaged-model grid through klt sim on the batch fleet (no local-grid fallback). The other benches are hashed here but not run by the cold start; their records are append-only evidence under their own records/ directories. The cold start needs the pinned PDK, ngspice and the batch fleet, so it is local_only: CI re-hashes the files and carries the committed outcome.",
+  "description": "gf180-buck testbenches: every bench deck, parameter file, request, runner and measurement module under sim/, design/averaged/ and design/smoke/. sim/cold-start.sh is the one cold start: smoke bench, ideal-buck bench, and the sim/lib and design/averaged unit tests. The other benches are hashed here but not run by the cold start; their records are append-only evidence under their own records/ directories. The 162-point averaged-model grid is one of those: it stays hashed here and runs on its own through design/averaged/run.sh (klt sim on the batch fleet, no local-grid fallback). The cold start needs the pinned PDK and ngspice, so it is local_only: CI re-hashes the files and carries the committed outcome.",
   "testbenches": [
     "design/averaged/buck_avg.spice",
     "design/averaged/extract.py",
