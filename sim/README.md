@@ -70,19 +70,20 @@ runs only the smoke and ideal-buck benches, and the other benches' evidence (the
 averaged grid's included) is their own append-only `records/`. The envelope
 carries the pins from the inventory.
 
-The pins record the toolchain the dispatch hosts provided at attestation time.
-Since klt 0.10.0 the `klt` pin is checked, not only transcribed: `--attest 9`
-and `--check` compare `pins.tools.klt` with the full version of the running
-build and fail their `tool_version` check (exit 3) on any other version, so the
-envelope has to be produced with the pinned client itself. That checks only the
-client on `PATH`; whether the fleet runner matches it is established by the
-grid run alone (`design/averaged/run.sh`). The `ngspice`, `python3` and `jq`
-versions and the PDK name and revision are still declarative: `klt signoff
---attest` transcribes them into a passing check without comparing them against
-the host it runs on, so a stale or invalid pin there cannot fail the
-attestation. For any individual recorded number the
-authority is the `simulator` / `ngspice` field in that number's own record,
-never the pin.
+Use the exact released client pin to produce the envelope. Since klt 0.10.0,
+`--attest 9` and `--check` compare `pins.tools.klt` with the full running
+client version. A known mismatch fails the `tool_version` check (exit 3). A
+build whose version contains `+unknown` passes that check with
+`unverifiable: true`, which leaves the version match unconfirmed. The grid run
+(`design/averaged/run.sh`) verifies fleet runner compatibility.
+
+Item 9 also validates the shape of the tool and PDK pins. For this inventory,
+the tool names and values and the PDK name and revision must be non-empty
+strings. An empty `pins.tools.python3`, for example, fails the tools check.
+The `ngspice`, `python3` and `jq` versions and the PDK name and revision are
+recorded as declared, without comparison to the host by those pin checks.
+The cold start checks the installed PDK through `sim/env.sh`. For an individual
+result, use the `simulator` / `ngspice` field in its own record.
 
 The smoke bench alone:
 

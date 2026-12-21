@@ -55,7 +55,7 @@ not go stale when a listed member changes, only the `--check` does
 
 ### Item 2 (layout)
 
-After `python3 layout/gen_layout.py` (see `layout/README.md`), re-attest with a newer `klt` (command in `layout/README.md`), set `evidence["2"].content_hash` in `gf180-buck.json` to `sha256:$(sha256sum layout/buck.gds)`, then do the item-10 steps below.
+After `python3 layout/gen_layout.py` (see `layout/README.md`), re-attest with the pinned klt 0.10.0 (command in `layout/README.md`), set `evidence["2"].content_hash` in `gf180-buck.json` to `sha256:$(sha256sum layout/buck.gds)`, then do the item-10 steps below.
 
 ### Item 10 (repo hygiene) and the verdict of record
 
@@ -163,16 +163,19 @@ fails the check. A second step runs `klt signoff --attest 10 ... --check`
 against the committed envelope and fails on drift. The version is pinned exactly because the record is
 byte-compared; bump the pin and regenerate the record in the same PR.
 
-The pin is also the simulation client. `klt signoff --attest 9` compares
-`pins.tools.klt` in `item9-inventory.json` with the running build (its
-`tool_version` check, new in 0.10.0; before that the pin was transcribed
-without comparison, issue #356), and `klt sim --backend batch` -- the
-`design/averaged/run.sh` grid -- refuses to run when the fleet runner's klt
-differs from the submitting client (`batch_runner_version_mismatch`). A fleet
-rollout therefore needs a *released* client to match: move the pin in the
-workflow, in `item9-inventory.json` and in every install and run instruction
-together, then re-run the same evidence checks -- the item-9 envelope (cold
-start included, `sim/README.md`), its `content_hash` in `gf180-buck.json`,
-the item-10 cascade and the record (above), and the fleet grid from the
-candidate tree. Keep the version exact: the record is byte-compared and the
-item-9 `tool_version` check fails on any other build.
+The pin is also the simulation client. Since 0.10.0, item 9's
+`tool_version` check compares `pins.tools.klt` in `item9-inventory.json`
+with the full running client version. A known mismatch fails the check.
+A version containing `+unknown` passes it with `unverifiable: true`,
+leaving the match unconfirmed. The other tool and PDK pins are validated
+for format and recorded as declared, without comparison to the host (see
+[`sim/README.md`](../sim/README.md#cold-start)).
+
+`klt sim --backend batch` (the `design/averaged/run.sh` grid) refuses to
+run when the fleet runner's klt differs from the submitting client
+(`batch_runner_version_mismatch`). When the fleet rolls out a new version,
+move the exact released client pin in the workflow, `item9-inventory.json`,
+and every install and run instruction together. Regenerate the item-9
+envelope with the cold start, update its inventory `content_hash` in
+`gf180-buck.json`, run the item-10 and verdict cascade above, and run the
+fleet grid from the candidate tree.
