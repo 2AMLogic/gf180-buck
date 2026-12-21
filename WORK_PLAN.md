@@ -10,7 +10,7 @@ membership regardless of holds. An entry there may still carry a hold label
 placement in this document, before starting on it.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-21T19:30:24Z (snapshot; compare against live labels)_
+_Generated: 2026-12-21T21:30:07Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -37,14 +37,12 @@ Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human 
 - **#345**: sim/env.sh refuses the PDK revision fleet workers ship, so local evidence cannot be regenerated there
 - **#356**: klt pin (0.9.0) no longer matches the fleet runner (0.10.0): every batch grid fails with batch_runner_version_mismatch
 - **#363**: Require exact corner coverage for a passing R2 or R14 grid record
-- **#364**: Detect R14 gate overlap between consecutive waveform samples
 
 ## Ready
 
 Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues with an open linked PR (native admission `OPEN_PR`; listed under Issues with Open PRs).
 
-- **#363**: Require exact corner coverage for a passing R2 or R14 grid record
-- **#364**: Detect R14 gate overlap between consecutive waveform samples
+_None._
 
 ## Issues with Open PRs (Not Dispatchable)
 
@@ -62,12 +60,13 @@ Issues currently being built (`loom:building`).
 - **#345**: sim/env.sh refuses the PDK revision fleet workers ship, so local evidence cannot be regenerated there
 - **#356**: klt pin (0.9.0) no longer matches the fleet runner (0.10.0): every batch grid fails with batch_runner_version_mismatch
 - **#362**: Characterize the soft-start follower at the chosen 1.50 V reference
+- **#363**: Require exact corner coverage for a passing R2 or R14 grid record
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-_None._
+- **#369**: fix(sim): gate R2/R14 pass on exact corner coverage
 
 ## Approved (Awaiting Merge)
 
@@ -108,11 +107,11 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 1 |
 | Very important | 1 |
-| Important | 11 |
-| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 2 |
-| In Progress (`loom:building`) | 6 |
+| Important | 10 |
+| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
+| In Progress (`loom:building`) | 7 |
 | Held, no other bucket | 7 |
-| PRs awaiting review | 0 |
+| PRs awaiting review | 1 |
 | Approved PRs awaiting merge | 1 |
 | Curated | 14 |
 | Architect / Hermit proposals | 1 |
