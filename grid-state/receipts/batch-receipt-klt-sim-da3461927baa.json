@@ -1,0 +1,13 @@
+{
+  "job_id": "klt-sim-da3461927baa",
+  "jobs_prefix": "jobs",
+  "last_state": "interrupted",
+  "launched_at": "2026-12-21T00:17:40.012146+00:00",
+  "poll_timed_out": true,
+  "profile": "batch-runner-submit",
+  "region": "us-east-1",
+  "request_sha256": "f4a1382417184fdd5a15499fb50dfd2f0b80997359698964edd414381db27efc",
+  "state": null,
+  "unit_count": 1,
+  "units_sha256": "70f9d8d1f9a60f6dcfe71464b83108baa82df11a3987c87b7d6666f0a3f0567e"
+}
