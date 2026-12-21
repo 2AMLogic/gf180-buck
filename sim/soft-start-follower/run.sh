@@ -19,13 +19,19 @@ for member in control grid; do
     --report-out "$build/$member.json" --format json >"$build/$member.stdout.json" 2>"$build/$member.stderr.log" &
   pids["$member"]=$!
 done
-rc=0
+failed=0
 for member in control grid; do
-  wait "${pids[$member]}" || rc=1
-  if [[ ! -s "$build/$member.json" ]]; then
-    echo "run.sh: klt sim produced no $member report (exit $rc, backend $backend):" >&2
-    tail -20 "$build/$member.stderr.log" >&2
-    exit 1
+  rc=0
+  wait "${pids[$member]}" || rc=$?
+  if (( rc != 0 )); then
+    echo "run.sh: klt sim failed for $member (exit $rc, backend $backend)" >&2
+  elif [[ ! -s "$build/$member.json" ]]; then
+    echo "run.sh: klt sim produced no $member report (backend $backend)" >&2
+  else
+    continue
   fi
+  tail -20 "$build/$member.stderr.log" >&2
+  failed=1
 done
+(( failed == 0 )) || exit 1
 exec python3 -I "$here/collect.py" --control "$build/control.json" --grid "$build/grid.json"

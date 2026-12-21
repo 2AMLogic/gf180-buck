@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -162,6 +163,38 @@ class ModelsTest(unittest.TestCase):
         m = collect.models({"environment": {}}, self.PIN)
         self.assertEqual(m["runner_matches_pin"], {"revision": None, "models_lib": None})
         self.assertIsNone(m["runner"]["revision"])
+
+
+class RunnerTest(unittest.TestCase):
+    def test_only_successful_jobs_with_reports_reach_the_collector(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bench = Path(tmp)
+            shutil.copy(Path(SSF) / "run.sh", bench)
+            (bench / "gen_requests.py").touch()
+            (bench / "collect.py").write_text("print('collector ran')\n")
+            klt = bench / "klt"
+            klt.write_text("""#!/usr/bin/env python3
+import os
+from pathlib import Path
+import sys
+
+report = Path(sys.argv[sys.argv.index('--report-out') + 1])
+if report.stem != os.environ['EMPTY_REPORT']:
+    report.write_text('{}')
+if report.stem in os.environ['FAILED_JOBS'].split():
+    print(f'{report.stem} submit failed', file=sys.stderr)
+    sys.exit(7)
+""")
+            klt.chmod(0o755)
+            for failed, empty in [("", ""), ("control", ""), ("grid", ""), ("control grid", ""), ("", "grid")]:
+                with self.subTest(failed=failed, empty=empty):
+                    env = dict(os.environ, PATH=tmp + os.pathsep + os.environ["PATH"],
+                               FAILED_JOBS=failed, EMPTY_REPORT=empty)
+                    run = subprocess.run([bench / "run.sh"], env=env, capture_output=True, text=True)
+                    self.assertEqual(run.returncode == 0, not (failed or empty), run.stderr)
+                    self.assertEqual("collector ran" in run.stdout, not (failed or empty))
+                    for member in failed.split():
+                        self.assertIn(f"{member} submit failed", run.stderr)
 
 
 class DriftTest(unittest.TestCase):

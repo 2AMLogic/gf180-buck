@@ -5,7 +5,7 @@ pre-layout, never measured. It grades no spec row: R4 and R15 still need the int
 
 The 1.50 V common mode leaves 170 mV above the error amplifier's 1.20 V input floor at the low
 corner *if* the `soft_start` follower's error and drift stay inside a 100 mV allowance. That
-allowance was an assumption; this bench measures the block that has to meet it.
+allowance was an assumption. This bench simulates the follower across the reference and PVT grid.
 
 ## Bench
 
@@ -84,7 +84,7 @@ At 1.50 V, one axis at a time from the nominal point:
 
 ### Output envelope and the two margins of decision record 0008 section 3
 
-| Quantity | Assumed in record 0008 | Measured here | Corner |
+| Quantity | Assumed in record 0008 | Simulated here | Corner |
 |---|---|---|---|
 | Lowest settled output | 1.370 V (node at -2 % reference less the allowance) | **1.46579 V** | ff, 2.97 V, 125 C, 1.47 V |
 | Highest settled output | 1.630 V (node at +2 % reference plus the allowance) | **1.52757 V** | ss, 3.63 V, -40 C, 1.53 V |
@@ -102,10 +102,10 @@ output there is 102 mV below the assumed 1.630 V.
   "1.13 % of `Vref`, 20 mV at `Vout`" for this line. That figure is the divider-loaded endpoint: with
   `RREF1` / `RREF2` the same block sits 17.23 mV low at 1.20 V (reproduced above), without them
   1.96 mV. The divider goes away in the proposed design, so the 17 mV does not apply to it.
-- The error is close to proportional to the reference: -0.206 % at 1.47 V, -0.209 % at 1.50 V,
-  -0.213 % at 1.53 V on the nominal corner. It behaves as a ratio error, so a systematic part can be
-  trimmed by retargeting, as record 0008 section 4 notes; the PVT spread around it is -1.19 mV to
-  +0.82 mV at 1.50 V.
+- At the nominal corner, the follower error as a percentage of the applied reference is
+  -0.206 % at 1.47 V, -0.209 % at 1.50 V and -0.213 % at 1.53 V.
+  Record 0008 section 4 notes that retargeting can trim the systematic part of this ratio error.
+  At 1.50 V, the PVT spread around the nominal error is -1.19 mV to +0.82 mV.
 - Nothing here relaxes R4. The reference line (record 0008 section 7.1) and the amplifier's own
   offset are not measured by this bench.
 
