@@ -11,6 +11,8 @@ Maintained by the Guide role.
 
 ### 2026-12-21
 
+- **PR #368**: fix: detect R14 gate overlap between waveform samples
+- **Issue #364** (closed): Detect R14 gate overlap between consecutive waveform samples
 - **PR #366**: fix: stop roadmap stamp test helpers reading the caller's stdin
 - **Issue #361** (closed): manifests/test_roadmap_stamp.py hangs when stdin stays open: git hash-object --stdin inherits the caller's stdin
 - **PR #360**: docs: refresh the roadmap to 2026-12-21
