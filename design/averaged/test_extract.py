@@ -157,9 +157,10 @@ class RecordEnvelope(unittest.TestCase):
         self.assertTrue(newest and newest["results_sha256"].startswith("781e1a29003d"), records[-1])
 
     def test_runner_banner_over_the_submitting_hosts(self):
-        """The pinned klt 0.9.0 reports engine_build from the submitting host, so a fleet
-        run quotes the worker's banner. The first two pairs are the committed records that
-        contradict themselves (issue #332)."""
+        """klt 0.9.0 (the client of the records taken before the 0.10.0 pin, issue #356)
+        reports engine_build from the submitting host, so a fleet run quotes the worker's
+        banner. The first two pairs are the committed records that contradict themselves
+        (issue #332)."""
         for client, runner in (("42", "46"), ("46", "47"), ("42", "47"), ("47", "47.x")):
             with self.subTest(client=client, runner=runner), tempfile.TemporaryDirectory() as d:
                 report = self.fixture(d, banner="ngspice-" + client, version=runner, remote={"job_id": "a"},

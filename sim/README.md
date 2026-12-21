@@ -35,9 +35,13 @@ then the `design/averaged` unit tests. It needs the pinned PDK, ngspice, `jq` an
 grid is not part of it (issue #328): the inventory hashes it and
 `design/averaged/run.sh` runs it on its own, through `klt sim` on the Spot batch
 fleet, so that command needs `klt` on `PATH` at the version pinned in
-`.github/workflows/signoff.yml` (currently 0.9.0: the fleet runner refuses a
-client whose version differs from its own, `batch_runner_version_mismatch`), in a
+`.github/workflows/signoff.yml` and `manifests/item9-inventory.json`
+(currently 0.10.0: the fleet runner refuses a client whose version differs
+from its own, `batch_runner_version_mismatch`), in a
 throwaway environment, not a host install (see `design/README.md`, "Run it").
+When the fleet runner moves to a newer klt, the pin has to follow to that
+released client version and the same evidence checks re-run
+(`manifests/README.md`, "CI").
 Each bench records its evidence append-only under its `records/`; never edit
 or delete a record. The smoke bench writes a record only when its evidence is
 new (issue #180: identical simulator, PDK, model file, deck sha256 and printed
@@ -66,10 +70,17 @@ runs only the smoke and ideal-buck benches, and the other benches' evidence (the
 averaged grid's included) is their own append-only `records/`. The envelope
 carries the pins from the inventory.
 
-The pins record the toolchain the dispatch hosts provided at attestation time,
-and they are declarative: `klt signoff --attest` transcribes a pin into a
-passing check without comparing it against the host it runs on, so a stale or
-invalid pin cannot fail the attestation. For any individual recorded number the
+The pins record the toolchain the dispatch hosts provided at attestation time.
+Since klt 0.10.0 the `klt` pin is checked, not only transcribed: `--attest 9`
+and `--check` compare `pins.tools.klt` with the full version of the running
+build and fail their `tool_version` check (exit 3) on any other version, so the
+envelope has to be produced with the pinned client itself. That checks only the
+client on `PATH`; whether the fleet runner matches it is established by the
+grid run alone (`design/averaged/run.sh`). The `ngspice`, `python3` and `jq`
+versions and the PDK name and revision are still declarative: `klt signoff
+--attest` transcribes them into a passing check without comparing them against
+the host it runs on, so a stale or invalid pin there cannot fail the
+attestation. For any individual recorded number the
 authority is the `simulator` / `ngspice` field in that number's own record,
 never the pin.
 
@@ -154,7 +165,7 @@ commented in `buck.spice`.
   with `KLT_SIM_BACKEND=batch`, as on a dispatch worker) so the flag is
   accepted; `--batch-set` is itself always backend `batch` ("Always
   backend `batch`; never falls back to local ngspice", `klt sim --help` on
-  0.9.0).
+  0.9.0 and on the pinned 0.10.0).
 - `lib/pdk_env.sh` is adopted from `2AMLogic/gf180-sram` by pinned reference;
   see [`../reuse.lock.json`](../reuse.lock.json).
 

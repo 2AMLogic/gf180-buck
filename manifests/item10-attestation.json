@@ -17,7 +17,7 @@
         "role": "hygiene",
         "path": ".github/workflows/signoff.yml",
         "passed": true,
-        "content_hash": "sha256:67727958a564631d9916b5d7848eb1b4908ec547d58afd946ed69841fcc15f65"
+        "content_hash": "sha256:6964aa11c8136013abaf6dfd3dd8f146e973626f4094c1e5c9431221c3f42c8e"
       },
       {
         "check": "present",
@@ -31,7 +31,7 @@
         "role": "hygiene",
         "path": "README.md",
         "passed": true,
-        "content_hash": "sha256:1f61c37408248273529ae28503d70594a7114973a7ce0282fc862bbf413090bc"
+        "content_hash": "sha256:7b1678ba4c37a9af65ba8617d1260ce56ceead07fefdd3302cade5053ccd3fec"
       },
       {
         "check": "present",
@@ -78,11 +78,14 @@
         "exit_status": 0,
         "passed": true
       }
-    ]
+    ],
+    "description": "gf180-buck repo hygiene: README states the block, spec table and reproduce commands; LICENSE; CI keeps the signoff record and evidence formats valid."
   },
   "provenance": {
-    "klt_version": "0.9.0",
-    "klayout_version": null,
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.14",
     "pdk": null,
     "deck": null,
     "input": {

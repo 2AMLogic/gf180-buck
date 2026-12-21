@@ -146,10 +146,12 @@ def ngspice_provenance(env):
     ProvenanceError. ngspice is environment.engine_version, the version klt read off
     the simulator that ran the corners; ngspice_banner quotes that simulator's version
     line: the worker's own banner when the report carries one, else
-    engine_build.version_banner. On the pinned klt 0.9.0 engine_build is the
-    submitting host's ngspice, which on a fleet submit can differ from the runner's
-    (issue #332; klt moved it to client_engine_build in klayout-tools#5566), so it is
-    only the fallback and is checked like the worker's: the version the quoted line
+    engine_build.version_banner. The fallback is checked like the worker's
+    because on klt 0.9.0 -- the client of every record taken before the 0.10.0
+    pin (issue #356) -- engine_build was the submitting host's ngspice, which on a
+    fleet submit can differ from the runner's (issue #332; klt 0.10.0 reports the
+    worker's build there and keeps the submitting host's under
+    client_engine_build, klayout-tools#5566): the version the quoted line
     names must equal engine_version. A report whose only banner disagrees, or that
     names none, is refused rather than recorded contradicting itself -- results_sha256
     covers points alone, so nothing downstream would flag it."""
