@@ -16,7 +16,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from buckmeas import crossings  # noqa: E402
+from buckmeas import crossings, lerp_crossing  # noqa: E402
 
 R2_SW_MIN = -0.7      # V
 R2_TERM_MAX = 6.0     # V
@@ -81,8 +81,8 @@ def dead_time(t, vin, gnd, gh, gl, vth_n, vth_p, t0, t1):
     rises through vth_p), and HS turn-off to the next LS turn-on, per transition pair; plus the overlap
     time, i.e. the total time both devices have |Vgs| above their thresholds (zero required).
     Returns the lists of dead times, the min / max of each, the overlap duration and the pair counts.
-    `overlap_s` sums every sample interval with at least one overlapped end sample, so it is an upper bound,
-    quantised to the .tran step (100 ps); any non-zero value means the zero-overlap rule is broken.
+    `overlap_s` counts the full sample interval once if the linearly interpolated gate drives are
+    simultaneously above threshold anywhere in it. This bounds the overlap duration from above.
     A transition with no partner (window edge) is not counted."""
     idx = [i for i in range(len(t)) if t0 <= t[i] <= t1]
     tt = [t[i] for i in idx]
@@ -103,9 +103,17 @@ def dead_time(t, vin, gnd, gh, gl, vth_n, vth_p, t0, t1):
     td_hs_ls = pairs(hs_off, ls_on)
     overlap = 0.0
     for k in range(1, len(tt)):
-        a = vn[k - 1] > vth_n and vp[k - 1] > vth_p
-        b = vn[k] > vth_n and vp[k] > vth_p
-        if a or b:
+        n0, n1 = vn[k - 1], vn[k]
+        p0, p1 = vp[k - 1], vp[k]
+        both_on = (n0 > vth_n and p0 > vth_p) or (n1 > vth_n and p1 > vth_p)
+        if not both_on and ((n0 > vth_n and p1 > vth_p) or (p0 > vth_p and n1 > vth_n)):
+            # Opposite devices are on at the endpoints. Compare crossings as fractions
+            # of this step so rounding to an absolute timestamp cannot hide their order.
+            n_cross = lerp_crossing(0.0, 1.0, n0, n1, vth_n)
+            p_cross = lerp_crossing(0.0, 1.0, p0, p1, vth_p)
+            turn_on, turn_off = (p_cross, n_cross) if n0 > vth_n else (n_cross, p_cross)
+            both_on = turn_on < turn_off
+        if both_on:
             overlap += tt[k] - tt[k - 1]
     allv = td_ls_hs + td_hs_ls
     return {"td_ls_off_to_hs_on_s": td_ls_hs, "td_hs_off_to_ls_on_s": td_hs_ls,

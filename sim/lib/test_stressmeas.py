@@ -100,6 +100,22 @@ class DeadTimeTest(unittest.TestCase):
         r = self.run_dt(-3e-9, 3e-9)     # HS turns on 3 ns before LS has turned off
         self.assertGreater(r["overlap_s"], 1e-9)
 
+    def test_overlap_interval_boundaries(self):
+        dt = 100e-12
+        for name, vgs, vsg, expected in (
+            ("coincident crossings", [2, 0], [0, 2], 0.0),
+            ("positive gap", [1.5, 0], [0, 1.5], 0.0),
+            ("at threshold throughout", [1, 1], [2, 2], 0.0),
+            ("handoff starts and ends at threshold", [2, 1], [1, 2], dt),
+            ("overlap at start", [2, 0], [2, 2], dt),
+            ("overlap at end", [0, 2], [2, 2], dt),
+            ("overlap at both ends", [2, 2], [2, 2], dt),
+        ):
+            with self.subTest(name=name):
+                r = sm.dead_time([0, dt], [VIN, VIN], [0, 0], [VIN - v for v in vsg], vgs,
+                                 1.0, 1.0, 0, dt)
+                self.assertEqual(r["overlap_s"], expected)
+
     def test_threshold_moves_the_answer(self):
         lo = self.run_dt(3e-9, 3e-9, vthn=0.3, vthp=0.3)
         hi = self.run_dt(3e-9, 3e-9, vthn=2.0, vthp=2.0)
