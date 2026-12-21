@@ -9,6 +9,11 @@ Maintained by the Guide role.
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-21
+
+- **PR #359**: perf(sim): skip unused steady-state work in the R2/R14 collector
+- **Issue #358** (closed): Skip unused steady-state calculations in the R2/R14 collector
+
 ### 2026-12-19
 
 - **PR #352**: perf(sim): stream the rawgrade ASCII reader instead of holding the file
@@ -297,7 +302,3 @@ Maintained by the Guide role.
 - **PR #6**: ci: grade T1 verdict with pinned klt signoff and compare against committed record
 - **Issue #16** (closed): sim: §0.4 steady-state and switching-measurement module with an ideal-switch buck bench (T1 items 5, 9 groundwork)
 - **Issue #3** (closed): Add the T1 signoff scaffolding: block manifest, vendored checklist and CI (item 10)
-
-### 2026-10-21
-
-- **PR #12**: Bump Repo Skills 0.24.3 -> 0.24.7
