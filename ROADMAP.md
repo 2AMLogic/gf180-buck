@@ -38,7 +38,12 @@ Also on `main`: the ratified spec and decision records 0001 to 0011; the
 averaged-model loop-gain bench (`design/averaged/`); switched benches for
 steady state, load step, soft start, current limit, dead time and device
 stress on one harness and one grading library; a netlist geometry pre-check;
-and a CI drift guard that regenerates the GDS and byte-compares it.
+and a CI drift guard that regenerates the GDS and byte-compares it. Two things
+were already on `main` at the previous pass (`bb1e219`) and so are not in the
+list below: decision records 0009 to 0011, which record the step and
+withheld-unit gates the switched rows are graded under, and the power-stage
+layout fixes for the gate-bus-to-body-tie short (#201) and the orphan Via1
+cuts (#182).
 
 Changed since the previous pass (`bb1e219`, 2026-11-15):
 
@@ -47,11 +52,8 @@ Changed since the previous pass (`bb1e219`, 2026-11-15):
   reports via-array spacing, Metal3 pad slotting, a top-via array and
   dualgate/poly findings, plus die-level density rules. The remaining work is
   layout, not deck tooling (`layout/drc/README.md`, "To close this").
-- **The soft-start and current-limit benches closed** (#60), and decision
-  records 0009 to 0011 recorded the step and withheld-unit gates the switched
-  rows are graded under.
-- **Bench records carry the corner-matrix coverage verdict** (#202); the power
-  stage lost a gate-bus-to-body-tie short (#201) and its orphan Via1 cuts (#182).
+- **The soft-start and current-limit benches closed** (#60).
+- **Bench records carry the corner-matrix coverage verdict** (#202).
 - **The 162-point averaged grid left the item 9 cold start** (#328).
 - **Two operator rulings:** the 135-unit device-stress grid is authorized
   (#69, 2026-12-19), and the averaged-model records keep one full record per
@@ -112,9 +114,12 @@ review state: quoted state is what rots between passes (#190).
 
 - **Monte Carlo** (#26). Question first: which rows are statistical once R4 has
   a settled nominal result.
-- **Post-layout re-verification** (#27), after items 4 and 5, and the
-  **characterization report** (#28), after #25, #26 and #27. #28 also names an
-  upstream tool gap for its envelope (klayout-tools#4311).
+- **Post-layout re-verification** (#27), after its recorded dependencies: the
+  gate-driver layout (#109), the routed control strip (#111) and the item 5
+  benches (#25). It reruns every graded row on the extracted netlist; LVS is
+  the separate #24, not a prerequisite. The **characterization report** (#28)
+  follows #25, #26 and #27, and also names an upstream tool gap for its
+  envelope (klayout-tools#4311).
 - **Die completion**: signal pads, seal ring, fill, interior body ties, die-level
   MetalTop density (listed as not drawn in `layout/README.md`).
 - **The rungs past T1** on the README's maturity ladder (shuttle seat, measured
@@ -128,9 +133,16 @@ review state: quoted state is what rots between passes (#190).
   the source of the 1.50 V reference, the `soft_start` follower's range at
   1.5 V, and amplifier behaviour below 1.20 V.
 - **Sibling.** The error-amplifier target and re-pin (gf180-opamp#295).
-- **Batch-enabled worker.** Three sim-library cleanups change files in the
-  item 9 inventory and each waits on a fresh item 9 attestation (#271 via #274,
-  #298 via #309, #300 via #302). #309 in turn waits on #356.
+- **Batch-enabled worker.** Two sim-library cleanups change files in the item 9
+  inventory and each waits on a fresh item 9 attestation (#271 via #274, #300
+  via #302).
+- **Averaged-grid leg of #309** (the third cleanup, #298). Its cold start is
+  done: the item 9 envelope is committed to #305 at `d58ca7c`, the `--check`
+  reads `match` and item 9 grades `met`. What remains is the separate 162-point
+  averaged-model grid (`design/averaged/run.sh` on the batch backend), which
+  the fleet runner refuses under today's pin. Done when that run exits 0 with
+  162 of 162 points and no errored corner on the pin #356 supplies, and its
+  record is committed to #305.
 - **Gate-driver corner check.** #123 stays open on the #69 grid, and #109 is
   parked on #123.
 - **Cleanup proposal awaiting a decision:** #96 (duplicate
@@ -162,8 +174,11 @@ queue, including work this file does not list, is `WORK_PLAN.md`.
 3. Die completion (signal pads, seal ring, fill, interior body ties): which of
    these does this block own, and which belong to a top level? No issue tracks
    any of them.
-4. For item 7 (#27), is the extracted power path alone sufficient, or must the
-   control strip be extracted too?
+4. Should item 7 (#27) be narrowed to a power-path-only extraction? As recorded
+   it reruns every graded row on the extracted netlist and depends on the gate
+   driver (#109), the routed control strip (#111) and the item 5 benches (#25),
+   so the control strip is extracted too. Narrowing it would be a change to
+   #27's scope, decided on that issue; this roadmap follows the recorded scope.
 5. Does this canary stop at T1, or is a shuttle seat intended? The README's
    maturity ladder lists the rungs; no issue or record names a shuttle or a
    date.
