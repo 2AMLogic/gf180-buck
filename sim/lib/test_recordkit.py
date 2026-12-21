@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -524,6 +524,34 @@ def load_collector(bench):
     return mod
 
 
+def run_collector(mod, argv, entries, extra=()):
+    """Run collector module `mod`.main(argv) with the verdict faked: `entries` are returned per report
+    call in order (the last repeats) and `extra` are further patch objects entered around the run.
+    Returns (rc, records write_record got, check calls as (matrix basename, report basename) in order)."""
+    calls, written = [], []
+
+    def fake_check(matrix, report):
+        e = dict(entries[min(len(calls), len(entries) - 1)])
+        e.update(matrix=os.path.basename(matrix), report=os.path.basename(report))
+        calls.append((os.path.basename(matrix), os.path.basename(report)))
+        return e
+
+    def fake_write(path, rec, dry=False, tool="collect.py"):
+        written.append(rec)
+        return 0
+
+    hdr = ("20260101T000000Z", "deadbeefcafe", {"utc": "x", "repo_commit": "deadbeefcafe", "klt": "test"})
+    patches = [mock.patch.object(recordkit, "corner_matrix_check", fake_check),
+               mock.patch.object(recordkit, "write_record", fake_write),
+               mock.patch.object(recordkit, "header", return_value=hdr),
+               mock.patch.object(recordkit, "ngspice_banner", return_value="ngspice-test")]
+    with ExitStack() as stack:
+        for p in patches + list(extra):
+            stack.enter_context(p)
+        rc = mod.main(argv)
+    return rc, written, calls
+
+
 class CollectorCornerMatrixTest(unittest.TestCase):
     """Each collector runs the check once per report it was handed, pairs report to matrix
     from the flags it already takes, carries the verdict in the record's
@@ -534,30 +562,7 @@ class CollectorCornerMatrixTest(unittest.TestCase):
              "not_simulated": [], "non_finite": [], "out_of_bounds": []}
 
     def collect(self, bench, argv, entries):
-        """Run collector main() with the verdict faked: `entries` are returned per report
-        call in order (the last repeats). Returns (rc, records write_record got, check calls
-        as (matrix basename, report basename) in order)."""
-        mod = load_collector(bench)
-        calls, written = [], []
-
-        def fake_check(matrix, report):
-            e = dict(entries[min(len(calls), len(entries) - 1)])
-            e.update(matrix=os.path.basename(matrix), report=os.path.basename(report))
-            calls.append((os.path.basename(matrix), os.path.basename(report)))
-            return e
-
-        def fake_write(path, rec, dry=False, tool="collect.py"):
-            written.append(rec)
-            return 0
-
-        hdr = ("20260101T000000Z", "deadbeefcafe", {"utc": "x", "repo_commit": "deadbeefcafe", "klt": "test"})
-        patches = [mock.patch.object(recordkit, "corner_matrix_check", fake_check),
-                   mock.patch.object(recordkit, "write_record", fake_write),
-                   mock.patch.object(recordkit, "header", return_value=hdr),
-                   mock.patch.object(recordkit, "ngspice_banner", return_value="ngspice-test")]
-        with patches[0], patches[1], patches[2], patches[3]:
-            rc = mod.main(argv)
-        return rc, written, calls
+        return run_collector(load_collector(bench), argv, entries)
 
     def report_file(self, corners):
         p = os.path.join(self.tmp.name, "rep%d.json" % len(self._reps))
