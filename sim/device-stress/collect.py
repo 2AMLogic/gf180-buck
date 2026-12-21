@@ -3,9 +3,9 @@
 
   python3 -I sim/device-stress/collect.py --report REPORT.json --set ctyp|grid [--dry]
 
-Reads the klt sim report, grades each unit's waveform.raw (sim/lib/rawgrade.py for the clock and the
-spec 0.4 settled test, sim/lib/stressmeas.py for the R2 peaks, the edge-window step and the R14 dead
-times), and writes
+Reads the klt sim report, grades each unit's waveform.raw (sim/lib/rawgrade.py for the clock,
+buckmeas.settle for the spec 0.4 settled test, sim/lib/stressmeas.py for the R2 peaks, the edge-window
+step and the R14 dead times), and writes
   sim/device-stress/records/<UTC>-<sha>.json       R2  (SW >= -0.7 V, every power-device terminal <= 6.0 V)
   sim/dead-time/records/<UTC>-<sha>-top.json       R14 (dead time 1..6 ns, zero overlap) on buck_top
 
@@ -73,14 +73,14 @@ def unit_record(corner):
     u["peaks"] = p
     u["sw_ok"], u["term_ok"] = sm.r2_verdict(p)
     u["edge"] = sm.edge_resolution(t, c["v(sw_d)"], key["vin_v"], c["v(xtop.gh)"], c["v(xtop.gl)"])
-    g = rawgrade.grade_columns(c, key["vin_v"], key["iload_a"], buckmeas.STEP_MAX_S)
-    u["graded"] = g["graded"]
-    if not g["graded"]:
-        u.update(settled=False, reason=g["reason"])
+    clk = rawgrade.clock_from_crossings(rawgrade.sw_rising_crossings(t, c["v(sw_d)"], key["vin_v"]))
+    u["graded"] = clk["f_hz"] is not None
+    if not u["graded"]:
+        u.update(settled=False, reason=clk["reason"])
         win = (t[0], t[-1])
     else:
-        st = g["settle"]
-        u.update(settled=st["settled"], clock_hz=g["clock"]["f_hz"], settled_since_s=st["settled_since_s"],
+        st = buckmeas.settle(t, c["v(out)"], c["i(lind)"], clk["f_hz"], t_clk0=clk["t_clk0_s"])
+        u.update(settled=st["settled"], clock_hz=clk["f_hz"], settled_since_s=st["settled_since_s"],
                  mean_delta_rel=st["mean_vout_delta_rel"], ipk_delta_rel=st["ipk_delta_rel"])
         if not st["settled"]:
             u["reason"] = st.get("reason")
