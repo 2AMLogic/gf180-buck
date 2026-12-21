@@ -677,20 +677,53 @@ class DeviceStressStepGateTest(unittest.TestCase):
             self.assertNotIn(field, u)
 
     def test_each_unit_parses_its_waveform_once(self):
-        """By the time the collector asks the shared grader for settling it already holds every
-        vector that grader reads (the step gate ran over that parse), so it hands the columns
-        over instead of the path: one parse per unit on the three qualifying fixtures, which
-        each go on to one grading of those columns, and on the step violation, which returns
-        before grading."""
+        """The collector already holds every vector the shared clock and settling functions read
+        (the step gate ran over that parse), so it works on the columns instead of the path: one
+        parse per unit on the three qualifying fixtures, which each go on to one reading of the
+        clock and one settling test of those columns, and on the step violation, which returns
+        before either. The full steady-state grade, whose efficiency, ripple and R7 results no
+        R2 or R14 record reads, is never asked for."""
         for label in ("ok", "tol", "edge", "bad"):
             with mock.patch.object(self.mod.rawgrade, "read_ascii_raw",
                                    wraps=self.mod.rawgrade.read_ascii_raw) as parse, \
+                 mock.patch.object(self.mod.rawgrade, "clock_from_crossings",
+                                   wraps=self.mod.rawgrade.clock_from_crossings) as clock, \
+                 mock.patch.object(self.mod.buckmeas, "settle",
+                                   wraps=self.mod.buckmeas.settle) as settle, \
                  mock.patch.object(self.mod.rawgrade, "grade_columns",
                                    wraps=self.mod.rawgrade.grade_columns) as grade:
                 self.unit(label)
             with self.subTest(fixture=label):
                 self.assertEqual(parse.call_count, 1)
-                self.assertEqual(grade.call_count, 0 if label == "bad" else 1)
+                self.assertEqual(clock.call_count, 0 if label == "bad" else 1)
+                self.assertEqual(settle.call_count, 0 if label == "bad" else 1)
+                self.assertEqual(grade.call_count, 0)
+
+    def test_the_record_matches_the_full_grader_s_clock_and_settling(self):
+        """What the collector takes on its own is the clock and the settling result of the full
+        steady-state grade -- `settle` with no end time floors the saved tail to the cycle
+        boundary the grader grades from -- so a unit carries exactly what rawgrade.grade_columns
+        reports for the same columns, on every fixture that reaches the clock: settled, at the
+        tolerance boundary, coarse edges, too few crossings, unsettled."""
+        for label in ("ok", "tol", "edge", "short", "drift"):
+            g = self.mod.rawgrade.grade_columns(
+                self.mod.rawgrade.read_ascii_raw(self.raw[label]), 5.0, 0.25, bm.STEP_MAX_S)
+            u = self.unit(label)
+            with self.subTest(fixture=label):
+                self.assertEqual(u["graded"], g["graded"])
+                if not g["graded"]:
+                    self.assertEqual(u["reason"], g["reason"])
+                    continue
+                st = g["settle"]
+                self.assertEqual({k: u[k] for k in ("settled", "clock_hz", "settled_since_s",
+                                                    "mean_delta_rel", "ipk_delta_rel")},
+                                 {"settled": st["settled"], "clock_hz": g["clock"]["f_hz"],
+                                  "settled_since_s": st["settled_since_s"],
+                                  "mean_delta_rel": st["mean_vout_delta_rel"],
+                                  "ipk_delta_rel": st["ipk_delta_rel"]})
+                self.assertEqual(u["measure_window_s"],
+                                 st["measure_window_s"] if st["settled"] else u["window_saved_s"])
+                self.assertEqual(u.get("reason"), st.get("reason"))
 
     def test_a_full_run_measure_window_scans_dead_time_once(self):
         """An ungraded or unsettled unit measures R14 over the whole saved run, which is the

@@ -227,7 +227,7 @@
         "role": "testbench",
         "path": "sim/device-stress/collect.py",
         "passed": true,
-        "content_hash": "sha256:6d4b55a4d397b7988cbefe4a9014ac932ef7168fe5f79a302e1113f5b2c19992"
+        "content_hash": "sha256:3ba113ec962b6e64a418d37a0e4da897ee7c4900bf8537e1321350bcccb350ab"
       },
       {
         "check": "present",
@@ -332,7 +332,7 @@
         "role": "testbench",
         "path": "sim/lib/test_collect_step_gate.py",
         "passed": true,
-        "content_hash": "sha256:a82601c842ef1fb6123b3b118f60f2912135e28974e3e74b047654a91f7a4d51"
+        "content_hash": "sha256:65db84d235b86cdc13f7fd4d3a912b84c0b59986a349d98a863ba9c9796045f5"
       },
       {
         "check": "present",
