@@ -10,7 +10,7 @@ membership regardless of holds. An entry there may still carry a hold label
 placement in this document, before starting on it.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-21T16:31:06Z (snapshot; compare against live labels)_
+_Generated: 2026-12-21T19:30:24Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -29,19 +29,22 @@ Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human 
 
 - **#59**: T1 item 5c: load-step bench and averaged-model cross-check (R12, R13b/c) as klt sim envelopes *(held)*
 - **#62**: Draw device-level layout for the control blocks (gate_drive, osc_ramp, pwm_comp, soft_start, ocp_sense, compensator) *(held)*
-- **#69**: T1 item 5b remainder: run the R2 / R14 C-full grid (135 units at 100 ps) on the fleet
+- **#69**: T1 item 5b remainder: run the R2 / R14 C-full grid (135 units at 100 ps) on the fleet *(held)*
 - **#96**: Remove 600-line buck_top_kelvin.spice copy: 6-line delta from buck_top.spice *(held)*
 - **#109**: Lay out gate_drive and connect GH/GL to the power-stage gate buses (first split of #62) *(held)*
 - **#111**: Lay out osc_ramp, pwm_comp, soft_start, ocp_sense, compensator and route the control strip (second split of #62) *(held)*
 - **#123**: Resize gate_drive final stages MP_HG5/MP_LG5: 0.189 um fingers below the 0.30 um Dualgate COMP minimum (r7-q53) *(held)*
 - **#345**: sim/env.sh refuses the PDK revision fleet workers ship, so local evidence cannot be regenerated there
 - **#356**: klt pin (0.9.0) no longer matches the fleet runner (0.10.0): every batch grid fails with batch_runner_version_mismatch
+- **#363**: Require exact corner coverage for a passing R2 or R14 grid record
+- **#364**: Detect R14 gate overlap between consecutive waveform samples
 
 ## Ready
 
 Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues with an open linked PR (native admission `OPEN_PR`; listed under Issues with Open PRs).
 
-- **#69**: T1 item 5b remainder: run the R2 / R14 C-full grid (135 units at 100 ps) on the fleet
+- **#363**: Require exact corner coverage for a passing R2 or R14 grid record
+- **#364**: Detect R14 gate overlap between consecutive waveform samples
 
 ## Issues with Open PRs (Not Dispatchable)
 
@@ -58,6 +61,7 @@ Issues currently being built (`loom:building`).
 - **#298**: Simplify stressmeas.py redundant waveform scans, bisect dead_time slicing, and dead test locals
 - **#345**: sim/env.sh refuses the PDK revision fleet workers ship, so local evidence cannot be regenerated there
 - **#356**: klt pin (0.9.0) no longer matches the fleet runner (0.10.0): every batch grid fails with batch_runner_version_mismatch
+- **#362**: Characterize the soft-start follower at the chosen 1.50 V reference
 
 ## PRs Awaiting Review
 
@@ -70,7 +74,6 @@ _None._
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
 - **#350**: feat(sim): install the pinned simulation PDK with sim/setup-pdk.sh — closes #345 *(held: champion ratification hold)*
-- **#360**: docs: refresh the roadmap to 2026-12-21
 
 ## Proposed
 
@@ -80,7 +83,7 @@ Issues carrying `loom:curated`.
 - **#23**: T1 item 3 (DRC clean): klt drc on the buck GDS plus the PDK-native 30 kA MetalTop rule family, coverage disclosed *(curated)* *(held)*
 - **#24**: T1 item 4 (LVS clean): klt lvs of the buck layout against its schematic netlist *(curated)* *(held)*
 - **#26**: T1 item 6 (Monte Carlo): classify the statistical rows and produce klt yield evidence for R4 (and any other matching-dependent row) *(curated)* *(held)*
-- **#69**: T1 item 5b remainder: run the R2 / R14 C-full grid (135 units at 100 ps) on the fleet *(curated)*
+- **#69**: T1 item 5b remainder: run the R2 / R14 C-full grid (135 units at 100 ps) on the fleet *(curated)* *(held)*
 - **#82**: Diagnose closed-loop non-regulation: no switched unit passes the §0.4 settled test (R4 fail, blocks R12/R13/R2/R14 grading) *(curated)* *(held)*
 - **#109**: Lay out gate_drive and connect GH/GL to the power-stage gate buses (first split of #62) *(curated)* *(held)*
 - **#123**: Resize gate_drive final stages MP_HG5/MP_LG5: 0.189 um fingers below the 0.30 um Dualgate COMP minimum (r7-q53) *(curated)* *(held)*
@@ -90,13 +93,9 @@ Issues carrying `loom:curated`.
 - **#309**: Run the PR 305 item 9 cold start on a batch-enabled worker *(curated)* *(held)*
 - **#345**: sim/env.sh refuses the PDK revision fleet workers ship, so local evidence cannot be regenerated there *(curated)*
 - **#356**: klt pin (0.9.0) no longer matches the fleet runner (0.10.0): every batch grid fails with batch_runner_version_mismatch *(curated)*
-- **#361**: manifests/test_roadmap_stamp.py hangs when stdin stays open: git hash-object --stdin inherits the caller's stdin *(curated)*
 
 ## Proposed (Architect / Hermit)
 
-- **#362**: Characterize the soft-start follower at the chosen 1.50 V reference *(architect)*
-- **#363**: Require exact corner coverage for a passing R2 or R14 grid record *(architect)*
-- **#364**: Detect R14 gate overlap between consecutive waveform samples *(architect)*
 - **#96**: Remove 600-line buck_top_kelvin.spice copy: 6-line delta from buck_top.spice *(hermit)* *(held)*
 
 ## Epics
@@ -109,13 +108,13 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 1 |
 | Very important | 1 |
-| Important | 9 |
-| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 1 |
-| In Progress (`loom:building`) | 5 |
+| Important | 11 |
+| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 2 |
+| In Progress (`loom:building`) | 6 |
 | Held, no other bucket | 7 |
 | PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 2 |
-| Curated | 15 |
-| Architect / Hermit proposals | 4 |
+| Approved PRs awaiting merge | 1 |
+| Curated | 14 |
+| Architect / Hermit proposals | 1 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
