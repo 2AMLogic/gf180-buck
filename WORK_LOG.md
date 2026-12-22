@@ -9,8 +9,14 @@ Maintained by the Guide role.
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-22
+
+- **PR #373**: chore(loom): resync installed Loom to v0.20.164
+
 ### 2026-12-21
 
+- **PR #370**: feat(sim): characterize soft-start follower at the 1.50 V reference
+- **Issue #362** (closed): Characterize the soft-start follower at the chosen 1.50 V reference
 - **PR #368**: fix: detect R14 gate overlap between waveform samples
 - **Issue #364** (closed): Detect R14 gate overlap between consecutive waveform samples
 - **PR #366**: fix: stop roadmap stamp test helpers reading the caller's stdin

@@ -10,7 +10,7 @@ membership regardless of holds. An entry there may still carry a hold label
 placement in this document, before starting on it.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-21T21:30:07Z (snapshot; compare against live labels)_
+_Generated: 2026-12-22T09:38:22Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -48,7 +48,7 @@ _None._
 
 `loom:issue` issues an open linked PR already holds — native admission would refuse them (`OPEN_PR`); listed with the PR and its stage, not counted above.
 
-_None._
+- **#356**: klt pin (0.9.0) no longer matches the fleet runner (0.10.0): every batch grid fails with batch_runner_version_mismatch — open PR #357 (held)
 
 ## In Progress
 
@@ -58,15 +58,13 @@ Issues currently being built (`loom:building`).
 - **#271**: Share the switch-node ringing guard between clock extraction and R7 grading
 - **#298**: Simplify stressmeas.py redundant waveform scans, bisect dead_time slicing, and dead test locals
 - **#345**: sim/env.sh refuses the PDK revision fleet workers ship, so local evidence cannot be regenerated there
-- **#356**: klt pin (0.9.0) no longer matches the fleet runner (0.10.0): every batch grid fails with batch_runner_version_mismatch
-- **#362**: Characterize the soft-start follower at the chosen 1.50 V reference
 - **#363**: Require exact corner coverage for a passing R2 or R14 grid record
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#369**: fix(sim): gate R2/R14 pass on exact corner coverage
+_None._
 
 ## Approved (Awaiting Merge)
 
@@ -109,9 +107,9 @@ _None._
 | Very important | 1 |
 | Important | 10 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 7 |
-| Held, no other bucket | 7 |
-| PRs awaiting review | 1 |
+| In Progress (`loom:building`) | 5 |
+| Held, no other bucket | 8 |
+| PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 1 |
 | Curated | 14 |
 | Architect / Hermit proposals | 1 |
