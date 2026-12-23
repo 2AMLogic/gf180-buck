@@ -66,7 +66,16 @@ jobs:
         run: npm run --silent test
 
       - name: Install pinned klt
-        run: pip install klayout-tools==0.9.0
+        # The exact version is both the signoff pin and the simulation client.
+        # Item 9's `tool_version` check compares pins.tools.klt in
+        # manifests/item9-inventory.json with this build, and the batch fleet
+        # refuses a submitting client that differs from its runner
+        # (batch_runner_version_mismatch, issue #356). A fleet rollout therefore
+        # moves this pin, the inventory pin and the documented install commands
+        # together to the released client version, then regenerates the item-9
+        # and item-10 envelopes and the record and re-runs the fleet grid
+        # (manifests/README.md, "CI").
+        run: pip install klayout-tools==0.10.0
 
       - name: Re-run klt signoff and compare against the committed record
         run: |
@@ -145,7 +154,7 @@ jobs:
         run: |
           set -euo pipefail
           # layout/gen_layout.py and layout/check_layout.py import klayout.db.
-          # The pinned klayout-tools==0.9.0 requires klayout>=0.30, so the
+          # The pinned klayout-tools==0.10.0 requires klayout>=0.30, so the
           # install step above already provides it; assert that rather than
           # letting an import error read as a layout failure.
           python3 -c "import klayout; print('klayout', klayout.__version__)"

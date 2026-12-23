@@ -32,6 +32,27 @@ def row(units, fn, expected):
 
 
 class VerdictTest(unittest.TestCase):
+    def test_interpolated_overlap_fails_r14_even_outside_the_measurement_window(self):
+        # The first handoff overlaps from 1/3 to 2/3 of the 100 ps step.
+        # The two later handoffs have dead times within the 1..6 ns band.
+        t = [ps * 1e-12 for ps in (0, 100, 200, 300, 2200, 2300, 2400, 2500, 4400, 4500)]
+        outgoing = [2, 0.5, 0.5, 0.5, 0.5, 2, 2, 0.5, 0.5, 0.5]
+        incoming = [0.5, 2, 2, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 2]
+        for vgs, vsg in ((outgoing, incoming), (incoming, outgoing)):
+            gates = (t, [5.0] * len(t), [0.0] * len(t), [5.0 - v for v in vsg], vgs, 1.0, 1.0)
+            saved = collect.sm.dead_time(*gates, t[0], t[-1])
+            for start in (0, 2):
+                with self.subTest(ls_first=vgs is outgoing, window_start=t[start]):
+                    measured = collect.sm.dead_time(*gates, t[start], t[-1])
+                    self.assertEqual(measured["n_pairs"], [1, 1])
+                    self.assertGreaterEqual(measured["min_s"], collect.R14_MIN)
+                    self.assertLessEqual(measured["max_s"], collect.R14_MAX)
+                    self.assertEqual(measured["overlap_s"], t[1] if start == 0 else 0.0)
+                    u = unit("handoff")
+                    u.update(dead_time=measured, dead_time_saved_window=saved)
+                    self.assertEqual(collect.r14_margin(u), -t[1])
+                    self.assertEqual(row([u], collect.r14_margin, 1)["unit_status"][u["id"]], "fail")
+
     def test_complete_clean_set_passes(self):
         n = collect.EXPECTED["grid"]
         r = row([unit("u%d" % i) for i in range(n)], collect.r2_margin, n)

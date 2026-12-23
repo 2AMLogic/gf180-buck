@@ -22,6 +22,16 @@ uvx --from klayout-tools==0.9.0 klt drc --check layout/drc/curated-gf180mcu.json
 | Input | `layout/buck.gds`, `sha256:a7afbfe7a635637e65cc127c77df3fd1fc51c104e8eab067a480fee8452106c3` (equals the committed GDS) |
 | Status | `clean`, 0 findings, `rule_counts` empty. The 20 `metal2.enclosing.via2.1` findings carried by the pre-#176 GDS are gone (`body_ties` derives the Via2 band from the Metal2 ∩ Metal3-trunk intersection, #176). The deck's enclosing rules cannot see a cut with *no* metal on either side of it — `metal1.enclosing.via1.1` and `metal2.enclosing.via1.1` both sat clean over 1260 cuts with no Metal1 below and 720 with no Metal2 above (klayout-tools#5737, blind in both directions) — so `layout/check_layout.py` asserts cut coverage geometrically in both directions: `VIA1`/`VIA2`/`CONTACT` against the metal below and `VIA1` against Metal2, `VIA2` against Metal3 above (the Via1 probes added by #182). The gate buses no longer run under the left body-tie strip (#201): the bus left edge derives from the tie's Metal2 extent plus `2 x metal2.space.1`, and `metal2.space.1` — among the 57 checked rules — polices the new clearance. DRC has no connectivity, so the gate-to-tie short itself is asserted by `layout/check_layout.py`'s net-level Metal2 propagation and `gen_layout.py`'s generation-time invariant, not by this deck. |
 
+The `0.9.0` in the two commands above is the client of this run of record, not
+the repository's signoff pin (0.10.0, issue #356). It is version-specific on
+purpose: the curated `gf180mcu` deck content hash differs between the two
+releases (`sha256:09232d1d451d53937b8796d243788049c5f3b124531b0d089f9e37b1fe1c5ea9`
+in the 0.10.0 package), so `klt drc --check layout/drc/curated-gf180mcu.json`
+under 0.10.0 exits 3 with `provenance.deck.content_hash` drifted while the
+input hash still matches, and the 0.10.0 deck has not been qualified for this
+design. Replay the record with 0.9.0 exactly as written; qualifying the layout
+under a newer deck is #23.
+
 ## Coverage (verbatim from the report)
 
 - `coverage.layers_in_stream_without_rules`: `36/10`, `42/3`, `42/10`, `998/0`, `999/0`. Note `42/3` is the `Metal3_Slot` mark.

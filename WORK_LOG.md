@@ -9,6 +9,23 @@ Maintained by the Guide role.
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-22
+
+- **PR #375**: chore(loom): resync installed Loom to v0.20.165
+- **PR #373**: chore(loom): resync installed Loom to v0.20.164
+
+### 2026-12-21
+
+- **PR #370**: feat(sim): characterize soft-start follower at the 1.50 V reference
+- **Issue #362** (closed): Characterize the soft-start follower at the chosen 1.50 V reference
+- **PR #368**: fix: detect R14 gate overlap between waveform samples
+- **Issue #364** (closed): Detect R14 gate overlap between consecutive waveform samples
+- **PR #366**: fix: stop roadmap stamp test helpers reading the caller's stdin
+- **Issue #361** (closed): manifests/test_roadmap_stamp.py hangs when stdin stays open: git hash-object --stdin inherits the caller's stdin
+- **PR #360**: docs: refresh the roadmap to 2026-12-21
+- **PR #359**: perf(sim): skip unused steady-state work in the R2/R14 collector
+- **Issue #358** (closed): Skip unused steady-state calculations in the R2/R14 collector
+
 ### 2026-12-19
 
 - **PR #352**: perf(sim): stream the rawgrade ASCII reader instead of holding the file
@@ -297,7 +314,3 @@ Maintained by the Guide role.
 - **PR #6**: ci: grade T1 verdict with pinned klt signoff and compare against committed record
 - **Issue #16** (closed): sim: §0.4 steady-state and switching-measurement module with an ideal-switch buck bench (T1 items 5, 9 groundwork)
 - **Issue #3** (closed): Add the T1 signoff scaffolding: block manifest, vendored checklist and CI (item 10)
-
-### 2026-10-21
-
-- **PR #12**: Bump Repo Skills 0.24.3 -> 0.24.7
