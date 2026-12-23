@@ -9,6 +9,14 @@ Maintained by the Guide role.
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-23
+
+- **PR #305**: perf(sim): drop redundant scans in stressmeas peaks and dead time
+- **PR #357**: chore: move the klt pin to 0.10.0 and regenerate signoff evidence
+- **Issue #309** (closed): Run the PR 305 item 9 cold start on a batch-enabled worker
+- **Issue #298** (closed): Simplify stressmeas.py redundant waveform scans, bisect dead_time slicing, and dead test locals
+- **Issue #356** (closed): klt pin (0.9.0) no longer matches the fleet runner (0.10.0): every batch grid fails with batch_runner_version_mismatch
+
 ### 2026-12-22
 
 - **PR #375**: chore(loom): resync installed Loom to v0.20.165
