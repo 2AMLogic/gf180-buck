@@ -318,7 +318,7 @@
         "role": "testbench",
         "path": "sim/lib/stressmeas.py",
         "passed": true,
-        "content_hash": "sha256:490b45fecd7620f6f9f022d7576eb7799756992648419a50434755dc915b6e00"
+        "content_hash": "sha256:a4be8039903177125847bea1f94143e9dc32e9a022ac7dedade7085713c95d48"
       },
       {
         "check": "present",
@@ -360,7 +360,7 @@
         "role": "testbench",
         "path": "sim/lib/test_stressmeas.py",
         "passed": true,
-        "content_hash": "sha256:655ffbc81bf32bcaa9744df42bab733f3ed15e78e0cc65ff2573854cde7c4085"
+        "content_hash": "sha256:a81237e1770fd34b427696794ecbb8531cc2e70ff8cc1d360473392981b3bb1e"
       },
       {
         "check": "present",
