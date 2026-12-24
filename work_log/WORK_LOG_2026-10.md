@@ -2,6 +2,16 @@
 
 Sections moved byte-for-byte from [WORK_LOG.md](../WORK_LOG.md) by `loom-daemon work-docs archive`.
 
+### 2026-10-23
+
+- **PR #19**: feat(sim): add §0.4 buck measurement module and ideal-switch bench
+- **PR #18**: feat: averaged buck loop-gain bench, type-III compensator and fc/PM/GM extractor
+- **PR #6**: ci: grade T1 verdict with pinned klt signoff and compare against committed record
+- **Issue #16** (closed): sim: §0.4 steady-state and switching-measurement module with an ideal-switch buck bench (T1 items 5, 9 groundwork)
+- **Issue #3** (closed): Add the T1 signoff scaffolding: block manifest, vendored checklist and CI (item 10)
+### 2026-10-21
+
+- **PR #12**: Bump Repo Skills 0.24.3 -> 0.24.7
 ### 2026-10-18
 
 - **PR #10**: docs(spec): record PDK variant pins (spec A vs sim D) and model-file hash check

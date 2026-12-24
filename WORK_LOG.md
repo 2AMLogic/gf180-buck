@@ -9,8 +9,40 @@ Maintained by the Guide role.
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-23
+
+- **PR #305**: perf(sim): drop redundant scans in stressmeas peaks and dead time
+- **PR #357**: chore: move the klt pin to 0.10.0 and regenerate signoff evidence
+- **Issue #309** (closed): Run the PR 305 item 9 cold start on a batch-enabled worker
+- **Issue #298** (closed): Simplify stressmeas.py redundant waveform scans, bisect dead_time slicing, and dead test locals
+- **Issue #356** (closed): klt pin (0.9.0) no longer matches the fleet runner (0.10.0): every batch grid fails with batch_runner_version_mismatch
+
+### 2026-12-22
+
+- **PR #375**: chore(loom): resync installed Loom to v0.20.165
+- **PR #373**: chore(loom): resync installed Loom to v0.20.164
+
+### 2026-12-21
+
+- **PR #370**: feat(sim): characterize soft-start follower at the 1.50 V reference
+- **Issue #362** (closed): Characterize the soft-start follower at the chosen 1.50 V reference
+- **PR #368**: fix: detect R14 gate overlap between waveform samples
+- **Issue #364** (closed): Detect R14 gate overlap between consecutive waveform samples
+- **PR #366**: fix: stop roadmap stamp test helpers reading the caller's stdin
+- **Issue #361** (closed): manifests/test_roadmap_stamp.py hangs when stdin stays open: git hash-object --stdin inherits the caller's stdin
+- **PR #360**: docs: refresh the roadmap to 2026-12-21
+- **PR #359**: perf(sim): skip unused steady-state work in the R2/R14 collector
+- **Issue #358** (closed): Skip unused steady-state calculations in the R2/R14 collector
+
+### 2026-12-19
+
+- **PR #352**: perf(sim): stream the rawgrade ASCII reader instead of holding the file
+- **Issue #351** (closed): Stream rawgrade ASCII parsing to remove full-file intermediate allocations
+
 ### 2026-12-18
 
+- **PR #348**: docs: use the envelope input hash for item 1
+- **Issue #347** (closed): Correct item-1 manifest hash instructions in manifests/README.md
 - **PR #346**: refactor: run klt netlist --check once per block in design/netlist.sh
 - **Issue #344** (closed): Run klt netlist --check once per block in design/netlist.sh
 
@@ -283,14 +315,3 @@ Maintained by the Guide role.
 - **PR #36**: feat: attest T1 item 10 repo hygiene with klt 0.8.0
 - **Issue #30** (closed): T1 item 10 (repo hygiene): hygiene inventory and klt signoff --attest 10 envelope
 
-### 2026-10-23
-
-- **PR #19**: feat(sim): add §0.4 buck measurement module and ideal-switch bench
-- **PR #18**: feat: averaged buck loop-gain bench, type-III compensator and fc/PM/GM extractor
-- **PR #6**: ci: grade T1 verdict with pinned klt signoff and compare against committed record
-- **Issue #16** (closed): sim: §0.4 steady-state and switching-measurement module with an ideal-switch buck bench (T1 items 5, 9 groundwork)
-- **Issue #3** (closed): Add the T1 signoff scaffolding: block manifest, vendored checklist and CI (item 10)
-
-### 2026-10-21
-
-- **PR #12**: Bump Repo Skills 0.24.3 -> 0.24.7

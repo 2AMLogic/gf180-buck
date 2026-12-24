@@ -6,7 +6,7 @@ Block manifest and tier verdict of record, graded by `klt signoff`.
 |---|---|
 | `gf180-buck.json` | Block manifest: `kind: analog`; cites the item-1 and item-10 attestation envelopes (its `content_hash` is the sha256 of `item10-inventory.json`, the input the envelope is bound to). |
 | `item1-attestation.json` | Envelope from `klt signoff --attest 1` over `design/inventory-item1.json` (every schematic, symbol, the generator, the compensator values and the netlists derived from them). Never hand-written. |
-| `item2-attestation.json` | Envelope from `klt signoff --attest 2 --input layout/buck.gds`; cited with the GDS sha256. Never hand-written. Needs a `klt` newer than the pinned 0.9.0 (klayout-tools#4767), so CI does not re-attest it; the manifest grade does re-hash the GDS. |
+| `item2-attestation.json` | Envelope from `klt signoff --attest 2 --input layout/buck.gds`; cited with the GDS sha256. Never hand-written. Its committed envelope was produced by a development build newer than 0.9.0 (klayout-tools#4767, which the pinned 0.10.0 includes); CI does not re-attest it, the manifest grade does re-hash the GDS. |
 | `item10-inventory.json` | T1 item 10 attestation inventory: hygiene files plus the audit commands whose exit status is attested. |
 | `item10-attestation.json` | Envelope from `klt signoff --attest 10`. Never hand-written. |
 | `item9-inventory.json` | T1 item 9 attestation inventory: every bench file, the `sim/cold-start.sh` cold start, PDK and tool pins. |
@@ -21,7 +21,7 @@ Run from the repository root, with the pinned `klt` in a throwaway
 environment (not a host install):
 
 ```
-uvx --from "klayout-tools==0.9.0" klt signoff \
+uvx --from "klayout-tools==0.10.0" klt signoff \
     --manifest manifests/gf180-buck.json \
     --tiers-doc manifests/design-evidence-tiers.md \
     --format json > manifests/gf180-buck.signoff.json
@@ -32,7 +32,7 @@ uvx --from "klayout-tools==0.9.0" klt signoff \
 Whenever a schematic, symbol, `gen_schematics.py`, `design/compensator.md` or a
 netlist changes: run `design/netlist.sh` (regenerates the netlists) and
 `design/netlist.sh --check` (all `match`), then re-attest with a `klt` that
-supports `klt netlist --ignore-comments` (newer than the pinned 0.9.0; the
+supports `klt netlist --ignore-comments` (the pinned 0.10.0 does; the
 netlist freshness checks are `local_only` and run only here):
 
 ```
@@ -61,14 +61,14 @@ not go stale when a listed member changes, only the `--check` does
 
 ### Item 2 (layout)
 
-After `python3 layout/gen_layout.py` (see `layout/README.md`), re-attest with a newer `klt` (command in `layout/README.md`), set `evidence["2"].content_hash` in `gf180-buck.json` to `sha256:$(sha256sum layout/buck.gds)`, then do the item-10 steps below.
+After `python3 layout/gen_layout.py` (see `layout/README.md`), re-attest with the pinned klt 0.10.0 (command in `layout/README.md`), set `evidence["2"].content_hash` in `gf180-buck.json` to `sha256:$(sha256sum layout/buck.gds)`, then do the item-10 steps below.
 
 ### Item 10 (repo hygiene) and the verdict of record
 
 Regenerate the item-10 envelope first whenever the inventory, any file it
 lists, or a check's outcome changes. `klt` must be on `PATH` (the inventory
 runs `klt signoff ... --check` as a check), so use a throwaway venv, not a host
-install: `python3 -m venv /tmp/klt && /tmp/klt/bin/pip install klayout-tools==0.9.0`
+install: `python3 -m venv /tmp/klt && /tmp/klt/bin/pip install klayout-tools==0.10.0`
 and put `/tmp/klt/bin` on `PATH`:
 
 ```
@@ -162,9 +162,26 @@ The original staging issue is documented in
 ## CI
 
 `.github/workflows/signoff.yml` re-runs the same command with the pinned
-`klayout-tools==0.9.0`, accepts exit 0 or 3 (anything else fails), and
+`klayout-tools==0.10.0`, accepts exit 0 or 3 (anything else fails), and
 `cmp`s the fresh output against the committed record. Changing the manifest,
 cited evidence, or the vendored checklist without regenerating the record
 fails the check. A second step runs `klt signoff --attest 10 ... --check`
 against the committed envelope and fails on drift. The version is pinned exactly because the record is
 byte-compared; bump the pin and regenerate the record in the same PR.
+
+The pin is also the simulation client. Since 0.10.0, item 9's
+`tool_version` check compares `pins.tools.klt` in `item9-inventory.json`
+with the full running client version. A known mismatch fails the check.
+A version containing `+unknown` passes it with `unverifiable: true`,
+leaving the match unconfirmed. The other tool and PDK pins are validated
+for format and recorded as declared, without comparison to the host (see
+[`sim/README.md`](../sim/README.md#cold-start)).
+
+`klt sim --backend batch` (the `design/averaged/run.sh` grid) refuses to
+run when the fleet runner's klt differs from the submitting client
+(`batch_runner_version_mismatch`). When the fleet rolls out a new version,
+move the exact released client pin in the workflow, `item9-inventory.json`,
+and every install and run instruction together. Regenerate the item-9
+envelope with the cold start, update its inventory `content_hash` in
+`gf180-buck.json`, run the item-10 and verdict cascade above, and run the
+fleet grid from the candidate tree.

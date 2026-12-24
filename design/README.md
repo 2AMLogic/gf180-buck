@@ -226,14 +226,17 @@ rule id and source hash. Exit 0 = no new violation; 1 = a violation not on
 
 | Rule | Min | Applies to | Source |
 |---|---|---|---|
-| `comp.width.1` (DF.1a_LV) | 0.22 µm | `*_03v3` W/nf | klt 0.9.0 deck `sha256:cf44de63…97e1` |
+| `comp.width.1` (DF.1a_LV) | 0.22 µm | `*_03v3` W/nf | klt 0.9.0 deck (DRC run of record) `sha256:cf44de63…97e1` |
 | `comp.width.mv.1` (DF.1a_MV) | 0.30 µm | `*_06v0` W/nf | same deck |
 | `PL.2_LV` | 0.28 µm | `*_03v3` L | PDK `rule_decks/poly2.rb` (not modelled by klt) |
 | `PL.2_MV` | 0.70 µm nfet / 0.55 µm pfet | `*_06v0` L | same PDK file |
 
 The `PL.2` file hash was read from the PDK revision installed on the writing host
 (`f6eeac7d…`), not the `sim/pdk.json` pin (`c6d73a35…`, not installed there); re-check those
-three numbers against the pin. The klt numbers come from the klt 0.9.0 package source, because
+three numbers against the pin. The klt numbers come from the klt 0.9.0 package
+source -- the client of the DRC run of record (`layout/drc/README.md`), not the
+0.10.0 signoff pin, whose deck has not been qualified for this design (its package
+source carries the same two thresholds) -- because
 `klt drc --list-rules` prints no thresholds (tool gap: 2AMLogic/klayout-tools#5059).
 
 It reports 306 instances and no known violations. The four that stood here (`XMP_HG5` and
