@@ -9,8 +9,14 @@ Maintained by the Guide role.
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-24
+
+- **PR #382**: chore(loom): resync installed Loom to v0.20.176
+
 ### 2026-12-23
 
+- **PR #381**: test: replace gate-bus test's checker-copy helpers with _ref_cuts
+- **Issue #380** (closed): Gate-bus layout test: use the existing _ref_cuts oracle instead of a copy of check_layout's bbox helpers
 - **PR #305**: perf(sim): drop redundant scans in stressmeas peaks and dead time
 - **PR #357**: chore: move the klt pin to 0.10.0 and regenerate signoff evidence
 - **Issue #309** (closed): Run the PR 305 item 9 cold start on a batch-enabled worker
