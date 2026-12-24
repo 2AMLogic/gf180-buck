@@ -80,8 +80,8 @@ records.
    costs side-by-side storage (1.3 GB per `gf180mcuD` install after a 770 MB download on the
    worker in §3) and one provisioning step per host.
 6. **Rejected: migrate the simulation pin to `f6eeac7d…`** (option `b` of the issue). It would
-   unify provisioning, at the price in item 5, and nothing on record shows a reason to want the
-   newer model files.
+   unify provisioning, at the price in item 5. §3.1 finds no parameter difference between the
+   model files, so nothing on record shows a modelling reason to move.
 
 ## 3. Model-file comparison at both pins (the comparison 0002 §3 asked for)
 
@@ -121,12 +121,74 @@ diff -rq <dest>/versions/$rev/gf180mcuD/libs.tech/xschem/symbols ~/.ciel/gf180mc
 **Limit of this comparison**: one worker, one day. `f6eeac7d…` was hashed from that worker's ciel
 install, not from a release download.
 
+### 3.1 What differs inside the model files
+
+Compared on 2026-12-24 on one AWS dispatch worker: `~/.volare/gf180mcuD` (`c6d73a35…`) against
+`~/.ciel/gf180mcuD` (`f6eeac7d…`), all four files under `libs.tech/ngspice`.
+
+**Result: no difference in any parameter value, expression, device, node or section order** in
+`sm141064.ngspice`, `design.ngspice`, `sm141064_mim.ngspice` or `smbb000149.ngspice`, under the
+normalisation below. This covers the `nfet_03v3`, `pfet_03v3`, `nfet_06v0` and `pfet_06v0`
+model cards in every process corner. The byte differences are notation: comments and trailing
+space, line continuation and one-or-many `.param` statements, quotes and braces around
+expressions, spacing around operators, the order of `name=value` pairs on a line, the section
+name after `.endl`, and the included file name (`….spice` at `f6eeac7d…`, `….ngspice` at
+`c6d73a35…`; at `f6eeac7d…` the two names hold the same bytes, checked for `sm141064` and
+`sm141064_mim`). Letter case is also ignored.
+
+The script, run as `python3 -I compare.py <c6d73a35 file> <f6eeac7d file>`; it printed `0` for each
+of the four files:
+
+```python
+import difflib, re, sys
+
+def lines(path):
+    joined = []
+    for raw in open(path, errors="replace"):
+        s = raw.strip()
+        if not s or s.startswith("*"):
+            continue
+        s = re.split(r"\s\$|;", s)[0].strip().lower()
+        if s.startswith("+"):
+            joined[-1] += " " + s[1:].strip()
+        elif s:
+            joined.append(s)
+    out = []
+    for s in joined:
+        s = re.sub(r"['{}]", "", s)
+        s = re.sub(r"\s*([=,*/+?:\-])\s*", r"\1", s)
+        s = re.sub(r"\s*\)", ")", re.sub(r"\(\s*", "(", s))
+        s = re.sub(r"\s+", " ", s)
+        if s.startswith(".lib "):
+            s = s.replace(".spice", ".ngspice")
+        if s.startswith(".param "):
+            out += [".param " + x for x in re.split(r" (?=[\w.]+=)", s[7:])]
+        elif s.startswith(".endl"):
+            out.append(".endl")
+        else:
+            t = s.replace(" (", " ").split(" ")
+            out.append(" ".join([x for x in t if "=" not in x] + sorted(x for x in t if "=" in x)))
+    return out
+
+a, b = lines(sys.argv[1]), lines(sys.argv[2])
+ops = difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
+print(sum(op[0] != "equal" for op in ops))
+```
+
+**Not evaluated**: this is a comparison of the text, not of simulator behaviour. No bench was run
+against the `f6eeac7d…` files, so it is not shown that ngspice evaluates the two notations to the
+same numbers, and it does not let a result at one pin be graded under the other (0002 §2.3).
+
 ## 4. No recorded verdict changes
 
 No graded bench was run for this record and nothing under `design/**/records/` or the closed-loop
-`sim/*/records/` was added or edited. The one new file is the smoke-bench record of the
-`sim/setup-pdk.sh` verification named in §3, written by `sim/cold-start.sh` because the model
-file's path was new; its five numbers equal the previous record's. The other runs of that
+`sim/*/records/` was added or edited. The new record files are two smoke-bench records. The first
+is from the `sim/setup-pdk.sh` verification named in §3, written by `sim/cold-start.sh` because the
+model file's path was new; its five numbers equal the previous record's. The smoke bench now keys
+duplicate records on the model files' sha256 (which `sim/env.sh` holds equal to the pin) instead of
+the install path, so a throwaway `<dest>` no longer adds a record. Records written before that
+carry no hash, so the second new record is the first one that does. The T1 item 9 and item 10
+attestations are regenerated because `sim/smoke/run.sh` and `spec/target-spec.md` changed. The other runs of that
 verification (`design/netlist.sh --check` and the rest of the cold start) are reported in the
 pull request. All of them are toolchain checks, not spec claims.
 
@@ -140,6 +202,21 @@ pull request. All of them are toolchain checks, not spec claims.
   the sha256 of `sm141064.ngspice` and `design.ngspice`. It also checks that each PDK symbol
   required by the schematics exists and is readable and nonempty. The symbol bytes and other
   files come from the release tag, without individual pinned hashes.
+- **Gap against §1: the symbols are not hash-checked.** §1 rests on symbol bytes to say the two
+  revisions are not interchangeable for netlisting, but a tree with the pinned model bytes and
+  other symbols passes both `sim/env.sh` and `sim/setup-pdk.sh`. `design/netlist.sh --check` would
+  show a symbol change only where it alters a netlist. For reference, not enforced, the six
+  symbols under `libs.tech/xschem/symbols` in the `~/.volare` install of `c6d73a35…`
+  (2026-12-24); the four FET symbols differ at `f6eeac7d…`, the other two do not:
+
+  | Symbol | sha256 |
+  |---|---|
+  | `cap_mim_2f0fF.sym` | `92b17e147decfc1db183bd19bf8765f10d138fc4e569bbfe5748a73f925a9a18` |
+  | `nfet_03v3.sym` | `023ce996e9e5610c94c5bf10c4bbe42c6d908ebcf94e2fc4f5af82d0c8ee5320` |
+  | `nfet_06v0.sym` | `aa4851c0d72745060e5b4365b587e41f94d0016096277f1d5dddd20d2abb5bf5` |
+  | `pfet_03v3.sym` | `475330c2f3c799db333fe3a47e38f3661c3b604274f2f43118e2b58849f46176` |
+  | `pfet_06v0.sym` | `db98f5fa748a42e29611c55aaaed1ff71157640e553cfbe45a15868783fc093d` |
+  | `ppolyf_u.sym` | `fc2ba2fc483f39d47770844dedfd95133eee206ce0c232ae870637572dff0378` |
 - 0002 §4's first residual stands: why the spec's PDK facts were read at `f6eeac7d…` while
   simulation was pinned at `c6d73a35…` is recorded nowhere, and this record does not invent a
   reason.

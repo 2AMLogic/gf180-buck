@@ -112,7 +112,7 @@ client whose version differs from its own, `batch_runner_version_mismatch`), in 
 throwaway environment, not a host install (see `design/README.md`, "Run it").
 Each bench records its evidence append-only under its `records/`; never edit
 or delete a record. The smoke bench writes a record only when its evidence is
-new (issue #180: identical simulator, PDK, model file, deck sha256 and printed
+new (issue #180: identical simulator, PDK, model file sha256s, deck sha256 and printed
 numbers as the newest record skip the write, failing open), and so does the
 ideal-buck bench (issue #257: identical simulator, deck and params sha256,
 settled flag, stop time and every result number as the newest record -- all
@@ -156,8 +156,8 @@ This sources `sim/env.sh` (resolves the PDK, refuses with `PDK_MISMATCH` /
 the resolved paths), runs `sim/smoke/inverter.spice` (one `.op` + a 60 ns
 `.tran`, typical corner, 5 V) in a single local ngspice process, and appends a
 `sim/smoke/records/<UTC-timestamp>-<sha>.md` only when the newest record does
-not already carry this run's evidence (simulator, PDK, model file, deck sha256
-and the five printed numbers; anything unparseable writes, issue #180) — a
+not already carry this run's evidence (simulator, PDK, model file sha256s, deck
+sha256 and the five printed numbers; not the model file's path; anything unparseable writes, issue #180) — a
 re-run with unchanged evidence prints
 `run.sh: OK, unchanged since <record>; no new record`.
 
