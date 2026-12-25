@@ -304,7 +304,7 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:a7afbfe7a635637e65cc127c77df3fd1fc51c104e8eab067a480fee8452106c3",
+        "content_hash": "sha256:a0539752adca050bb285844fb83255aa10413a316516bcc26968ba4d79d21542",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
@@ -313,7 +313,7 @@
             "path": "layout/buck.gds",
             "scope": "repo"
           },
-          "content_hash": "sha256:a7afbfe7a635637e65cc127c77df3fd1fc51c104e8eab067a480fee8452106c3",
+          "content_hash": "sha256:a0539752adca050bb285844fb83255aa10413a316516bcc26968ba4d79d21542",
           "input_verified": true,
           "summary": "T1 item 2 (Layout): 3/3 attestation checks passed (klt signoff --attest)",
           "source": "layout/buck.gds",
@@ -325,7 +325,7 @@
           },
           "regeneration": {
             "generator": "python3 layout/gen_layout.py",
-            "regenerated_hash": "sha256:a7afbfe7a635637e65cc127c77df3fd1fc51c104e8eab067a480fee8452106c3",
+            "regenerated_hash": "sha256:a0539752adca050bb285844fb83255aa10413a316516bcc26968ba4d79d21542",
             "executed_by_klt": false
           }
         }

@@ -80,6 +80,20 @@ def _box(l, b, r, t):
     return db.Polygon(db.Box(l, b, r, t))
 
 
+def _via_grid(nx, ny, px, py, x0=0, y0=0):
+    """nx by ny 0.26 um cuts at pitch (px, py), in dbu."""
+    return [_box(x0 + i * px, y0 + j * py, x0 + i * px + 260, y0 + j * py + 260)
+            for i in range(nx) for j in range(ny)]
+
+
+def _check_layout():
+    if __package__:
+        from . import check_layout
+    else:
+        import check_layout
+    return check_layout
+
+
 def _ref_cuts(cuts, box, *metals):
     """The checker's former per-polygon rule, kept as the oracle: select by bbox
     centre in the array box, then require positive-area bbox overlap with every
@@ -145,6 +159,28 @@ class PowerPathTests(unittest.TestCase):
                       "below-direction did not bite:\n%s" % r.stdout)
         self.assertIn("not covered by Metal2", r.stdout,
                       "above-direction did not bite:\n%s" % r.stdout)
+
+    def test_via_array_space_check_bites_at_0p52_pitch(self):
+        """The checker fails on a 4x4 Via1 and Via2 array drawn at 0.52 um
+        pitch (0.26 um space), naming each (#385)."""
+        def mutate(ly, top):
+            for layer in ((35, 0), (38, 0)):
+                for p in _via_grid(4, 4, 520, 520, -600000, 20000):   # empty control area
+                    top.shapes(ly.layer(*layer)).insert(p)
+        r = check_mutant(mutate)
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        for name in ("VIA1", "VIA2"):
+            self.assertIn("%s array of 4x4 or more" % name, r.stdout)
+
+    def test_via_array_space_rule_by_array_size_and_pitch(self):
+        """Only 4x4-or-larger arrays need 0.36 um, in either direction."""
+        offender = _check_layout().via_array_offender
+        for nx, ny, px, py, bites in ((4, 4, 520, 520, True), (4, 4, 620, 620, False),
+                                      (4, 4, 620, 520, True), (3, 8, 520, 520, False),
+                                      (8, 3, 520, 520, False)):
+            with self.subTest(nx=nx, ny=ny, px=px, py=py):
+                cuts = db.Region(_via_grid(nx, ny, px, py))
+                self.assertEqual(offender(cuts) is not None, bites)
 
     def test_gate_buses_share_no_metal2_with_power_nets(self):
         """The GH/GL Metal2 islands share no metal with any power net's (#201).
@@ -219,10 +255,7 @@ class BboxOverlapSemanticsTests(unittest.TestCase):
     TRI = db.Polygon([db.Point(0, 0), db.Point(0, 10), db.Point(10, 0)])
 
     def impls(self):
-        if __package__:
-            from . import check_layout
-        else:
-            import check_layout
+        check_layout = _check_layout()
         return (("check_layout", check_layout.bbox_index, check_layout.overlap_bbox),)
 
     def assert_same(self, cuts, box, metals, n):
