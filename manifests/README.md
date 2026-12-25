@@ -6,7 +6,7 @@ Block manifest and tier verdict of record, graded by `klt signoff`.
 |---|---|
 | `gf180-buck.json` | Block manifest: `kind: analog`; cites the item-1 and item-10 attestation envelopes (its `content_hash` is the sha256 of `item10-inventory.json`, the input the envelope is bound to). |
 | `item1-attestation.json` | Envelope from `klt signoff --attest 1` over `design/inventory-item1.json` (every schematic, symbol, the generator, the compensator values and the netlists derived from them). Never hand-written. |
-| `item2-attestation.json` | Envelope from `klt signoff --attest 2 --input layout/buck.gds`; cited with the GDS sha256. Never hand-written. Its committed envelope was produced by a development build newer than 0.9.0 (klayout-tools#4767, which the pinned 0.10.0 includes); CI does not re-attest it, the manifest grade does re-hash the GDS. |
+| `item2-attestation.json` | Envelope from `klt signoff --attest 2 --input layout/buck.gds`; cited with the GDS sha256. Never hand-written. Its committed envelope was produced by the pinned 0.10.0; CI does not re-attest it, the manifest grade does re-hash the GDS. |
 | `item10-inventory.json` | T1 item 10 attestation inventory: hygiene files plus the audit commands whose exit status is attested. |
 | `item10-attestation.json` | Envelope from `klt signoff --attest 10`. Never hand-written. |
 | `item9-inventory.json` | T1 item 9 attestation inventory: every bench file, the `sim/cold-start.sh` cold start, PDK and tool pins. |

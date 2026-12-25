@@ -55,7 +55,10 @@ D_MAX, D_MIN = 0.45, 0.30     # VIN path D_max*Iout; LS path (1-D_min)*Iout
 GRID = 0.005
 SD = 0.56                 # source/drain column width (contact 0.22 + 2 x 0.17)
 CT, CT_P = 0.22, 0.50     # contact size and pitch
-VS, VS_P = 0.26, 0.52     # via size and pitch
+# via size and pitch.  The pitch gives 0.36 um space, the V1.2b/V2.2b minimum in
+# 4x4-or-larger arrays; one pitch everywhere, so abutting arrays cannot mix (#385)
+VS, VS_P = 0.26, 0.62
+TOP_VIA_ENC = 0.12        # Via2 inset: DRM rule MT30.5, MetalTop encloses the top via
 M1_COL = 0.34             # Metal1 stripe over a contact column
 RAIL = 3.4                # Metal1 S and D rail width
 GATE_RAIL = 1.0
@@ -73,6 +76,7 @@ GATE_BUS_TIE_CLEAR = 2 * M2_SPACE_MIN   # gate bus kept clear of the tie Metal2 
 SLOT_W, SLOT_PITCH_MIN = 2.0, 30.0   # slot width; metal between slots
 SLOT_LEN, SLOT_GAP = 250.0, 10.0
 SLOT_EDGE = 10.0
+DG_POLY_ENC = 0.4         # DRM rule DV.8: Dualgate enclosure of Poly2
 
 
 def snap(v):
@@ -157,7 +161,8 @@ class Gen:
         implant = "NPLUS" if kind == "n" else "PPLUS"
         self.box(c, "COMP", 0, 0, wrow, H)
         self.box(c, implant, -0.3, -0.3, wrow + 0.3, H + 0.3)
-        self.box(c, "DUALGATE", -0.5, -0.5, wrow + 0.5, H + 0.5)
+        # Dualgate encloses all row poly, gate bar (below the S rail) included
+        self.box(c, "DUALGATE", -0.5, bar0 - DG_POLY_ENC, wrow + 0.5, yD_bot + DG_POLY_ENC)
         # poly fingers and the gate bar
         fin = self.ly.create_cell("FIN_%s" % kind)
         self.box(fin, "POLY2", 0, bar0, L, H + 0.4)
@@ -254,11 +259,13 @@ class Gen:
             # slot rows staggered by half a slot period (MSLOT.6)
             for k in range(1, T[net]["rows"]):
                 ys = ya + k * SLOT_PITCH_MIN + (k - 1) * SLOT_W
-                x = x_lo + SLOT_EDGE + (0 if k % 2 else (SLOT_LEN + SLOT_GAP) / 2)
+                # the staggered row starts half a period early and is clipped, so
+                # its left end is slotted too (MSLOT3.1, #385)
+                x = x_lo + SLOT_EDGE - (0 if k % 2 else (SLOT_LEN + SLOT_GAP) / 2)
                 while x + 20.0 < x_hi - SLOT_EDGE:
-                    xe = min(x + SLOT_LEN, x_hi - SLOT_EDGE)
-                    if xe - x >= 10.0:
-                        self.box(top, "M3SLOT", x, ys, xe, ys + SLOT_W)
+                    xs, xe = max(x, x_lo + SLOT_EDGE), min(x + SLOT_LEN, x_hi - SLOT_EDGE)
+                    if xe - xs >= 10.0:
+                        self.box(top, "M3SLOT", xs, ys, xe, ys + SLOT_W)
                     x += SLOT_LEN + SLOT_GAP
             top.shapes(self.L["M3LABEL"]).insert(db.DText(net, db.DTrans(snap(x_lo + 3), snap((ya + yb) / 2))))
 
@@ -331,12 +338,14 @@ class Gen:
                 for i in range(N_STRAP):
                     sx0 = gx0 + 0.3 + i * STRAP_P
                     sx1 = min(sx0 + STRAP_W, clip_x)
-                    if sx1 - sx0 < VS + 2 * VIA_ENC:    # no room for even one via
+                    # MT30.8 wants at least a 2x2 top-via array: a clipped
+                    # strap with room for one via column only is not drawn (#385)
+                    if sx1 - sx0 < VS + VS_P + 2 * TOP_VIA_ENC:
                         continue
                     self.box(top, "METAL2", sx0, rows_bot, sx1, rows_top)
                     self.m2_power.setdefault(pnet, []).append((sx0, rows_bot, sx1, rows_top))
                     # Via2 up to the Metal3 strip along the whole strap
-                    n2 = self.via_array(top, "VIA2", sx0, rows_bot, sx1, rows_top, VS, VS_P, VIA_ENC)
+                    n2 = self.via_array(top, "VIA2", sx0, rows_bot, sx1, rows_top, VS, VS_P, TOP_VIA_ENC)
                     cnt[net]["VIA2"] += n2
                     for r in range(nrows):
                         yb = base + r * pitch
@@ -403,7 +412,7 @@ class Gen:
             ty0, ty1 = self.info["trunk_y"][net]
             m2a, m2b = min(y0, y_trunk), max(y1, y_trunk)
             ya, yb = max(m2a, ty0), min(m2b, ty1)
-            self.via_array(top, "VIA2", x + TIE_M2_LO, ya, x + TIE_M2_HI, yb, VS, VS_P, VIA_ENC)
+            self.via_array(top, "VIA2", x + TIE_M2_LO, ya, x + TIE_M2_HI, yb, VS, VS_P, TOP_VIA_ENC)
             self.m2_power.setdefault(net, []).append((x + TIE_M2_LO, m2a, x + TIE_M2_HI, m2b))
 
     def assert_gate_bus_isolated(self):
