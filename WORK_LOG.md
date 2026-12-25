@@ -9,6 +9,13 @@ Maintained by the Guide role.
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-25
+
+- **PR #389**: fix(layout): clear the in-block native 30 kA DRC findings
+- **PR #387**: test: check hygiene[] against pinnedPaths without parsing Loom role prose
+- **Issue #385** (closed): Fix the native 30 kA DRC violations drawn by layout/gen_layout.py (via-array spacing, trunk slots, dualgate)
+- **Issue #378** (closed): Simplify the Guide staging-pin test: check config against hygiene[] without parsing Loom role prose
+
 ### 2026-12-24
 
 - **PR #382**: chore(loom): resync installed Loom to v0.20.176

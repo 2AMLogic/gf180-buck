@@ -10,7 +10,7 @@ membership regardless of holds. An entry there may still carry a hold label
 placement in this document, before starting on it.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-25T08:16:17Z (snapshot; compare against live labels)_
+_Generated: 2026-12-25T11:16:27Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -36,13 +36,12 @@ _None._
 - **#123**: Resize gate_drive final stages MP_HG5/MP_LG5: 0.189 um fingers below the 0.30 um Dualgate COMP minimum (r7-q53) *(held)*
 - **#345**: sim/env.sh refuses the PDK revision fleet workers ship, so local evidence cannot be regenerated there
 - **#363**: Require exact corner coverage for a passing R2 or R14 grid record
-- **#385**: Fix the native 30 kA DRC violations drawn by layout/gen_layout.py (via-array spacing, trunk slots, dualgate)
 
 ## Ready
 
 Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues with an open linked PR (native admission `OPEN_PR`; listed under Issues with Open PRs).
 
-- **#385**: Fix the native 30 kA DRC violations drawn by layout/gen_layout.py (via-array spacing, trunk slots, dualgate)
+_None._
 
 ## Issues with Open PRs (Not Dispatchable)
 
@@ -58,13 +57,12 @@ Issues currently being built (`loom:building`).
 - **#271**: Share the switch-node ringing guard between clock extraction and R7 grading
 - **#345**: sim/env.sh refuses the PDK revision fleet workers ship, so local evidence cannot be regenerated there
 - **#363**: Require exact corner coverage for a passing R2 or R14 grid record
-- **#378**: Simplify the Guide staging-pin test: check config against hygiene[] without parsing Loom role prose
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#387**: test: check hygiene[] against pinnedPaths without parsing Loom role prose
+_None._
 
 ## Approved (Awaiting Merge)
 
@@ -88,11 +86,11 @@ Issues carrying `loom:curated`.
 - **#274**: Run the PR 273 item 9 attestation on a batch-enabled worker *(curated)* *(held)*
 - **#302**: Complete item 9 signoff for the waveform grader on feature/issue-300 *(curated)* *(held)*
 - **#345**: sim/env.sh refuses the PDK revision fleet workers ship, so local evidence cannot be regenerated there *(curated)*
-- **#385**: Fix the native 30 kA DRC violations drawn by layout/gen_layout.py (via-array spacing, trunk slots, dualgate) *(curated)*
 
 ## Proposed (Architect / Hermit)
 
 - **#96**: Remove 600-line buck_top_kelvin.spice copy: 6-line delta from buck_top.spice *(hermit)* *(held)*
+- **#390**: Drop the warn-only ROADMAP stamp-distance check, keep the stamp ancestry assertion *(hermit)* *(held)*
 
 ## Epics
 
@@ -104,13 +102,13 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 0 |
 | Very important | 1 |
-| Important | 10 |
-| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 1 |
-| In Progress (`loom:building`) | 5 |
+| Important | 9 |
+| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
+| In Progress (`loom:building`) | 4 |
 | Held, no other bucket | 8 |
-| PRs awaiting review | 1 |
+| PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 13 |
-| Architect / Hermit proposals | 1 |
+| Curated | 12 |
+| Architect / Hermit proposals | 2 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
