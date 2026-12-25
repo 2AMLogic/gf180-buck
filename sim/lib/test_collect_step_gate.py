@@ -646,10 +646,10 @@ class DeviceStressStepGateTest(unittest.TestCase):
         return self.mod.unit_record(self.ds_corner(self.raw[label], cid))
 
     def r2(self, units):
-        return self.mod.judge(units, self.mod.r2_margin, self.mod.EXPECTED["ctyp"], "stress", {})
+        return self.mod.judge(units, self.mod.r2_margin, self.mod.EXPECTED["ctyp"], "stress", {}, [])
 
     def r14(self, units):
-        return self.mod.judge(units, self.mod.r14_margin, self.mod.EXPECTED["ctyp"], "dead time", {})
+        return self.mod.judge(units, self.mod.r14_margin, self.mod.EXPECTED["ctyp"], "dead time", {}, [])
 
     def test_a_compliant_run_is_still_graded_settled_and_edge_ok(self):
         for label in ("ok", "tol"):

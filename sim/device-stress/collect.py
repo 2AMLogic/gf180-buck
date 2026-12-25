@@ -13,7 +13,8 @@ Verdict rules (nothing is relaxed): a limit exceeded anywhere in the saved windo
 or not, resolved or not (a coarser step can only under-read a peak, and R2 takes no transient credit); a
 PASS needs a settled run, a whole-run max step inside the spec 0.4 T/200 limit (over it the unit
 contributes no value, decision record 0011), edge windows <= 100 ps, and every value inside its limit; a
-row is `pass` only when the full 135-unit PVT grid is present and every unit is a pass (a subset such as C-typ never passes), and `not_demonstrated` otherwise. A unit that timed
+row is `pass` only when the full 135-unit PVT grid is present exactly once -- the corner-matrix check of the report against its
+declared matrix finds nothing missing, extra or duplicated -- and every unit is a pass (a subset such as C-typ never passes), and `not_demonstrated` otherwise. A unit that timed
 out or errored contributes no value. Simulated, never measured.
 """
 import argparse
@@ -44,11 +45,14 @@ def meas(corner, name):
 
 
 def unit_record(corner):
-    key = parse_id(corner["corner_id"])
+    try:
+        key, bad_id = parse_id(corner["corner_id"]), None
+    except (KeyError, ValueError):   # another bench's id (no iload), or not a klt corner id at all
+        key, bad_id = {}, "corner id %r is not a device-stress corner: not graded" % corner["corner_id"]
     u = {"id": corner["corner_id"], **key, "klt_status": corner.get("status"),
          "klt_diagnostics": [d.get("code") for d in corner.get("diagnostics") or []],
          "vth_n_v": meas(corner, "vthn"), "vth_p_v": meas(corner, "vthp")}
-    raw, reason = recordkit.waveform_or_reason(corner)
+    raw, reason = (None, bad_id) if bad_id else recordkit.waveform_or_reason(corner)
     if reason:
         u.update(graded=False, settled=False, reason=reason)
         return u
@@ -131,7 +135,7 @@ def r14_margin(u):
     return min(cands) if cands else None
 
 
-def judge(units, margin_fn, expected, what, extra):
+def judge(units, margin_fn, expected, what, extra, coverage):
     marks = []
     for u in units:
         m = margin_fn(u)
@@ -142,10 +146,13 @@ def judge(units, margin_fn, expected, what, extra):
     valued = [x for x in marks if x[1] is not None]
     bind = min(valued, key=lambda x: x[1]) if valued else None
     # Completeness is measured against the full PVT grid, never against the subset the request named:
-    # `expected` only labels the request (n_expected); a clean C-typ subset cannot pass.
-    complete = len(units) == EXPECTED["grid"]
+    # `expected` only labels the request (n_expected); a clean C-typ subset cannot pass. The grid is
+    # present only when the report covers it exactly once (`coverage`: recordkit.coverage_failures of
+    # the corner-matrix check): 135 units are not 135 corners when one id stands in for another.
+    complete = not coverage and len(units) == EXPECTED["grid"]
     verdict = "fail" if fails else ("pass" if complete and len(passes) == len(units) else "not_demonstrated")
     return {"what": what, "n_units": len(units), "n_expected": expected, "n_grid": EXPECTED["grid"], "corner_set_complete": complete,
+            "coverage_failures": coverage,
             "verdict": verdict, "n_pass": len(passes), "n_fail": len(fails), "n_no_value": len(novalue),
             "binding": None if bind is None else {"id": bind[0]["id"], "margin": bind[1], "status": bind[2]},
             "failing_units": [x[0]["id"] for x in fails], "no_value_units": [x[0]["id"] for x in novalue],
@@ -160,9 +167,13 @@ def main(argv=None):
     a = ap.parse_args(argv)
     rep = json.load(open(a.report))
     cm = [recordkit.corner_matrix_check(os.path.join(HERE, "matrix_%s.json" % a.set), a.report)]
-    units = [unit_record(c) for c in rep["corners"]]
+    # A report with no corners[] list (e.g. a committed record handed back in) has no units to grade; the
+    # corner-matrix check refuses it, and both records are still written carrying that diagnostic.
+    corners = rep.get("corners")
+    units = [unit_record(c) for c in (corners if isinstance(corners, list) else [])]
+    cov = recordkit.coverage_failures(cm)
     ts, sha, env = recordkit.header(HERE)
-    n_corners = len({(u["process"], u["vin_v"], u["temp_c"]) for u in units})
+    n_corners = len({(u["process"], u["vin_v"], u["temp_c"]) for u in units if "vin_v" in u})
     common = {
         "record": "simulated, not measured; pre-layout; C-%s x loads %s mA = %d units (%d corner points)" % (
             "full" if a.set == "grid" else "typ", [int(x * 1000) for x in LOADS], len(units), n_corners),
@@ -189,7 +200,7 @@ def main(argv=None):
     r2 = judge(units, r2_margin, EXPECTED[a.set],
                "SW >= -0.7 V (die side, also vs the die ground) and every power-device Vgs / Vds / Vgd <= 6.0 V, peaks over the saved window, no transient credit",
                {"limits": {"sw_min_v": sm.R2_SW_MIN, "terminal_max_v": sm.R2_TERM_MAX},
-                "margin": "min(sw_min + 0.7, 6.0 - max(|terminal|, sw_max)); negative = failing"})
+                "margin": "min(sw_min + 0.7, 6.0 - max(|terminal|, sw_max)); negative = failing"}, cov)
     r14 = judge(units, r14_margin, EXPECTED[a.set],
                 "dead time 1..6 ns (typ 3 ns) at |Vgs| = Vth, zero overlap (no time with both |Vgs| above Vth), buck_top, closed loop",
                 {"limits": {"min_s": R14_MIN, "typ_s": R14_TYP, "max_s": R14_MAX},
@@ -197,7 +208,7 @@ def main(argv=None):
                                             u["dead_time"]["overlap_s"] == 0 and u["dead_time_saved_window"]["overlap_s"] == 0) for u in units},
                  "margin": "min(dead_min - 1 ns, 6 ns - dead_max); any overlap = -overlap duration",
                  "new_versus_gate_drive_bench": "gate-drive bench (records/20261101T182827Z-*) is one typical point with a DC sink; this is the closed loop buck_top, C-%s x loads, "
-                                                "with the unit's own Vth instead of the 0.5 V conservative level" % ("full" if a.set == "grid" else "typ")})
+                                                "with the unit's own Vth instead of the 0.5 V conservative level" % ("full" if a.set == "grid" else "typ")}, cov)
     rec2 = {**common, "row": "R2", "rows": {"R2": r2}}
     rec14 = {**common, "row": "R14", "rows": {"R14": r14}}
     rc = recordkit.write_record(os.path.join(HERE, "records", "%s-%s.json" % (ts, sha)), rec2, a.dry)

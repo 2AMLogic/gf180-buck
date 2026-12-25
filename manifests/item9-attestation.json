@@ -227,7 +227,7 @@
         "role": "testbench",
         "path": "sim/device-stress/collect.py",
         "passed": true,
-        "content_hash": "sha256:3ba113ec962b6e64a418d37a0e4da897ee7c4900bf8537e1321350bcccb350ab"
+        "content_hash": "sha256:65eb011f317badd6cd2252c8bbb3338c094f40fd440ecb1fc40a8cb0b17ff2fc"
       },
       {
         "check": "present",
@@ -332,14 +332,14 @@
         "role": "testbench",
         "path": "sim/lib/test_collect_step_gate.py",
         "passed": true,
-        "content_hash": "sha256:65db84d235b86cdc13f7fd4d3a912b84c0b59986a349d98a863ba9c9796045f5"
+        "content_hash": "sha256:05777b5f741df8a51a21fdd6ca9ae9091ed8ee68f824127d93fbd9db79a03d57"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "sim/lib/test_device_stress.py",
         "passed": true,
-        "content_hash": "sha256:39477b2636403b531e50ec3dc11d976d3c2cb42356f58de4d3060c7194e16e60"
+        "content_hash": "sha256:b49cdd5fb6d602690d10e75c147890d83990192e4753ff8120a4ad09a6aead25"
       },
       {
         "check": "present",
@@ -353,7 +353,7 @@
         "role": "testbench",
         "path": "sim/lib/test_recordkit.py",
         "passed": true,
-        "content_hash": "sha256:cc31cc5e0def0961130a3c1df29369386aa57fa84e04ffafb4ce039c42e1d8ab"
+        "content_hash": "sha256:c6af8284798711b92a52b9987fed12c565538b14f7a2bb31ec7c74cf9725cf0e"
       },
       {
         "check": "present",

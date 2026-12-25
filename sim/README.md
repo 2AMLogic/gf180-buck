@@ -244,7 +244,9 @@ not cover its declared corner set exactly once -- a resumed or re-pointed `--rep
 report collected from the wrong outdir, surfaces here. Per-corner verdicts are recorded but never
 gate on their own: `out_of_bounds` is every corner whose klt status is `fail`, so klt's own
 `complete` flag and exit status fold a legitimately failing corner in and are not a coverage
-verdict -- a bench that correctly records a failing corner still exits 0.
+verdict -- a bench that correctly records a failing corner still exits 0. The device-stress rows read
+the same verdict into the record: R2 and R14 report `corner_set_complete` only when the report covers
+the full grid exactly once, so clean units on an incomplete grid are `not_demonstrated`, never `pass`.
 
 ## Steady-state bench (rows R4, R6, R7, R8, R9/R10 pre-layout, R11)
 
@@ -343,7 +345,8 @@ python3 -I sim/device-stress/collect.py --report ctyp.json --set ctyp   # writes
 ```
 
 The collector checks the report against `matrix_<set>.json` for the named `--set` -- see
-"Corner-matrix coverage check" above.
+"Corner-matrix coverage check" above -- and both rows read that verdict: `corner_set_complete` only
+on exact coverage of the full grid.
 
 One closed-loop `buck_top` run per (corner, load) serves both rows; `collect.py` writes
 `sim/device-stress/records/<UTC>-<sha>.json` (R2) and `sim/dead-time/records/<UTC>-<sha>-top.json` (R14).

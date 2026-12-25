@@ -2,6 +2,7 @@
 
 Run: python3 -m unittest discover sim/lib
 """
+import io
 import json
 import os
 import re
@@ -10,12 +11,16 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 DS = os.path.join(ROOT, "sim", "device-stress")
 sys.path.insert(0, HERE)
-from test_recordkit import load_collector  # noqa: E402
+import recordkit  # noqa: E402
+from test_collect_step_gate import DS_FAULT_V, DS_FINE_DT, OK_DT, corner, write_ds_raw  # noqa: E402
+from test_recordkit import KLT, load_collector, run_collector  # noqa: E402
 
 collect = load_collector("device-stress")
 
@@ -27,8 +32,8 @@ def unit(uid, sw_min=0.0, term=5.0, settled=True, edge_ok=True, dead=(2e-9, 4e-9
             "dead_time_saved_window": d}
 
 
-def row(units, fn, expected):
-    return collect.judge(units, fn, expected, "t", {})
+def row(units, fn, expected, coverage=()):
+    return collect.judge(units, fn, expected, "t", {}, coverage)
 
 
 class VerdictTest(unittest.TestCase):
@@ -58,6 +63,41 @@ class VerdictTest(unittest.TestCase):
         r = row([unit("u%d" % i) for i in range(n)], collect.r2_margin, n)
         self.assertEqual(r["verdict"], "pass")
         self.assertTrue(r["corner_set_complete"])
+        self.assertFalse(r["coverage_failures"])
+
+    def test_a_coverage_failure_keeps_a_full_length_clean_set_from_passing(self):
+        """135 clean units whose report did not cover the grid: one corner missing, another doubled.
+        The length is the grid's; the set is not."""
+        n = collect.EXPECTED["grid"]
+        cov = ["matrix_grid.json: coverage incomplete: 1 missing, 1 duplicate"]
+        for fn in (collect.r2_margin, collect.r14_margin):
+            r = row([unit("u%d" % i) for i in range(n)], fn, n, cov)
+            with self.subTest(margin=fn.__name__):
+                self.assertEqual((r["verdict"], r["corner_set_complete"], r["n_pass"], r["n_fail"]),
+                                 ("not_demonstrated", False, n, 0))
+                self.assertEqual(r["coverage_failures"], cov)
+
+    def test_exact_coverage_does_not_lift_the_ctyp_subset(self):
+        """A C-typ report covers its own three-unit matrix exactly and is still a subset of the grid."""
+        n = collect.EXPECTED["ctyp"]
+        for fn in (collect.r2_margin, collect.r14_margin):
+            r = row([unit("u%d" % i) for i in range(n)], fn, n, [])
+            with self.subTest(margin=fn.__name__):
+                self.assertEqual((r["verdict"], r["corner_set_complete"], r["coverage_failures"]),
+                                 ("not_demonstrated", False, []))
+
+    def test_an_observed_violation_fails_on_an_incomplete_set_too(self):
+        """A limit exceeded anywhere is a fail whatever the corner-matrix check said; a refusal
+        (no verdict at all) withholds only the pass."""
+        n = collect.EXPECTED["grid"]
+        cov = ["matrix_grid.json: corner-matrix refused the report (report has no corners[] array)"]
+        for fn, bad in ((collect.r2_margin, unit("bad", sw_min=-0.71)),
+                        (collect.r14_margin, unit("bad", overlap=1e-12))):
+            us = [unit("u%d" % i) for i in range(n - 1)] + [bad]
+            r = row(us, fn, n, cov)
+            with self.subTest(margin=fn.__name__):
+                self.assertEqual((r["verdict"], r["failing_units"], r["corner_set_complete"]),
+                                 ("fail", ["bad"], False))
 
     def test_clean_ctyp_subset_is_not_demonstrated(self):
         n = collect.EXPECTED["ctyp"]
@@ -119,6 +159,198 @@ class VerdictTest(unittest.TestCase):
     def test_corner_id_parse(self):
         k = collect.parse_id("sf/5.500V/-40C/params:iload=0.05")
         self.assertEqual((k["process"], k["vin_v"], k["temp_c"], k["iload_a"]), ("sf", 5.5, -40.0, 0.05))
+
+
+def matrix_ids(matrix):
+    """The corner ids `klt corner-matrix check` expands a device-stress matrix to, in its order and
+    its format: process x Vin x temperature x load."""
+    with open(os.path.join(DS, matrix)) as fh:
+        m = json.load(fh)
+    return ["%s/%.3fV/%gC/params:iload=%g" % (p["name"], v, t, l)
+            for p in m["process"] for v in m["supply_v"]["vsrc"]
+            for t in m["temperature_c"] for l in m["params"]["iload"]]
+
+
+GRID_IDS = matrix_ids("matrix_grid.json")        # the committed 135-unit grid
+CTYP_IDS = matrix_ids("matrix_ctyp.json")        # the committed three-unit C-typ subset
+LAST, BOGUS = GRID_IDS[-1], "zz/9.000V/0C/params:iload=0.5"
+DUP_IDS = GRID_IDS[:-1] + [GRID_IDS[-2]]         # the last corner replaced by a duplicate of the one before it
+BOGUS_IDS = GRID_IDS[:-1] + [BOGUS]              # the last corner replaced by an id the matrix does not declare
+EXACT = {"matrix_size": 135, "observed_count": 135, "missing": [], "extra": [], "duplicate": [],
+         "not_simulated": [], "non_finite": [], "out_of_bounds": []}
+# what `klt corner-matrix check` reports for each report against matrix_grid.json (CoverageVerdictKltTest)
+DUP_MSG = "matrix_grid.json: coverage incomplete: 1 missing, 1 duplicate"
+BOGUS_MSG = "matrix_grid.json: coverage incomplete: 1 missing, 1 extra"
+REFUSED_MSG = "matrix_grid.json: corner-matrix refused the report (report has no corners[] array)"
+DUP_ENTRY = dict(EXACT, missing=[LAST], duplicate=[GRID_IDS[-2]])
+INCOMPLETE = [("a corner replaced by a duplicate", DUP_IDS, DUP_ENTRY, DUP_MSG),
+              ("a corner replaced by an unexpected id", BOGUS_IDS, dict(EXACT, missing=[LAST], extra=[BOGUS]), BOGUS_MSG),
+              ("a refused matrix check", GRID_IDS, {"error": "report has no corners[] array"}, REFUSED_MSG)]
+
+
+class CoverageVerdictTest(unittest.TestCase):
+    """One collector run, both records: a row reports `corner_set_complete` only when the report covers
+    the full grid exactly once (recordkit.coverage_failures of the corner-matrix verdict), so clean
+    units on an incomplete grid read `not_demonstrated` while the process still reports the coverage
+    error after writing both records. Every corner is handed one real grade of a synthetic waveform
+    under its own id; the verdict is faked with the shapes the binary reports."""
+
+    VTH_V = 1.0
+    CYCLES = 48
+    CID = "typical/5.000V/27C/params:iload=0.5"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        grades = []
+        for name, fault in (("clean", None), ("fault", DS_FAULT_V)):
+            raw = write_ds_raw(os.path.join(cls.tmp.name, name + ".raw"), cls.CYCLES, OK_DT, DS_FINE_DT, fault_v=fault)
+            c = corner(cls.CID, raw)
+            c["measurements"] = [{"name": "vthn", "value": cls.VTH_V}, {"name": "vthp", "value": cls.VTH_V}]
+            grades.append(collect.unit_record(c))
+        cls.clean, cls.fault = grades
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def collect_records(self, set_name, ids, entry, violating=None):
+        """main() on a report of `ids` named for `set_name`; the corner `violating` names gets the
+        fault grade. Returns (rc, {row: the record's row}, the collector's own stderr lines)."""
+        path = os.path.join(self.tmp.name, "report.json")
+        with open(path, "w") as fh:
+            json.dump({"corners": [{"corner_id": i, "status": "pass"} for i in ids]}, fh)
+
+        def graded(c):
+            u = dict(self.fault if c["corner_id"] == violating else self.clean, id=c["corner_id"])
+            u.update(recordkit.parse_id(c["corner_id"]))
+            return u
+
+        err = io.StringIO()
+        with redirect_stderr(err):
+            rc, written, _ = run_collector(collect, ["--report", path, "--set", set_name], [entry],
+                                           [mock.patch.object(collect, "unit_record", graded)])
+        self.assertEqual(len(written), 2, "the R2 record and the R14 record are both written")
+        reported = "".join(line + "\n" for line in err.getvalue().splitlines() if line.startswith("collect.py: "))
+        return rc, {rec["row"]: rec["rows"][rec["row"]] for rec in written}, reported
+
+    def test_the_grades_are_a_clean_pass_and_an_r2_violation(self):
+        self.assertEqual((len(GRID_IDS), len(CTYP_IDS)), (collect.EXPECTED["grid"], collect.EXPECTED["ctyp"]))
+        for fn in (collect.r2_margin, collect.r14_margin):
+            self.assertEqual(collect.status_of(self.clean, fn(self.clean)), "pass")
+        self.assertEqual(collect.status_of(self.fault, collect.r2_margin(self.fault)), "fail")
+
+    def test_an_incomplete_grid_is_not_demonstrated_in_both_records_and_fails_the_run(self):
+        for name, ids, entry, msg in INCOMPLETE:
+            with self.subTest(case=name):
+                rc, rows, stderr = self.collect_records("grid", ids, entry)
+                self.assertEqual((rc, stderr), (1, "collect.py: %s\n" % msg))
+                self.assertEqual(sorted(rows), ["R14", "R2"])
+                for row_name, row in rows.items():
+                    self.assertEqual((row["verdict"], row["corner_set_complete"], row["n_pass"], row["n_fail"]),
+                                     ("not_demonstrated", False, 135, 0), row_name)
+                    self.assertEqual(row["coverage_failures"], [msg])
+
+    def test_an_observed_violation_fails_r2_on_an_incomplete_grid(self):
+        first = GRID_IDS[0]
+        rc, rows, _ = self.collect_records("grid", DUP_IDS, DUP_ENTRY, violating=first)
+        self.assertEqual(rc, 1)
+        r2, r14 = rows["R2"], rows["R14"]
+        self.assertEqual((r2["verdict"], r2["failing_units"], r2["corner_set_complete"]), ("fail", [first], False))
+        self.assertEqual((r14["verdict"], r14["corner_set_complete"]), ("not_demonstrated", False),
+                         "the gate spike leaves the dead time alone: R14 is only incomplete")
+
+    def test_an_exact_clean_grid_passes_both_rows(self):
+        rc, rows, stderr = self.collect_records("grid", GRID_IDS, EXACT)
+        self.assertEqual((rc, stderr), (0, ""))
+        for row_name, row in rows.items():
+            self.assertEqual((row["verdict"], row["corner_set_complete"], row["coverage_failures"]),
+                             ("pass", True, []), row_name)
+
+    def test_an_exact_ctyp_report_remains_a_subset(self):
+        rc, rows, stderr = self.collect_records("ctyp", CTYP_IDS, dict(EXACT, matrix_size=3, observed_count=3))
+        self.assertEqual((rc, stderr), (0, ""))
+        for row_name, row in rows.items():
+            self.assertEqual((row["verdict"], row["corner_set_complete"], row["n_pass"], row["coverage_failures"]),
+                             ("not_demonstrated", False, 3, []), row_name)
+
+
+# Two real report shapes the collector cannot read a whole grid from: a committed record handed back as
+# --report (no corners[] array, sim/README.md), and a grid report carrying a soft-start corner id.
+NOT_A_REPORT = os.path.join(DS, "records", "20261102T083205Z-c8af5c655ffb.json")
+SOFT_START_ID = "ff/5.500V/-40C/params:rload=3.6"
+FOREIGN_IDS = GRID_IDS[:-1] + [SOFT_START_ID]
+FOREIGN_MSG = BOGUS_MSG
+NO_CORNERS = "report has no corners[] array: " + os.path.basename(NOT_A_REPORT)   # klt names the file
+NO_CORNERS_MSG = "matrix_grid.json: corner-matrix refused the report (%s)" % NO_CORNERS
+
+
+class UnreadableReportTest(unittest.TestCase):
+    """The collector with its real `unit_record`: a report it cannot fully read still yields both
+    records, each carrying the coverage diagnostic, before the run exits nonzero."""
+
+    def run_main(self, report, entry):
+        err = io.StringIO()
+        with redirect_stderr(err):
+            rc, written, _ = run_collector(collect, ["--report", report, "--set", "grid"], [entry])
+        return rc, {rec["row"]: rec for rec in written}, err.getvalue()
+
+    def test_a_report_with_no_corners_array_writes_both_rows(self):
+        rc, recs, stderr = self.run_main(NOT_A_REPORT, {"error": NO_CORNERS})
+        self.assertEqual((rc, sorted(recs)), (1, ["R14", "R2"]))
+        self.assertIn("collect.py: %s\n" % NO_CORNERS_MSG, stderr)
+        for name, rec in recs.items():
+            row = rec["rows"][name]
+            self.assertEqual((rec["units"], row["verdict"], row["corner_set_complete"], row["coverage_failures"]),
+                             ([], "not_demonstrated", False, [NO_CORNERS_MSG]), name)
+
+    def test_a_foreign_corner_id_is_not_graded_and_a_violation_elsewhere_still_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            raw = write_ds_raw(os.path.join(d, "fault.raw"), CoverageVerdictTest.CYCLES, OK_DT, DS_FINE_DT,
+                               fault_v=DS_FAULT_V)
+            corners = [{"corner_id": i, "status": "pass"} for i in FOREIGN_IDS]
+            corners[0] = corner(GRID_IDS[0], raw)
+            path = os.path.join(d, "report.json")
+            with open(path, "w") as fh:
+                json.dump({"corners": corners}, fh)
+            rc, recs, stderr = self.run_main(path, dict(EXACT, missing=[LAST], extra=[SOFT_START_ID]))
+        self.assertEqual((rc, sorted(recs)), (1, ["R14", "R2"]))
+        self.assertIn("collect.py: %s\n" % FOREIGN_MSG, stderr)
+        r2, r14 = recs["R2"]["rows"]["R2"], recs["R14"]["rows"]["R14"]
+        self.assertEqual((r2["verdict"], r2["failing_units"]), ("fail", [GRID_IDS[0]]))
+        self.assertEqual(r14["verdict"], "not_demonstrated")
+        for row in (r2, r14):
+            self.assertEqual((row["corner_set_complete"], row["coverage_failures"]), (False, [FOREIGN_MSG]))
+            self.assertIn(SOFT_START_ID, row["no_value_units"])
+        self.assertIn("not a device-stress corner", recs["R2"]["units"][-1]["reason"])
+
+
+@unittest.skipUnless(KLT, "klt not on PATH (CI runs this suite before installing it)")
+class CoverageVerdictKltTest(unittest.TestCase):
+    """The real `klt corner-matrix check` on the committed grid: the id expansion the tests are built
+    from (every other id is a declared corner, or `missing` / `extra` would name it) and the verdict
+    shape CoverageVerdictTest fakes for a duplicated corner."""
+
+    def test_a_duplicated_corner_is_one_missing_and_one_duplicate_at_full_length(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "report.json")
+            with open(path, "w") as fh:
+                json.dump({"corners": [{"corner_id": i, "status": "pass"} for i in DUP_IDS]}, fh)
+            e = recordkit.corner_matrix_check(os.path.join(DS, "matrix_grid.json"), path)
+        self.assertEqual((e["matrix_size"], e["observed_count"], e["missing"], e["duplicate"], e["extra"]),
+                         (135, 135, [LAST], [GRID_IDS[-2]], []))
+        self.assertEqual(recordkit.coverage_failures([e]), [DUP_MSG])
+
+    def test_the_unreadable_report_shapes_get_the_faked_diagnostics(self):
+        matrix = os.path.join(DS, "matrix_grid.json")
+        e = recordkit.corner_matrix_check(matrix, NOT_A_REPORT)
+        self.assertEqual(recordkit.coverage_failures([e]), [NO_CORNERS_MSG])
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "report.json")
+            with open(path, "w") as fh:
+                json.dump({"corners": [{"corner_id": i, "status": "pass"} for i in FOREIGN_IDS]}, fh)
+            e = recordkit.corner_matrix_check(matrix, path)
+        self.assertEqual(recordkit.coverage_failures([e]), [FOREIGN_MSG])
 
 
 HARNESS = os.path.join(ROOT, "sim", "lib", "bench_harness.spice")
