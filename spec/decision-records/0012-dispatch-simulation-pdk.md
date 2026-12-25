@@ -24,6 +24,17 @@ Two revisions of one PDK are in play, and until now only one of them had ever be
 | Declared in | [`../../sim/pdk.json`](../../sim/pdk.json) | [`../target-spec.md`](../target-spec.md) header |
 | Used for | every simulated number; `design/netlist.sh` | metal stack, EM tables, DRC, LVS, extraction |
 
+The variant name in the second column does not by itself select the KLayout DRC or LVS rules.
+Read on 2026-12-25 from the ciel install of `f6eeac7d…` on one AWS dispatch worker:
+
+| Result | What selects it |
+|---|---|
+| PDK KLayout DRC deck (`libs.tech/klayout/tech/drc/gf180mcu.drc`) | The revision, for the deck files: `libs.tech/klayout` is identical across variants A–D (`diff -rq`, `__pycache__` aside). A deck switch, for the metal option: `$variant` names a preset in `drc/options.rb` (`gf180mcuA` gives `metal_top=30K`, `metal_level=3LM`, `mim_option=A`), and each of the three can be passed to override it. `klt drc --engine klayout --pdk gf180mcuA` passes `variant=gf180mcuA`. |
+| PDK KLayout LVS deck (`libs.tech/klayout/tech/lvs/gf180mcu.lvs`) | The revision, for the deck files. Deck switches, for the metal option: `$metal_top`, `$metal_level` and `$mim_option`, which default to `9K`, `6LM` and `B`. The deck does not read a variant name, so an LVS run for the 30 kÅ stack passes all three. |
+| `magic`, `netgen` and `openrcx` files | The variant directory: these differ between `gf180mcuA` and `gf180mcuD`. |
+
+The curated decks of `klt` are not PDK files; they change with the `klt` version.
+
 `sim/env.sh` resolves an install, reads its revision from the resolved `.../versions/<revision>/`
 path, and refuses anything but the simulation pin, by revision and by the sha256 of both model
 files. A stock dispatch worker carries only `f6eeac7d…` under `~/.ciel` (#345, 2026-12-18), so
@@ -46,10 +57,12 @@ records.
 
 ## 2. Decision
 
-1. **Both pins are retained, unchanged.** The table in 0002 §1 stands as written: simulated
-   numbers depend on `gf180mcuD` at `c6d73a35…` (`sim/pdk.json`); metal, EM, DRC, LVS and
-   post-layout results depend on `gf180mcuA` at `f6eeac7d…` (spec header). No simulated number is
-   re-based and no spec fact is re-read.
+1. **Both pins are retained, unchanged.** Simulated numbers depend on `gf180mcuD` at `c6d73a35…`
+   (`sim/pdk.json`); metal, EM, DRC, LVS and post-layout results depend on `f6eeac7d…` and the
+   30 kÅ metal option that `gf180mcuA` names (spec header). For KLayout DRC and LVS that option is
+   set by the deck switches in §1, not by the directory the deck is read from; this corrects the
+   attribution to the variant alone in the 0002 §1 table. No simulated number is re-based and no
+   spec fact is re-read.
 2. **The gate is not relaxed.** `sim/pdk.json`, `sim/env.sh` and `sim/lib/pdk_env.sh` are
    unchanged. A worker's `f6eeac7d…` install is still refused for simulation; nothing accepts it.
 3. **The simulation pin is provisioned, side by side with the fleet's revision.**
@@ -71,7 +84,8 @@ records.
 4. **That `GF180_PDK_PATH` is a simulation and netlisting setting only.** It is read by
    `sim/lib/pdk_env.sh`, so it selects the PDK for every bench under `sim/` and for
    `design/netlist.sh`. The layout environment keeps its own pin, `gf180mcuA` at `f6eeac7d…`, and
-   DRC, LVS, extraction and the EM budget do not read the variable.
+   DRC, LVS, extraction and the EM budget do not read the variable. KLayout DRC and LVS follow
+   that environment's PDK revision and their deck switches (§1), not its variant directory.
 5. **Why both revisions are kept.** Moving the simulation pin to `f6eeac7d…` changes the bytes of
    both model files, which re-opens the model basis of every simulated number on record: each
    would have to be regenerated and reviewed before it could be graded under the new pin (0002
@@ -220,3 +234,13 @@ pull request. All of them are toolchain checks, not spec claims.
 - 0002 §4's first residual stands: why the spec's PDK facts were read at `f6eeac7d…` while
   simulation was pinned at `c6d73a35…` is recorded nowhere, and this record does not invent a
   reason.
+- **0002 §4's second residual, carried forward and widened to cover revisions.** 0002 asked how
+  `klt` selects the metal option and whether the KLayout DRC/LVS decks differ between variants A
+  and D. §1 answers part of it at `f6eeac7d…`: the deck files do not differ across A–D, and
+  `klt drc` selects the option by passing `variant`. Still not established:
+  - whether the KLayout DRC/LVS decks differ between `c6d73a35…` and `f6eeac7d…`, or ship at
+    `c6d73a35…` at all. They were not compared, so a DRC or LVS result at one revision says
+    nothing about the other;
+  - whether the decks differ across variants at `c6d73a35…`;
+  - which switches a `klt lvs` run passes to the PDK LVS deck, and which metal option the curated
+    `klt` decks assume.
