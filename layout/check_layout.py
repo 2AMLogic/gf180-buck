@@ -22,6 +22,7 @@ import klayout.db as db
 HERE = os.path.dirname(os.path.abspath(__file__))
 GDS = os.path.join(HERE, "buck.gds")
 EM_TOP, EM_CUT = 5.37 * 0.8, 0.18 * 0.8
+VIA_ARRAY_SPACE = 360   # dbu: minimum cut space in a 4x4-or-larger Via1/Via2 array
 IOUT = 0.500
 REQ = {"SW": IOUT, "VIN": 0.45 * IOUT, "GND": 0.70 * IOUT}   # 0001 section 5.1
 LY = {"COMP": (22, 0), "CONTACT": (33, 0), "METAL1": (34, 0), "VIA1": (35, 0), "METAL2": (36, 0),
@@ -78,6 +79,23 @@ def overlap_bbox(index, *metals):
         for p in by_bbox[(b.left, b.bottom, b.right, b.top)]:
             out.insert(p)
     return out
+
+
+def via_array_offender(cuts):
+    """The bbox of the first cut array of 4x4 or more with a space below 0.36 um
+    (DRM V1.2b / V2.2b), or None.  An array is what the native deck's via.rb
+    calls one: cuts merged across gaps of up to 0.4 um, here counted by distinct
+    columns and rows of cuts."""
+    tight = cuts.space_check(VIA_ARRAY_SPACE).polygons()
+    if tight.is_empty():
+        return None
+    for cluster in cuts.sized(200).merged().interacting(tight).each():
+        members = cuts.interacting(db.Region(cluster))
+        boxes = [p.bbox() for p in members.each()]
+        if (len({b.left for b in boxes}) >= 4 and len({b.bottom for b in boxes}) >= 4
+                and not members.space_check(VIA_ARRAY_SPACE).polygons().is_empty()):
+            return cluster.bbox()
+    return None
 
 
 def main():
@@ -187,6 +205,12 @@ def main():
             problems.append("%d %s cut polygon(s) not covered by %s (%d dbu^2, bbox %s)"
                             % (orphan.count(), cut_lay, metal_name, orphan.area(),
                                orphan.bbox().to_s()))
+
+    for cut_lay in ("VIA1", "VIA2"):
+        b = via_array_offender(R[cut_lay])
+        if b is not None:
+            problems.append("%s array of 4x4 or more with cut space below %.2f um (first at bbox %s)"
+                            % (cut_lay, VIA_ARRAY_SPACE / um, b.to_s()))
 
     # trunk width net of slots: worst case over cut positions along the trunk
     def net_width(net):

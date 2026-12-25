@@ -1,11 +1,10 @@
 # layout/drc: DRC evidence for T1 item 3 (issue #23)
 
-**Item 3 is NOT met.** The curated-deck run is clean — the Via2 enclosure
-defects were fixed by regenerating the layout (#176), and the orphan Via1 cuts
-were fixed by clipping the strap extent to the rows (#182) — while the native 30
-kA deck still aborts on released klt `0.9.2` and runs to completion on
-unreleased klt `main` (`e41ef7a1`) with `600753` findings, so item 3 cannot be
-claimed.
+**Item 3 is NOT met.** The curated deck is clean, and the native 30 kÅ deck, run
+on the pinned release `0.10.0`, reports six findings, all die-level density rules
+(`M1.4`, `M2.4`, `M3.4`, `MT30.7`, `PL.8`, `DCF.1b`, one each). Whether those
+apply to this block has not been ruled on, and the native negative control has
+not been run.
 
 ## Run of record
 
@@ -19,8 +18,18 @@ uvx --from klayout-tools==0.9.0 klt drc --check layout/drc/curated-gf180mcu.json
 |---|---|
 | klt | 0.9.0 (`5dbbad05`), pip KLayout 0.30.12 (engine pinned with `--with` above) |
 | Deck | curated `gf180mcu`, content hash `sha256:cf44de63f0a5b01c1d09c4d58e0535e990aa4b070bcaae17fd3a94a67a1d97e1` |
-| Input | `layout/buck.gds`, `sha256:a7afbfe7a635637e65cc127c77df3fd1fc51c104e8eab067a480fee8452106c3` (equals the committed GDS) |
+| Input | `layout/buck.gds`, `sha256:a0539752adca050bb285844fb83255aa10413a316516bcc26968ba4d79d21542` (equals the committed GDS) |
 | Status | `clean`, 0 findings, `rule_counts` empty. The 20 `metal2.enclosing.via2.1` findings carried by the pre-#176 GDS are gone (`body_ties` derives the Via2 band from the Metal2 ∩ Metal3-trunk intersection, #176). The deck's enclosing rules cannot see a cut with *no* metal on either side of it — `metal1.enclosing.via1.1` and `metal2.enclosing.via1.1` both sat clean over 1260 cuts with no Metal1 below and 720 with no Metal2 above (klayout-tools#5737, blind in both directions) — so `layout/check_layout.py` asserts cut coverage geometrically in both directions: `VIA1`/`VIA2`/`CONTACT` against the metal below and `VIA1` against Metal2, `VIA2` against Metal3 above (the Via1 probes added by #182). The gate buses no longer run under the left body-tie strip (#201): the bus left edge derives from the tie's Metal2 extent plus `2 x metal2.space.1`, and `metal2.space.1` — among the 57 checked rules — polices the new clearance. DRC has no connectivity, so the gate-to-tie short itself is asserted by `layout/check_layout.py`'s net-level Metal2 propagation and `gen_layout.py`'s generation-time invariant, not by this deck. |
+
+The `0.9.0` in the two commands above is the client of this run of record, not
+the repository's signoff pin (0.10.0, issue #356). It is version-specific on
+purpose: the curated `gf180mcu` deck content hash differs between the two
+releases (`sha256:09232d1d451d53937b8796d243788049c5f3b124531b0d089f9e37b1fe1c5ea9`
+in the 0.10.0 package), so `klt drc --check layout/drc/curated-gf180mcu.json`
+under 0.10.0 exits 3 with `provenance.deck.content_hash` drifted while the
+input hash still matches, and the 0.10.0 deck has not been qualified for this
+design. Replay the record with 0.9.0 exactly as written; qualifying the layout
+under a newer deck is #23.
 
 ## Coverage (verbatim from the report)
 
@@ -31,6 +40,42 @@ uvx --from klayout-tools==0.9.0 klt drc --check layout/drc/curated-gf180mcu.json
 
 So the curated deck enforces no `MT30.*`, wide-metal spacing or slotting rule on
 this GDS (decision record 0001 section 5.2 still holds on klt 0.9.0).
+
+## Native 30 kA deck: run of record (2026-12-25, issue #385)
+
+```
+uvx --from klayout-tools==0.10.0 --with "klayout==0.30.12" klt drc layout/buck.gds \
+    --engine klayout --klayout-binary /usr/bin/klayout --pdk gf180mcuA \
+    --format json -o layout/drc/native-30k-gf180mcuA.json     # exit 3: violations
+```
+
+| Field | Value |
+|---|---|
+| klt | 0.10.0 (`9152898a`, released), standalone KLayout 0.30.12 |
+| Deck | PDK-native `gf180mcu.drc`, content hash `sha256:e7c7d2597890cfcb4cf0e5312f5652051a119fb3e1cc1772a6e5c04594bc65d8`, open_pdks `f6eeac7d`, variant `gf180mcuA`, with klt's `gf180mcu_3lm_prelude.rb` |
+| Input | `layout/buck.gds`, `sha256:a0539752adca050bb285844fb83255aa10413a316516bcc26968ba4d79d21542` |
+| Status | `violations`, 6 findings: `M1.4`, `M2.4`, `M3.4`, `MT30.7`, `PL.8`, `DCF.1b`, 1 each |
+| Report | [`native-30k-gf180mcuA.json`](native-30k-gf180mcuA.json), verbatim |
+| Coverage | `known: false` (`unmeasured_rule_execution`): the report does not establish which rules ran to completion, so an absent rule id is not a measured pass |
+
+The same command on the previous stream (`a7afbfe7...2106c3`) reported 600753
+findings (third attempt, below). `layout/gen_layout.py` was changed for each of
+the in-block ones:
+
+| Rule | Was | Change |
+|---|---|---|
+| `V1.2b`, `V2.2b` | 77160, 523578 | via pitch 0.52 to 0.62 um (0.36 um space) |
+| `MSLOT3.1` | 2 | staggered Metal3 slot rows now also slot the left end of the SW and GND trunks |
+| `MT30.8` | 1 | the clipped last LS strap, which fit one via column only, is not drawn |
+| `DV.8`, `PL.9` | 4, 2 | `Dualgate` encloses all row poly by 0.4 um |
+
+`MT30.5` (0.12 um MetalTop enclosure of Via2) had no findings before, by the
+placement of the old grid. The new pitch moved cuts to within 0.06 um of a
+Metal3 strip end (290 findings on an intermediate stream), so the generator now
+insets Via2 by 0.12 um explicitly.
+
+`layout/check_layout.py` asserts the 4x4-or-larger via space from the GDS
+(negative control in `layout/test_layout.py`); it fails on the previous stream.
 
 ## Native 30 kA deck: aborts (second attempt, 2026-11-06)
 
@@ -89,10 +134,8 @@ uvx --from "git+https://github.com/2AMLogic/klayout-tools@e41ef7a1eefe9c93e632cd
   above remains the disclosure for that deck.
 - Negative control not run: a clean native result is the precondition.
 
-Remaining work is layout (plus a PyPI `klayout-tools` release > `0.9.2` carrying the
-3LM prelude), not deck-runner tooling: via arrays pitched below the 4x4 spacing, Metal3
-pad slotting, a 2x2 top-via array, and the dualgate/poly findings. Which of the
-density findings are in-block must be ruled on against 0001 section 8.
+The in-block findings in this list are fixed; see the 2026-12-25 run of record
+above.
 
 ## Acceptance criteria status
 
@@ -100,9 +143,9 @@ density findings are in-block must be ruled on against 0001 section 8.
 |---|---|
 | Clean curated report, hashes match | Met (#176): `clean`, hashes above |
 | Claim quotes coverage fields verbatim | Done above, for the record only |
-| 30 kA family run to completion under pinned KLayout | Runs to completion on klt main `e41ef7a1` (unreleased) but NOT clean: 600753 findings (section above). Aborts on released klt 0.9.2 |
+| 30 kA family run to completion under pinned KLayout | Runs on released klt 0.10.0 but NOT clean: 6 density findings (run of record above); report coverage is `known: false` |
 | Negative control on violating variant | Not done: precondition is a clean native run |
-| Method recorded | Done: curated deck + native deck attempt, pins above |
+| Method recorded | Done: curated deck + native deck run, pins above |
 | MT30.7 out-of-block | Listed as out-of-block per 0001 section 8 item 7 |
 | `klt signoff` item 3 `met` | Unmet; not attested |
 
@@ -113,20 +156,18 @@ density findings are in-block must be ruled on against 0001 section 8.
    covered below and above in all six probes (asserted by
    `layout/check_layout.py`; the deck cannot check orphan cuts itself).
 2. ~~Unblock native 30 kA execution on the 3LM variant (`gf180mcuA`)~~ — done
-   upstream on `klayout-tools` `main` (`klayout-tools#4002` / PR #4833 resolved
-   the native main script; `klayout-tools#6916`, split from #6910, / PR #6956
-   added `gf180mcu_3lm_prelude.rb` so `mslot.rb` no longer aborts on
-   `metal4_drawn`; #5091 delivered the earlier structured abort disclosure).
-   Needs a released `klayout-tools` > `0.9.2` on PyPI so sign-off pins a release
-   rather than an unreleased git SHA.
-3. Fix the in-block native-deck violations in `layout/gen_layout.py` and
-   regenerate `layout/buck.gds`: `V1.2b` (77160) and `V2.2b` (523578) 4x4+
-   via-array spacing, `MSLOT3.1` (2) Metal3 pad slotting, `MT30.8` (1) 2x2
-   top-via array, and `DV.8` (4) / `PL.9` (2) dualgate/poly geometry.
+   upstream (`klayout-tools#4002` / PR #4833 resolved the native main script;
+   `klayout-tools#6916`, split from #6910, / PR #6956 added
+   `gf180mcu_3lm_prelude.rb` so `mslot.rb` no longer aborts on `metal4_drawn`;
+   #5091 delivered the earlier structured abort disclosure), and released in
+   `0.10.0`.
+3. ~~Fix the in-block native-deck violations in `layout/gen_layout.py`~~ — done
+   by #385: `V1.2b`, `V2.2b`, `MSLOT3.1`, `MT30.8`, `DV.8` and `PL.9` report no
+   findings.
 4. Rule on which of the remaining die-level density findings (`M1.4`, `M2.4`,
    `M3.4`, `PL.8`, `DCF.1b`; `MT30.7` is already out-of-block per decision
    record 0001 section 8 item 7) apply at block level versus chip assembly
    against decision record 0001 section 8.
-5. Re-run both the curated and native 30 kA decks on a released
-   `klayout-tools` > `0.9.2` to a clean result, run the negative control on a
-   deliberately violating variant, and attest `klt signoff` item 3.
+5. Run both decks to a clean result for whatever item 4 rules in block, run the
+   negative control on a deliberately violating variant, and attest
+   `klt signoff` item 3.

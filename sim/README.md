@@ -35,9 +35,13 @@ then the `design/averaged` unit tests. It needs the pinned PDK, ngspice, `jq` an
 grid is not part of it (issue #328): the inventory hashes it and
 `design/averaged/run.sh` runs it on its own, through `klt sim` on the Spot batch
 fleet, so that command needs `klt` on `PATH` at the version pinned in
-`.github/workflows/signoff.yml` (currently 0.9.0: the fleet runner refuses a
-client whose version differs from its own, `batch_runner_version_mismatch`), in a
+`.github/workflows/signoff.yml` and `manifests/item9-inventory.json`
+(currently 0.10.0: the fleet runner refuses a client whose version differs
+from its own, `batch_runner_version_mismatch`), in a
 throwaway environment, not a host install (see `design/README.md`, "Run it").
+When the fleet runner moves to a newer klt, the pin has to follow to that
+released client version and the same evidence checks re-run
+(`manifests/README.md`, "CI").
 Each bench records its evidence append-only under its `records/`; never edit
 or delete a record. The smoke bench writes a record only when its evidence is
 new (issue #180: identical simulator, PDK, model file, deck sha256 and printed
@@ -66,12 +70,20 @@ runs only the smoke and ideal-buck benches, and the other benches' evidence (the
 averaged grid's included) is their own append-only `records/`. The envelope
 carries the pins from the inventory.
 
-The pins record the toolchain the dispatch hosts provided at attestation time,
-and they are declarative: `klt signoff --attest` transcribes a pin into a
-passing check without comparing it against the host it runs on, so a stale or
-invalid pin cannot fail the attestation. For any individual recorded number the
-authority is the `simulator` / `ngspice` field in that number's own record,
-never the pin.
+Use the exact released client pin to produce the envelope. Since klt 0.10.0,
+`--attest 9` and `--check` compare `pins.tools.klt` with the full running
+client version. A known mismatch fails the `tool_version` check (exit 3). A
+build whose version contains `+unknown` passes that check with
+`unverifiable: true`, which leaves the version match unconfirmed. The grid run
+(`design/averaged/run.sh`) verifies fleet runner compatibility.
+
+Item 9 also validates the shape of the tool and PDK pins. For this inventory,
+the tool names and values and the PDK name and revision must be non-empty
+strings. An empty `pins.tools.python3`, for example, fails the tools check.
+The `ngspice`, `python3` and `jq` versions and the PDK name and revision are
+recorded as declared, without comparison to the host by those pin checks.
+The cold start checks the installed PDK through `sim/env.sh`. For an individual
+result, use the `simulator` / `ngspice` field in its own record.
 
 The smoke bench alone:
 
@@ -154,7 +166,7 @@ commented in `buck.spice`.
   with `KLT_SIM_BACKEND=batch`, as on a dispatch worker) so the flag is
   accepted; `--batch-set` is itself always backend `batch` ("Always
   backend `batch`; never falls back to local ngspice", `klt sim --help` on
-  0.9.0).
+  0.9.0 and on the pinned 0.10.0).
 - `lib/pdk_env.sh` is adopted from `2AMLogic/gf180-sram` by pinned reference;
   see [`../reuse.lock.json`](../reuse.lock.json).
 
@@ -168,6 +180,18 @@ Real `gate_drive` into the real `power_stage` (netlists from `design/netlists/`)
 typical process, 27 °C, Vin 5.0 V, 0.5 A DC sink on SW. Writes a new append-only
 `sim/dead-time/records/<UTC>-<sha>.json`. Simulated, not measured; not a corner
 run. See `design/README.md`.
+
+## Soft-start follower at the 1.50 V reference
+
+```
+sim/soft-start-follower/run.sh    # one 2-unit control + one 135-unit grid, both through `klt sim` on the batch fleet
+```
+
+The transistor-level `soft_start` standalone, its reference input on an ideal source at 1.47, 1.50
+and 1.53 V, over C-full and the 2.97-3.63 V control rail, driving the amplifier input directly
+(2 pF). A 1.20 V control on each existing smoke load reproduces the published endpoints. It
+measures the follower's settled error for decision record 0008 section 7.2 and grades no spec row.
+See [`soft-start-follower/README.md`](soft-start-follower/README.md).
 
 ## Shared bench harness
 

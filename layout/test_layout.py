@@ -76,51 +76,22 @@ def check_mutant(mutate):
         return run("check_layout.py", "--gds", p)
 
 
-def _bbox_index(region, box=None):
-    """This module's own copy of check_layout.bbox_index, so the #201 gate-bus
-    test measures the GDS independently of the checker."""
-    q = db.Region()
-    q.merged_semantics = False
-    by_bbox, has_extra = {}, False
-    for p in region.each():
-        b = p.bbox()
-        if box is not None and not box.contains(b.center()):
-            continue
-        k = (b.left, b.bottom, b.right, b.top)
-        if k in by_bbox:
-            by_bbox[k].append(p)
-            has_extra = True
-        else:
-            q.insert(b)
-            by_bbox[k] = [p]
-            has_extra |= not p.is_box()
-    return q, by_bbox, has_extra
-
-
-def _overlap_bbox(index, *metals):
-    """This module's own copy of check_layout.overlap_bbox (see _bbox_index)."""
-    q, by_bbox, has_extra = index
-    hits = q
-    for metal in metals:
-        hits.merged_semantics = False
-        if all(p.is_rectilinear() for p in metal.each()):
-            hits = hits.overlapping(metal)
-        else:
-            # At a diagonal edge, overlapping() can disagree with the Boolean intersection.
-            hits = db.Region([p for p in hits.each() if not (metal & db.Region(p.bbox())).is_empty()])
-    if not has_extra:
-        return hits
-    out = db.Region()
-    out.merged_semantics = False
-    for h in hits.each():
-        b = h.bbox()
-        for p in by_bbox[(b.left, b.bottom, b.right, b.top)]:
-            out.insert(p)
-    return out
-
-
 def _box(l, b, r, t):
     return db.Polygon(db.Box(l, b, r, t))
+
+
+def _via_grid(nx, ny, px, py, x0=0, y0=0):
+    """nx by ny 0.26 um cuts at pitch (px, py), in dbu."""
+    return [_box(x0 + i * px, y0 + j * py, x0 + i * px + 260, y0 + j * py + 260)
+            for i in range(nx) for j in range(ny)]
+
+
+def _check_layout():
+    if __package__:
+        from . import check_layout
+    else:
+        import check_layout
+    return check_layout
 
 
 def _ref_cuts(cuts, box, *metals):
@@ -189,13 +160,35 @@ class PowerPathTests(unittest.TestCase):
         self.assertIn("not covered by Metal2", r.stdout,
                       "above-direction did not bite:\n%s" % r.stdout)
 
+    def test_via_array_space_check_bites_at_0p52_pitch(self):
+        """The checker fails on a 4x4 Via1 and Via2 array drawn at 0.52 um
+        pitch (0.26 um space), naming each (#385)."""
+        def mutate(ly, top):
+            for layer in ((35, 0), (38, 0)):
+                for p in _via_grid(4, 4, 520, 520, -600000, 20000):   # empty control area
+                    top.shapes(ly.layer(*layer)).insert(p)
+        r = check_mutant(mutate)
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        for name in ("VIA1", "VIA2"):
+            self.assertIn("%s array of 4x4 or more" % name, r.stdout)
+
+    def test_via_array_space_rule_by_array_size_and_pitch(self):
+        """Only 4x4-or-larger arrays need 0.36 um, in either direction."""
+        offender = _check_layout().via_array_offender
+        for nx, ny, px, py, bites in ((4, 4, 520, 520, True), (4, 4, 620, 620, False),
+                                      (4, 4, 620, 520, True), (3, 8, 520, 520, False),
+                                      (8, 3, 520, 520, False)):
+            with self.subTest(nx=nx, ny=ny, px=px, py=py):
+                cuts = db.Region(_via_grid(nx, ny, px, py))
+                self.assertEqual(offender(cuts) is not None, bites)
+
     def test_gate_buses_share_no_metal2_with_power_nets(self):
         """The GH/GL Metal2 islands share no metal with any power net's (#201).
 
         Measured on the committed GDS the way the issue measured the defect,
-        independently of check_layout.py and with this module's own copy of its
-        bbox-overlap rule: one merged Metal2 island per labelled gate bus, zero
-        shared area with every power net's propagated Metal2, and zero Via2
+        independently of check_layout.py, selecting the cuts with the per-polygon
+        oracle rule `_ref_cuts`: one merged Metal2 island per labelled gate bus,
+        zero shared area with every power net's propagated Metal2, and zero Via2
         cuts on the island touching Metal3. The pre-fix GDS measured 3.9 um^2
         shared and 45 trunk-reaching cuts per gate bus.
         """
@@ -219,8 +212,7 @@ class PowerPathTests(unittest.TestCase):
         def at(region, pt):
             return region.interacting(db.Region(db.Box(pt[0] - 1, pt[1] - 1, pt[0] + 1, pt[1] + 1)))
         trunk = {n: at(m3, texts[n]) for n in ("VIN", "SW", "GND")}
-        v2_idx = _bbox_index(R["VIA2"])
-        pm2 = {net: m2.interacting(_overlap_bbox(v2_idx, tr)) for net, tr in trunk.items()}
+        pm2 = {net: m2.interacting(_ref_cuts(R["VIA2"], None, tr)) for net, tr in trunk.items()}
         for t in ("GH", "GL"):
             island = at(m2, texts[t])
             for net, m2n in pm2.items():
@@ -228,7 +220,7 @@ class PowerPathTests(unittest.TestCase):
                 self.assertEqual(shared.area(), 0,
                                  "gate %s shares %.3f um^2 of Metal2 with %s"
                                  % (t, shared.area() / (um * um), net))
-            on_m3 = _overlap_bbox(v2_idx, island, m3)
+            on_m3 = _ref_cuts(R["VIA2"], None, island, m3)
             self.assertEqual(on_m3.count(), 0,
                              "gate %s island carries %d Via2 cuts touching Metal3" % (t, on_m3.count()))
 
@@ -263,15 +255,11 @@ class BboxOverlapSemanticsTests(unittest.TestCase):
     TRI = db.Polygon([db.Point(0, 0), db.Point(0, 10), db.Point(10, 0)])
 
     def impls(self):
-        if __package__:
-            from . import check_layout
-        else:
-            import check_layout
-        return (("check_layout", check_layout.bbox_index, check_layout.overlap_bbox),
-                ("gate-bus test copy", _bbox_index, _overlap_bbox))
+        check_layout = _check_layout()
+        return (("check_layout", check_layout.bbox_index, check_layout.overlap_bbox),)
 
     def assert_same(self, cuts, box, metals, n):
-        """Both implementations return the reference's polygon multiset, n strong."""
+        """Each implementation returns the reference's polygon multiset, n strong."""
         ref = _ref_cuts(cuts, box, *metals)
         self.assertEqual(ref.count(), n)
         for name, index, overlap in self.impls():
