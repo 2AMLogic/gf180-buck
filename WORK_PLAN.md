@@ -10,7 +10,7 @@ membership regardless of holds. An entry there may still carry a hold label
 placement in this document, before starting on it.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-25T05:01:03Z (snapshot; compare against live labels)_
+_Generated: 2026-12-25T08:16:17Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -42,7 +42,6 @@ _None._
 
 Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues with an open linked PR (native admission `OPEN_PR`; listed under Issues with Open PRs).
 
-- **#378**: Simplify the Guide staging-pin test: check config against hygiene[] without parsing Loom role prose
 - **#385**: Fix the native 30 kA DRC violations drawn by layout/gen_layout.py (via-array spacing, trunk slots, dualgate)
 
 ## Issues with Open PRs (Not Dispatchable)
@@ -59,12 +58,13 @@ Issues currently being built (`loom:building`).
 - **#271**: Share the switch-node ringing guard between clock extraction and R7 grading
 - **#345**: sim/env.sh refuses the PDK revision fleet workers ship, so local evidence cannot be regenerated there
 - **#363**: Require exact corner coverage for a passing R2 or R14 grid record
+- **#378**: Simplify the Guide staging-pin test: check config against hygiene[] without parsing Loom role prose
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-_None._
+- **#387**: test: check hygiene[] against pinnedPaths without parsing Loom role prose
 
 ## Approved (Awaiting Merge)
 
@@ -105,10 +105,10 @@ _None._
 | Operator merge-risk holds | 0 |
 | Very important | 1 |
 | Important | 10 |
-| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 2 |
-| In Progress (`loom:building`) | 4 |
+| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 1 |
+| In Progress (`loom:building`) | 5 |
 | Held, no other bucket | 8 |
-| PRs awaiting review | 0 |
+| PRs awaiting review | 1 |
 | Approved PRs awaiting merge | 0 |
 | Curated | 13 |
 | Architect / Hermit proposals | 1 |
