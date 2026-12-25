@@ -45,11 +45,14 @@ def meas(corner, name):
 
 
 def unit_record(corner):
-    key = parse_id(corner["corner_id"])
+    try:
+        key, bad_id = parse_id(corner["corner_id"]), None
+    except (KeyError, ValueError):   # another bench's id (no iload), or not a klt corner id at all
+        key, bad_id = {}, "corner id %r is not a device-stress corner: not graded" % corner["corner_id"]
     u = {"id": corner["corner_id"], **key, "klt_status": corner.get("status"),
          "klt_diagnostics": [d.get("code") for d in corner.get("diagnostics") or []],
          "vth_n_v": meas(corner, "vthn"), "vth_p_v": meas(corner, "vthp")}
-    raw, reason = recordkit.waveform_or_reason(corner)
+    raw, reason = (None, bad_id) if bad_id else recordkit.waveform_or_reason(corner)
     if reason:
         u.update(graded=False, settled=False, reason=reason)
         return u
@@ -164,10 +167,13 @@ def main(argv=None):
     a = ap.parse_args(argv)
     rep = json.load(open(a.report))
     cm = [recordkit.corner_matrix_check(os.path.join(HERE, "matrix_%s.json" % a.set), a.report)]
-    units = [unit_record(c) for c in rep["corners"]]
+    # A report with no corners[] list (e.g. a committed record handed back in) has no units to grade; the
+    # corner-matrix check refuses it, and both records are still written carrying that diagnostic.
+    corners = rep.get("corners")
+    units = [unit_record(c) for c in (corners if isinstance(corners, list) else [])]
     cov = recordkit.coverage_failures(cm)
     ts, sha, env = recordkit.header(HERE)
-    n_corners = len({(u["process"], u["vin_v"], u["temp_c"]) for u in units})
+    n_corners = len({(u["process"], u["vin_v"], u["temp_c"]) for u in units if "vin_v" in u})
     common = {
         "record": "simulated, not measured; pre-layout; C-%s x loads %s mA = %d units (%d corner points)" % (
             "full" if a.set == "grid" else "typ", [int(x * 1000) for x in LOADS], len(units), n_corners),

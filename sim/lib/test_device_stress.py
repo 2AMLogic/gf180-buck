@@ -275,6 +275,56 @@ class CoverageVerdictTest(unittest.TestCase):
                              ("not_demonstrated", False, 3, []), row_name)
 
 
+# Two real report shapes the collector cannot read a whole grid from: a committed record handed back as
+# --report (no corners[] array, sim/README.md), and a grid report carrying a soft-start corner id.
+NOT_A_REPORT = os.path.join(DS, "records", "20261102T083205Z-c8af5c655ffb.json")
+SOFT_START_ID = "ff/5.500V/-40C/params:rload=3.6"
+FOREIGN_IDS = GRID_IDS[:-1] + [SOFT_START_ID]
+FOREIGN_MSG = BOGUS_MSG
+NO_CORNERS = "report has no corners[] array: " + os.path.basename(NOT_A_REPORT)   # klt names the file
+NO_CORNERS_MSG = "matrix_grid.json: corner-matrix refused the report (%s)" % NO_CORNERS
+
+
+class UnreadableReportTest(unittest.TestCase):
+    """The collector with its real `unit_record`: a report it cannot fully read still yields both
+    records, each carrying the coverage diagnostic, before the run exits nonzero."""
+
+    def run_main(self, report, entry):
+        err = io.StringIO()
+        with redirect_stderr(err):
+            rc, written, _ = run_collector(collect, ["--report", report, "--set", "grid"], [entry])
+        return rc, {rec["row"]: rec for rec in written}, err.getvalue()
+
+    def test_a_report_with_no_corners_array_writes_both_rows(self):
+        rc, recs, stderr = self.run_main(NOT_A_REPORT, {"error": NO_CORNERS})
+        self.assertEqual((rc, sorted(recs)), (1, ["R14", "R2"]))
+        self.assertIn("collect.py: %s\n" % NO_CORNERS_MSG, stderr)
+        for name, rec in recs.items():
+            row = rec["rows"][name]
+            self.assertEqual((rec["units"], row["verdict"], row["corner_set_complete"], row["coverage_failures"]),
+                             ([], "not_demonstrated", False, [NO_CORNERS_MSG]), name)
+
+    def test_a_foreign_corner_id_is_not_graded_and_a_violation_elsewhere_still_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            raw = write_ds_raw(os.path.join(d, "fault.raw"), CoverageVerdictTest.CYCLES, OK_DT, DS_FINE_DT,
+                               fault_v=DS_FAULT_V)
+            corners = [{"corner_id": i, "status": "pass"} for i in FOREIGN_IDS]
+            corners[0] = corner(GRID_IDS[0], raw)
+            path = os.path.join(d, "report.json")
+            with open(path, "w") as fh:
+                json.dump({"corners": corners}, fh)
+            rc, recs, stderr = self.run_main(path, dict(EXACT, missing=[LAST], extra=[SOFT_START_ID]))
+        self.assertEqual((rc, sorted(recs)), (1, ["R14", "R2"]))
+        self.assertIn("collect.py: %s\n" % FOREIGN_MSG, stderr)
+        r2, r14 = recs["R2"]["rows"]["R2"], recs["R14"]["rows"]["R14"]
+        self.assertEqual((r2["verdict"], r2["failing_units"]), ("fail", [GRID_IDS[0]]))
+        self.assertEqual(r14["verdict"], "not_demonstrated")
+        for row in (r2, r14):
+            self.assertEqual((row["corner_set_complete"], row["coverage_failures"]), (False, [FOREIGN_MSG]))
+            self.assertIn(SOFT_START_ID, row["no_value_units"])
+        self.assertIn("not a device-stress corner", recs["R2"]["units"][-1]["reason"])
+
+
 @unittest.skipUnless(KLT, "klt not on PATH (CI runs this suite before installing it)")
 class CoverageVerdictKltTest(unittest.TestCase):
     """The real `klt corner-matrix check` on the committed grid: the id expansion the tests are built
@@ -290,6 +340,17 @@ class CoverageVerdictKltTest(unittest.TestCase):
         self.assertEqual((e["matrix_size"], e["observed_count"], e["missing"], e["duplicate"], e["extra"]),
                          (135, 135, [LAST], [GRID_IDS[-2]], []))
         self.assertEqual(recordkit.coverage_failures([e]), [DUP_MSG])
+
+    def test_the_unreadable_report_shapes_get_the_faked_diagnostics(self):
+        matrix = os.path.join(DS, "matrix_grid.json")
+        e = recordkit.corner_matrix_check(matrix, NOT_A_REPORT)
+        self.assertEqual(recordkit.coverage_failures([e]), [NO_CORNERS_MSG])
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "report.json")
+            with open(path, "w") as fh:
+                json.dump({"corners": [{"corner_id": i, "status": "pass"} for i in FOREIGN_IDS]}, fh)
+            e = recordkit.corner_matrix_check(matrix, path)
+        self.assertEqual(recordkit.coverage_failures([e]), [FOREIGN_MSG])
 
 
 HARNESS = os.path.join(ROOT, "sim", "lib", "bench_harness.spice")
