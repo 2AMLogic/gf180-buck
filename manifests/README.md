@@ -101,7 +101,8 @@ klt signoff --manifest manifests/gf180-buck.json \
 
 #### Evidence-pinned hygiene files and Guide's docs staging (the regeneration cascade)
 
-Guide's `stage_docs_paths()` in `.loom/roles/guide-documents.md` stages
+Guide's docs PR (`loom-daemon guide create-docs-pr`, documented in
+`.loom/roles/guide-documents.md`) stages
 `WORK_LOG.md`, `WORK_PLAN.md`, and `README.md` unless the repo excludes paths
 through `guide.docsMaintenance.pinnedPaths` in `.loom/config.json`. Because
 `README.md` is a `hygiene[]` member of the item-10 inventory, a routine Guide
@@ -143,13 +144,17 @@ note above. After the cascade, both `--check` runs above exit 0.
 above), which the edit does not change. Only a changed *inventory* updates
 that hash, per the paragraph above.
 
-`manifests/test_docs_staging_pins.py` reads the staging contract that
-`.loom/roles/guide-documents.md` documents for `loom-daemon guide create-docs-pr`
-(the staging itself now lives in the binary), applies `.loom/config.json`'s
-`pinnedPaths` exclusions, and enforces
-`ALLOWED_OVERLAP = set()` (zero overlap between Guide's staged files and the
-inventories' `hygiene[]` paths). It fails if `README.md` is unpinned or if
-Guide's staged set or any inventory's `hygiene[]` widens onto a new overlap.
+`manifests/test_docs_staging_pins.py` checks the half of that contract this
+repo owns: no `hygiene[]` path in any `manifests/item*-inventory.json` is one
+of Guide's docs files (`WORK_LOG.md`, `WORK_PLAN.md`, `README.md` and the
+`work_log/WORK_LOG_YYYY-MM.md` archives, a constant in the test) unless
+`guide.docsMaintenance.pinnedPaths` in `.loom/config.json` excludes it. It
+fails if the `README.md` exclusion is removed or if an inventory newly pins a
+docs file. It does not read `.loom/roles/` or model the staging verb, so a
+Loom resync that makes Guide stage another pinned file (for example
+`LICENSE`) is no longer caught at resync time: it fails at the first docs PR
+that edits that file, in the `Re-attest T1 item 10` step of
+`.github/workflows/signoff.yml` (#378).
 The original staging issue is documented in
 [rjwalters/loom#13897](https://github.com/rjwalters/loom/issues/13897).
 
