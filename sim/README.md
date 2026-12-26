@@ -16,6 +16,78 @@ Simulation environment and benches. Results are **simulated**, never measured.
   Why this is `gf180mcuD` while the spec's metal/EM/DRC facts are `gf180mcuA`:
   [decision record 0002](../spec/decision-records/0002-pdk-variant-pins.md).
   `env.sh` finds it via `GF180_PDK_PATH`, `PDK_ROOT`+`PDK`, or `~/.volare` / `~/.ciel`.
+  On a machine whose gf180mcu install is another revision (a dispatch worker),
+  [`setup-pdk.sh`](setup-pdk.sh) installs the pinned one into a directory of yours:
+  see "Pinned PDK on a worker that ships another revision" below.
+
+## Pinned PDK on a worker that ships another revision
+
+A stock dispatch worker carries gf180mcu at `f6eeac7d…` under `~/.ciel` and nothing
+at the simulation pin (#345, 2026-12-18), and the two revisions are not
+interchangeable: both model files differ, so `env.sh` refuses the worker's install
+(`PDK_MISMATCH`) and every command below that sources it stops there. [Decision
+record 0012](../spec/decision-records/0012-dispatch-simulation-pdk.md) keeps the pin
+and has the pinned revision provisioned next to the worker's own. A job on such a
+worker runs this one line, from the repository root, before anything that sources
+`env.sh`:
+
+```
+GF180_PDK_PATH="$(sim/setup-pdk.sh)" && export GF180_PDK_PATH
+```
+
+[`setup-pdk.sh`](setup-pdk.sh) reads the revision and variant from `pdk.json`,
+downloads the official release (`efabless/volare`, tag `gf180mcu-<revision>`: eight
+`.tar.zst` assets, 770 MB, about 10 s on the worker it was verified on), extracts
+`gf180mcuD` into a staging directory under its destination, verifies it there through
+`env.sh` (pinned revision, both model-file sha256 values), checks the required PDK
+xschem symbol files, and publishes it with one rename after verification. Besides
+the tools above it needs `realpath`, `gh`, `tar`, `zstd` and `python3`, and it writes
+only under its destination. The invocation returns a nonzero status if setup fails.
+
+- **Location**: `<dest>/versions/c6d73a35f524070e85faff4a6a9eef49553ebc2b/gf180mcuD`.
+  `<dest>` is `--dest DIR`, else `$GF180_PDK_DEST`, else
+  `${XDG_CACHE_HOME:-$HOME/.cache}/gf180-buck/pdk`: a user-writable cache path.
+  Choose a destination whose resolved path contains no colon, whitespace, single
+  or double quote, semicolon, ampersand, vertical bar or backslash. xschem splits
+  its symbol search path on colons. The simulation decks use `sed` to insert
+  model paths into unquoted ngspice `.include` and `.lib` directives.
+  Setup reports `BAD_DEST` for these characters before downloading or writing,
+  including when checking an existing install.
+  `~/.ciel`, `~/.volare` and `~/.local`, including their resolved locations, are
+  refused before creating directories. The `versions/<revision>/gf180mcuD`
+  hierarchy must be physically under the destination. Inside a dispatched job
+  `XDG_CACHE_HOME` is set by the runtime to its own cache directory (on the worker
+  used to verify the script, 2026-12-18:
+  `/home/ubuntu/.loom/opt/opencode-1.19.6/xdg/cache`), so the default there is per
+  runtime version; a job that wants a worker-stable install sets `GF180_PDK_DEST`
+  once in the worker environment.
+- **Value to export**:
+  `GF180_PDK_PATH=<dest>/versions/c6d73a35f524070e85faff4a6a9eef49553ebc2b/gf180mcuD`,
+  variant `gf180mcuD`. That path is the script's only stdout line, so the one-liner
+  above captures it; everything else the script has to say is on stderr. Leave `PDK`
+  unset, or `gf180mcuD`: `env.sh` refuses another variant.
+- **Reruns**: on a verified install the script downloads nothing and prints the path
+  again. `sim/setup-pdk.sh --check` verifies and never downloads. An install at the
+  destination that fails verification is reported (`PDK_MISMATCH`) and left as it is;
+  remove it to install again. Other revisions under `<dest>/versions/` and other
+  variants under `<dest>/versions/<revision>/` can coexist with the simulation
+  install. Publication renames only the verified variant directory.
+- **Simulation and netlisting only**: `lib/pdk_env.sh` reads `GF180_PDK_PATH`, so it
+  selects the PDK for every bench here and for `design/netlist.sh`. The layout
+  environment keeps its own pin, `gf180mcuA` at `f6eeac7d…` (decision record 0002
+  §2); DRC, LVS, extraction and the EM budget do not read the variable.
+
+For a throwaway install, name a directory and delete it afterwards:
+`GF180_PDK_PATH="$(sim/setup-pdk.sh --dest /tmp/gf180-pdk)" && export GF180_PDK_PATH`.
+
+[`lib/test_setup_pdk.py`](lib/test_setup_pdk.py) covers the script with no network
+and no real PDK: a fixture pin, fixture release assets and a stand-in `gh`. It
+asserts that `env.sh` and the script each refuse a wrong revision path and tampered
+model bytes, that the script refuses missing required PDK symbols, that a rerun
+on a verified install and `--check` never call `gh`, that nothing is published
+when the download or verification fails, and that managed destinations are refused
+even through symlinks. It also checks that existing sibling variants are preserved
+and that paths unsuitable for xschem or the simulation decks are rejected before setup writes.
 
 ## Cold start
 
@@ -44,7 +116,7 @@ released client version and the same evidence checks re-run
 (`manifests/README.md`, "CI").
 Each bench records its evidence append-only under its `records/`; never edit
 or delete a record. The smoke bench writes a record only when its evidence is
-new (issue #180: identical simulator, PDK, model file, deck sha256 and printed
+new (issue #180: identical simulator, PDK, model file sha256s, deck sha256 and printed
 numbers as the newest record skip the write, failing open), and so does the
 ideal-buck bench (issue #257: identical simulator, deck and params sha256,
 settled flag, stop time and every result number as the newest record -- all
@@ -96,8 +168,8 @@ This sources `sim/env.sh` (resolves the PDK, refuses with `PDK_MISMATCH` /
 the resolved paths), runs `sim/smoke/inverter.spice` (one `.op` + a 60 ns
 `.tran`, typical corner, 5 V) in a single local ngspice process, and appends a
 `sim/smoke/records/<UTC-timestamp>-<sha>.md` only when the newest record does
-not already carry this run's evidence (simulator, PDK, model file, deck sha256
-and the five printed numbers; anything unparseable writes, issue #180) — a
+not already carry this run's evidence (simulator, PDK, model file sha256s, deck
+sha256 and the five printed numbers; not the model file's path; anything unparseable writes, issue #180) — a
 re-run with unchanged evidence prints
 `run.sh: OK, unchanged since <record>; no new record`.
 

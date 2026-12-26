@@ -1,5 +1,14 @@
 # 0002 — PDK variant and revision pins: spec facts vs. simulation
 
+> **Superseded by [decision record 0012](0012-dispatch-simulation-pdk.md) (2026-12-18): §2.3's
+> trigger has fired.** The model files differ (by sha256) between the simulation pin `c6d73a35…`
+> and the layout / spec pin `f6eeac7d…`. The §1 table's pins and the §2 rules still hold, and both
+> pins are retained. Read every statement below that the model files are identical, including
+> "byte-identical across variants A–D" in the §1 table and "the model files are identical" in the
+> paragraph under it, as a statement about variants A–D at `c6d73a35…` only. §3 never established
+> equality across the two revisions. 0012 §3 compares both pins. The text below is left as
+> ratified.
+
 - **Status**: Ratified on merge of the pull request that carries this record
   (issue #9).
 - **Date**: 2026-10-18
