@@ -9,8 +9,15 @@ Maintained by the Guide role.
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-26
+
+- **PR #394**: chore(loom): resync installed Loom to v0.20.186
+
 ### 2026-12-25
 
+- **PR #393**: chore(loom): resync installed Loom to v0.20.184
+- **PR #369**: fix(sim): gate R2/R14 pass on exact corner coverage
+- **Issue #363** (closed): Require exact corner coverage for a passing R2 or R14 grid record
 - **PR #389**: fix(layout): clear the in-block native 30 kA DRC findings
 - **PR #387**: test: check hygiene[] against pinnedPaths without parsing Loom role prose
 - **Issue #385** (closed): Fix the native 30 kA DRC violations drawn by layout/gen_layout.py (via-array spacing, trunk slots, dualgate)
