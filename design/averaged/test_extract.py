@@ -5,8 +5,10 @@ import io
 import json
 import math
 import os
+from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 import extract
 
@@ -274,6 +276,64 @@ class RecordEnvelope(unittest.TestCase):
                 self.assertFalse(os.path.exists(out))
                 for text in expected:
                     self.assertIn(text, err.getvalue())
+
+    def run_main(self, d, out, job="a", tag=(), **fixture_kwargs):
+        report = os.path.join(d, "report.json")
+        with open(report, "w") as fh:
+            remote = {"job_id": job, "client_klt_version": "0.10.0", "runner_klt_version": "0.10.0"}
+            json.dump(self.fixture(d, remote=remote, **fixture_kwargs), fh)
+        # sweep_request.json is generated and gitignored, so stub the file hash. header()
+        # shells out to `klt` and `git`; stub it too so the stdlib-only CI lane
+        # does not require the pinned klt install or a live checkout.
+        hdr = {"utc": "20000101T000000Z", "repo_commit": "0" * 12, "klt": "klt-stub"}
+        with mock.patch.object(extract.recordkit, "files_sha256", return_value={"x": "0"}), \
+                mock.patch.object(extract.recordkit, "header", return_value=("20000101T000000Z", "0" * 12, hdr)):
+            return extract.main(["--report", report, "--request", self.request_file(d),
+                                 "--out-dir", out, *tag])
+
+    def test_new_hash_writes_full_record_and_no_run_row(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "records")
+            self.assertEqual(self.run_main(d, out), 0)
+            self.assertEqual([n.endswith(".json") for n in os.listdir(out)], [True])
+
+    def test_equal_hash_appends_one_row_and_no_record(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "records")
+            self.assertEqual(self.run_main(d, out), 0)
+            (first,) = os.listdir(out)
+            full_record = Path(out) / first
+            original = full_record.read_bytes()
+            self.assertEqual(self.run_main(d, out, banner="ngspice-42", version="48",
+                                           worker=self.WORKER_BANNER % "48", job="b", tag=["--tag=-x"]), 0)
+            self.assertEqual(sorted(os.listdir(out)), sorted([first, "runs.jsonl"]))
+            log = Path(out) / "runs.jsonl"
+            first_row = log.read_bytes()
+            rows = first_row.splitlines()
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(json.loads(rows[0]), {
+                "record": first,
+                "results_sha256": json.loads(original)["results_sha256"],
+                "generated_utc": "20000101T000000Z",
+                "ngspice": "48",
+                "remote": {"job_id": "b", "client_klt_version": "0.10.0", "runner_klt_version": "0.10.0"},
+                "environment": {"repo_commit": "0" * 12, "files_sha256": {"x": "0"}},
+            })
+            self.assertEqual(self.run_main(d, out, job="c"), 0)
+            appended = log.read_bytes()
+            self.assertTrue(appended.startswith(first_row))
+            self.assertEqual(len(appended.splitlines()), 2)
+            self.assertEqual(full_record.read_bytes(), original)
+
+    def test_malformed_runs_log_is_a_hard_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "records")
+            self.run_main(d, out)
+            with open(os.path.join(out, "runs.jsonl"), "w") as fh:
+                fh.write("{broken\n")
+            self.assertEqual(self.run_main(d, out), 1)
+            with open(os.path.join(out, "runs.jsonl")) as fh:
+                self.assertEqual(fh.read(), "{broken\n")
 
     @staticmethod
     def request_file(d, body='{"netlist": "buck_avg.spice"}'):
