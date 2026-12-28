@@ -119,7 +119,7 @@ new, the other benches one per run.
 | Dead-time smoke (real gate drive into the power stage, one operating point + no-dead-time control) | `sim/dead-time/run.sh` | `sim/dead-time/records/` |
 | Controller-block smoke (six benches, single corner) | `design/smoke/run.sh --record` | `design/smoke/records/` |
 | Soft-start follower at the 1.50 V reference (block-level 135-unit `klt sim` grid + 1.20 V control, batch fleet; no spec row) | `sim/soft-start-follower/run.sh` | `sim/soft-start-follower/records/` |
-| Oscillator alone across corners (45-unit `klt sim` grid, trim sweep, negative control; row R7 block-level only) | `sim/osc-freq/run.sh` | `sim/osc-freq/records/` |
+| Oscillator alone after per-corner trim (40 calibration points, 45-point `klt sim` grid, R7 block-level) | `sim/osc-freq/run.sh` | `sim/osc-freq/records/` |
 | Averaged-model loop gain (162-point `klt sim` grid, batch fleet) | `design/averaged/run.sh` | `design/averaged/records/` |
 | Steady-state, load-step, soft-start, current-limit and device-stress benches | batch-fleet pipeline (`gen_requests.py` → `klt sim --batch-set` → `collect.py` per bench) — see the per-bench sections of [`sim/README.md`](sim/README.md) | `sim/steady-state/records/`, `sim/load-step/records/`, `sim/soft-start/records/`, `sim/current-limit/records/`, `sim/device-stress/records/` |
 

@@ -271,10 +271,12 @@ See [`soft-start-follower/README.md`](soft-start-follower/README.md).
 sim/osc-freq/run.sh    # trim sweep, step check, negative control and 45-unit grid through `klt sim` on the batch fleet
 ```
 
-`osc_ramp` standalone: frequency over 100 cycles against 1.7 - 2.3 MHz on 5 process x 3 T x control rail
-2.97 / 3.30 / 3.63 V at one trim code, plus the eight-code range at the typical point. It grades the
-oscillator only, **not** the closed-loop R7 row on V(sw): ideal `IBIAS`, no per-part trim, no power
-stage. See [`osc-freq/README.md`](osc-freq/README.md).
+`osc_ramp` standalone, with an ideal 12 µA bias. At 27 °C and 3.30 V the bench simulates all
+eight trim codes for each process corner and selects the frequency closest to 2 MHz (lower
+code on a tie). It holds each selected code across three temperatures and three control rails
+and checks 100 settled cycles against 1.7–2.3 MHz. The five corners represent individual parts
+without mismatch or Monte Carlo. The converter's closed-loop R7 grade uses V(sw).
+See [the oscillator bench](osc-freq/README.md).
 
 ## Shared bench harness
 

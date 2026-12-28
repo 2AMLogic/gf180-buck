@@ -1,33 +1,33 @@
-# osc-freq: the oscillator alone, frequency and trim range (row R7)
+# Standalone oscillator frequency after single-point trim (R7)
 
-Simulated, pre-layout, never measured (issue #405). `bench.spice` drives `osc_ramp` from
-`design/netlists/osc_ramp.spice`, unmodified, with no power stage and no loop.
+This pre-layout simulation drives `osc_ramp` with an ideal 12 µA bias and checks the
+free-running `CLK` frequency against the R7 band of 1.7 to 2.3 MHz. Each process corner
+stands in for an individual part trimmed at test. Bias-generator spread, mismatch, Monte Carlo
+variation, switching noise and extracted parasitics are outside this bench. The closed-loop R7
+grade uses the fundamental of V(sw) in the switched converter (#25).
 
-**Grades:** the free-running `CLK` frequency against R7's 1.7 to 2.3 MHz over C-full, at one trim code;
-the eight-code trim range at the typical point. Reports ramp high / low levels and `CLK` pulse width.
+Run on a host with batch-fleet access:
 
-**Does not grade:** the closed-loop R7 row (spec: the fundamental of V(sw); issue #25). It includes no
-bias generator (`IBIAS` is an ideal 12 uA source, so bias spread is absent), no switching noise on the
-rail, no mismatch or Monte Carlo, no extracted parasitics, and **no per-part trim**: one code is used at
-every corner, while R7's ±15 % assumes a single-point trim at test.
-
-```
-sim/osc-freq/run.sh    # four klt sim requests on the batch fleet, then collect.py writes the record
+```sh
+sim/osc-freq/run.sh
 ```
 
-| Request | Units | What |
-|---|---|---|
-| `request_sweep.json` | 8 | typical, 27 C, 3.30 V, every `TRIM` code |
-| `request_step.json` | 1 | the chosen code at the typical point, max step 0.1 ns |
-| `request_neg.json` | 1 | negative control: ramp capacitor 45 -> 65 um square in a generated test copy; must report a miss |
-| `request_grid.json` | 45 | `typical, ff, ss, fs, sf` x -40, 27, 125 C x `VDD33` 2.97, 3.30, 3.63 V, chosen code |
+| Batch request | Units | Conditions |
+|---|---:|---|
+| `request_sweep.json` | 40 | All eight trim codes at 27 °C and 3.30 V for each of `typical`, `ff`, `ss`, `fs`, `sf` |
+| `build/request_grid.json` | 45 | Each process at its selected code across −40, 27, 125 °C and 2.97, 3.30, 3.63 V |
+| `build/request_step.json` | 1 | Typical process at its selected code, 27 °C, 3.30 V, 0.1 ns max step |
+| `build/request_neg.json` | 1 | Same typical point, 0.25 ns max step, ramp capacitor enlarged from 45 to 65 µm square in a test copy |
 
-The supply axis is the 3.3 V control rail (decision record 0003): `osc_ramp` has no `VIN` port. MIM and
-resistor sections follow spec §0.1 (skewed for `ff` / `ss`, typical for `fs` / `sf`).
+For each process, `collect.py --prepare` selects the code closest to 2.0 MHz at the
+calibration point, choosing the lower code on a tie. It checks sweep coverage and requires
+a settled frequency for all eight codes before generating the grid and the controls.
+The final collector repeats the selection from the sweep and compares it with the bits in
+each grid result. Each of the four reports is checked against its corner matrix.
 
-**Trim-code rule:** the code whose typical-point frequency is closest to 2.0 MHz (lower code on a tie).
-The sweep selects `100b`. `collect.py` re-applies the rule and fails if the grid ran another code; if it
-does, change `TRIM_CODE` in `gen_requests.py` and re-run.
+The supply axis is the 3.3 V control rail (decision record 0003). MIM and resistor
+sections follow spec §0.1 (skewed for `ff` / `ss`, typical for `fs` / `sf`). The
+record also carries ramp high and low levels and `CLK` pulse width for each graded unit.
 
 ## Run length, step, steady state
 
@@ -43,12 +43,21 @@ does, change `TRIM_CODE` in `gen_requests.py` and re-run.
 
 ## Models
 
-The batch fleet runs its own gf180mcu revision, not the one `sim/pdk.json` pins (issue #345); each record
-states both. The two revisions' model files carry the same parameter values (decision record 0012 §3.1),
-and the typical-point code `101b` unit read 1.81652 MHz on both (pinned models locally, fleet models in
-the sweep).
+The fleet revision used for the baseline was `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7`.
+The simulation pin in `sim/pdk.json` is `c6d73a35f524070e85faff4a6a9eef49553ebc2b`.
+Each record carries both revisions and model-file hashes. Decision record 0012 §3.1 compares
+their parameters. At the typical calibration point, code `101b` gave 1.81652 MHz with
+both sets of models.
 
 ## Records
 
-Append-only under `records/`. A miss is a result: the run exits 0 and the record says `miss`. It exits 1
-when the evidence is bad (coverage, negative control, step check, or grid code).
+The [single-code baseline](records/20261228T205906Z-642f9944d5c1.json) used `100b` across
+the grid. It recorded 32 passes, 13 misses and zero ungraded units. Six misses were at
+`ff` and seven were at `ss`.
+
+A calibrated record under `records/` contains the eight frequencies and selected code
+for each process, the 45 grid observations, missing IDs in `environment.corner_matrix`,
+ungraded units, extrema and the standalone verdict. An in-band verdict requires 45 settled
+frequencies and valid evidence. A frequency miss on a valid grid is a result and the run
+exits 0. An incomplete matrix, a wrong code, disagreement on the step check, or a negative
+control that fails to produce a miss makes the collector exit 1.
