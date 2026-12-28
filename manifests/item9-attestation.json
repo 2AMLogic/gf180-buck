@@ -283,7 +283,7 @@
         "role": "testbench",
         "path": "sim/lib/buckmeas.py",
         "passed": true,
-        "content_hash": "sha256:72feee6e082f4635c903127d829754a13f942c85971eef7657f70cc0cdccf39f"
+        "content_hash": "sha256:d13bd9fc8a6079c4ea6b86a16e12e2f0daa78e9e3c0dc035c3b40fceb75953f0"
       },
       {
         "check": "present",
@@ -304,7 +304,7 @@
         "role": "testbench",
         "path": "sim/lib/rawgrade.py",
         "passed": true,
-        "content_hash": "sha256:a18c984373cb34ea823f8873fc7480f5c5b2a5bffa92f6d304e99bc528cd3d73"
+        "content_hash": "sha256:9a224a51bf42a4c4ef94ea4a39ccf4be6671617caa5c8b52e56b37700a013c45"
       },
       {
         "check": "present",
@@ -325,7 +325,7 @@
         "role": "testbench",
         "path": "sim/lib/test_buckmeas.py",
         "passed": true,
-        "content_hash": "sha256:f5ea5f7ae99ed46a26f1ad870b7f65e748ec356f2f803df68b02f13ac782e905"
+        "content_hash": "sha256:a9e16e39cabaa7bbd967174abd1b84cd9bd7727d6c488e412268b51e4d7b1dd5"
       },
       {
         "check": "present",
@@ -346,7 +346,7 @@
         "role": "testbench",
         "path": "sim/lib/test_rawgrade.py",
         "passed": true,
-        "content_hash": "sha256:a4c9d1647e24fe71aedc5a522322f3d86372147dbf844bf4a7f89b3736f63c3e"
+        "content_hash": "sha256:4fea8696f8420907fac0233d335df9643cd2ae6f6e8d2599bbf8011143dfbb01"
       },
       {
         "check": "present",
