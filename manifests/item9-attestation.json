@@ -3,14 +3,14 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 9,
-  "summary": "T1 item 9 (Testbenches shipped): 246/246 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 9 (Testbenches shipped): 276/276 attestation checks passed (klt signoff --attest)",
   "source": "manifests/item9-inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 246,
-    "passed_count": 246,
+    "check_count": 276,
+    "passed_count": 276,
     "checks": [
       {
         "check": "present",
@@ -344,6 +344,13 @@
       {
         "check": "present",
         "role": "testbench",
+        "path": "sim/lib/test_osc_freq.py",
+        "passed": true,
+        "content_hash": "sha256:08bca580fa4a0fe4a6ca30f4593d0be051af65f4a61ef8a0190a6f796f4238bd"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
         "path": "sim/lib/test_rawgrade.py",
         "passed": true,
         "content_hash": "sha256:4fea8696f8420907fac0233d335df9643cd2ae6f6e8d2599bbf8011143dfbb01"
@@ -438,6 +445,104 @@
         "path": "sim/load-step/request_tol.json",
         "passed": true,
         "content_hash": "sha256:ec6bddc43941b6ad4e6fbab995c5a1062d670a8b542dc09be95a44d2fab30e1a"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/bench.spice",
+        "passed": true,
+        "content_hash": "sha256:6d1309cd767797cc95984a43d9e5ec21d246d65e84a12352156fe6d96336c6aa"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/bench_neg.spice",
+        "passed": true,
+        "content_hash": "sha256:5652a028a70cffb0e3f30730bc790a0cfe04d4b16951b92ea5a5f739ae87fae9"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/collect.py",
+        "passed": true,
+        "content_hash": "sha256:2e41a0fd7fda644c6e2286f9be1000f31807c207bde449c1cf007427eb7c0c0c"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/gen_requests.py",
+        "passed": true,
+        "content_hash": "sha256:ad1f6ad32e92b6315c355b8dc2ec9dcc7ebc69c10c1cd991b75491b4623137f4"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/matrix_grid.json",
+        "passed": true,
+        "content_hash": "sha256:0c8cad77bd092c6f207ea676fe1445b93d97ee225935962abbb35e5062ea299a"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/matrix_neg.json",
+        "passed": true,
+        "content_hash": "sha256:e9ddee910b2e7f825a1e4ee8a39c8fd5a672178cdbdb07e8166d0f18cf4fe3b7"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/matrix_step.json",
+        "passed": true,
+        "content_hash": "sha256:e9ddee910b2e7f825a1e4ee8a39c8fd5a672178cdbdb07e8166d0f18cf4fe3b7"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/matrix_sweep.json",
+        "passed": true,
+        "content_hash": "sha256:3e7f9e0fde2cbe7642ab9f5551782c974a81d78dc212d3dafc703d33aa166a3a"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/osc_ramp_neg.spice",
+        "passed": true,
+        "content_hash": "sha256:5e5240c4b8ddd4ef2a5519fda9ad58ac0068f893f808707276ec51d8089dd264"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/request_grid.json",
+        "passed": true,
+        "content_hash": "sha256:97b013fb9acbc0e1d544b29ac4e32c4a69ce52ae4f1e76bd0016fea0b91b4f55"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/request_neg.json",
+        "passed": true,
+        "content_hash": "sha256:b69bc37161153c32b302eb637a6e1094b6a01f32abe7a24f00277ed8d3039aa7"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/request_step.json",
+        "passed": true,
+        "content_hash": "sha256:2cdbb114068f61152235d29a0909e84c075ee5bd39827d5c7188f9dd4d6e3780"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/request_sweep.json",
+        "passed": true,
+        "content_hash": "sha256:bc62a94c2a42e38cdf0f544ada615ddd93738ae34a66e82c2d921668d5ab9eb7"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/run.sh",
+        "passed": true,
+        "content_hash": "sha256:ae8f2129769c96ee40e0cb2364842ff23721007efde6b0fe0a56f7b7a44171b0"
       },
       {
         "check": "present",
@@ -1202,6 +1307,13 @@
       {
         "check": "dependency_binding",
         "role": "testbench",
+        "testbench": "sim/lib/test_osc_freq.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
         "testbench": "sim/lib/test_rawgrade.py",
         "declared": 0,
         "passed": true
@@ -1294,6 +1406,104 @@
         "check": "dependency_binding",
         "role": "testbench",
         "testbench": "sim/load-step/request_tol.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/bench.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/bench_neg.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/collect.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/gen_requests.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/matrix_grid.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/matrix_neg.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/matrix_step.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/matrix_sweep.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/osc_ramp_neg.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/request_grid.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/request_neg.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/request_step.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/request_sweep.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/run.sh",
         "declared": 0,
         "passed": true
       },
@@ -1759,7 +1969,7 @@
         "path": "manifests/item9-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:81cbd4788c9678c03d8d56195555a1258a4bd97de934d8731617941b1e174021"
+      "content_hash": "sha256:22be1b6f74d9da16b1df44002404b1a74aeba59257af40198ff01b89a78b6d1d"
     }
   }
 }
