@@ -1,0 +1,102 @@
+{
+ "netlist": "bench.spice",
+ "engine": "ngspice",
+ "models": {
+  "pdk": "gf180mcuD",
+  "lib": "libs.tech/ngspice/sm141064.ngspice"
+ },
+ "analysis": {
+  "kind": "tran",
+  "args": "0.1n 130u 0 0.1n"
+ },
+ "corners": {
+  "process": [
+   {
+    "name": "typical",
+    "sections": [
+     "typical",
+     "mimcap_typical",
+     "cap_mim",
+     "res_typical"
+    ]
+   }
+  ],
+  "supply_v": {
+   "vdd33": [
+    3.3
+   ]
+  },
+  "temperature_c": [
+   27
+  ],
+  "params": {
+   "b0": [
+    0
+   ],
+   "b1": [
+    0
+   ],
+   "b2": [
+    1
+   ]
+  }
+ },
+ "measurements": [
+  {
+   "name": "t_rise_n0",
+   "spice": ".meas tran t_rise_n0 WHEN v(clkn)=0.5 RISE=30",
+   "unit": "s"
+  },
+  {
+   "name": "t_rise_n1",
+   "spice": ".meas tran t_rise_n1 WHEN v(clkn)=0.5 RISE=80",
+   "unit": "s"
+  },
+  {
+   "name": "t_rise_n2",
+   "spice": ".meas tran t_rise_n2 WHEN v(clkn)=0.5 RISE=130",
+   "unit": "s"
+  },
+  {
+   "name": "t_fall_a",
+   "spice": ".meas tran t_fall_a WHEN v(clkn)=0.5 FALL=80",
+   "unit": "s"
+  },
+  {
+   "name": "t_fall_b",
+   "spice": ".meas tran t_fall_b WHEN v(clkn)=0.5 FALL=81",
+   "unit": "s"
+  },
+  {
+   "name": "ramp_hi",
+   "spice": ".meas tran ramp_hi MAX v(ramp) FROM=20u TO=130u",
+   "unit": "V"
+  },
+  {
+   "name": "ramp_lo",
+   "spice": ".meas tran ramp_lo MIN v(ramp) FROM=20u TO=130u",
+   "unit": "V"
+  },
+  {
+   "name": "clk_hi",
+   "spice": ".meas tran clk_hi MAX v(clkn) FROM=20u TO=130u",
+   "unit": "V"
+  },
+  {
+   "name": "clk_lo",
+   "spice": ".meas tran clk_lo MIN v(clkn) FROM=20u TO=130u",
+   "unit": "V"
+  }
+ ],
+ "batch": {
+  "capacity_wait_s": 600,
+  "job_timeout_s": 1800,
+  "poll_timeout_s": 2400
+ },
+ "options": {
+  "keep_artifacts": false,
+  "waveforms": false,
+  "timeout_s": 900,
+  "threads_per_worker": 1
+ }
+}
