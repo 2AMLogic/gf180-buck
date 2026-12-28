@@ -2,14 +2,17 @@
 
 **Item 3 is NOT met.** The curated deck is clean, and the native 30 kÅ deck, run
 on the pinned release `0.10.0`, reports six findings, all die-level density rules
-(`M1.4`, `M2.4`, `M3.4`, `MT30.7`, `PL.8`, `DCF.1b`, one each). Whether those
-apply to this block has not been ruled on. The native negative control has been
-run (2026-12-28, issue #404): every planted thick-metal violation is flagged
-under its rule id at its drawn box. That is a result about the planted
-geometries. The production run on `buck.gds` reported zero findings for those
-rule ids, with rule execution unmeasured (`unmeasured_rule_execution`); the
-control does not show that a rule ran on `buck.gds` or that `buck.gds` meets
-it.
+(`M1.4`, `M2.4`, `M3.4`, `MT30.7`, `PL.8`, `DCF.1b`, one each). Decision
+record 0001 section 8 item 7 assigns `MT30.7` to chip assembly.
+[Decision record 0013](../../spec/decision-records/0013-density-rule-scope.md)
+**proposes** the same scope for the other five. That proposal awaits
+ratification. [`density.py`](density.py) reproduces the five ratios.
+
+The native negative control (2026-12-28, issue #404) flagged every planted
+thick-metal violation under its rule id at its drawn box. The production run
+on `buck.gds` reported zero findings for those rule ids. Rule execution on
+`buck.gds` was unmeasured (`unmeasured_rule_execution`), so the control
+establishes only how the deck handled the planted geometries.
 
 ## Run of record
 
@@ -250,6 +253,8 @@ above.
    `M3.4`, `PL.8`, `DCF.1b`; `MT30.7` is already out-of-block per decision
    record 0001 section 8 item 7) apply at block level versus chip assembly
    against decision record 0001 section 8.
-5. Run both decks to a clean result for whatever item 4 rules in block, and
-   attest `klt signoff` item 3. (~~Run the negative control on a deliberately
-   violating variant~~: done by #404 for the native deck, above.)
+   Proposed, not yet ratified:
+   [decision record 0013](../../spec/decision-records/0013-density-rule-scope.md).
+5. Run both decks to a clean result for the rules that apply to the block
+   under step 4, then attest `klt signoff` item 3. The native negative control
+   on a deliberately violating variant was completed in #404.
