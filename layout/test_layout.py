@@ -244,6 +244,25 @@ class PowerPathTests(unittest.TestCase):
                       "short not named:\n%s" % r.stdout)
 
 
+class DensityScriptTests(unittest.TestCase):
+    """layout/drc/density.py compares with the committed report only on its GDS."""
+
+    def test_committed_gds_is_compared_and_agrees(self):
+        r = run(os.path.join("drc", "density.py"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("merged %", r.stdout)
+        self.assertNotIn("not the GDS of the committed report", r.stdout)
+
+    def test_other_gds_is_not_reported_as_a_deck_result(self):
+        ly = db.Layout()
+        ly.create_cell("top").shapes(ly.layer(30, 0)).insert(db.Box(0, 0, 1000, 1000))
+        path = os.path.join(_TMP.name, "dense.gds")
+        ly.write(path)
+        r = run(os.path.join("drc", "density.py"), path)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("merged coverage only, not deck results", r.stdout)
+
+
 class BboxOverlapSemanticsTests(unittest.TestCase):
     """bbox_index / overlap_bbox must reproduce the checker's former per-polygon
     rule on geometries buck.gds does not contain (Champion review on #292):
