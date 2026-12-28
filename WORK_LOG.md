@@ -9,6 +9,27 @@ Maintained by the Guide role.
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-28
+
+- **PR #407**: Propose which native-deck density findings belong to chip assembly (decision record 0013)
+- **PR #411**: Standalone oscillator bench: R7 across corners (miss, 32/45 at one trim code)
+- **PR #406**: Include the soft-start follower bench in the item 9 attestation
+- **PR #402**: chore(loom): resync installed Loom to v0.20.196
+- **PR #350**: feat(sim): install the pinned simulation PDK with sim/setup-pdk.sh
+- **PR #401**: Verify averaged-model record dedupe on the batch fleet and commit the first runs.jsonl row
+- **PR #246**: feat: write a full averaged-model record only for a new results_sha256
+- **PR #273**: refactor(sim): share one Schmitt-guarded switch-node detector between R7 and the bench clock
+- **Issue #403** (closed): Propose which native-deck density findings apply to the buck block and which belong to chip assembly
+- **Issue #405** (closed): Measure the oscillator frequency across corners with a standalone bench (row R7)
+- **Issue #372** (closed): Include the soft-start follower bench in the item 9 attestation
+- **Issue #345** (closed): sim/env.sh refuses the PDK revision fleet workers ship, so local evidence cannot be regenerated there
+- **Issue #173** (closed): Verify averaged-model record dedupe on the batch fleet and commit the first runs.jsonl row
+- **Issue #271** (closed): Share the switch-node ringing guard between clock extraction and R7 grading
+
+### 2026-12-27
+
+- **PR #399**: chore(loom): resync installed Loom to v0.20.193
+
 ### 2026-12-26
 
 - **PR #397**: test: remove the ROADMAP stamp distance warning
