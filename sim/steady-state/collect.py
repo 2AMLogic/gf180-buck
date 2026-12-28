@@ -114,6 +114,7 @@ def judge(grid, r8):
                   "failing_units": bad6, "no_value_units": nov6,
                   "not_observed": "the OCP trip net is not saved: 'does not trip' is inferred from uninterrupted switching only"}
     rows["R7"] = judge_row(grid, "f_sw_hz", R7[0], R7[1], "switching frequency over >= 100 settled cycles, C-full x all loads")
+    rows["R7"]["clock_bias_note"] = rawgrade.CLOCK_BIAS_NOTE
     obs = [u["clock_hz"] for u in grid if u.get("clock_hz") is not None and u.get("f_sw_hz") is None]
     if obs:  # diagnostic only: NOT an R7 value (the run did not settle, so spec 0.4 grants none)
         rows["R7"]["unsettled_clock_observation_hz"] = {

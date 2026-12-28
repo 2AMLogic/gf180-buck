@@ -267,6 +267,7 @@ def main(argv=None):
                            "cycles of the hold), on Vout after the 20 MHz first-order low-pass (as R11); recovery = last exit from +-18 mV, "
                            "from the start of the load edge",
             "clock": "switched: cycle period/phase from rising crossings of Vin/2 on V(sw) over the saved tail; averaged: commanded 2 MHz",
+            "clock_bias_note": rawgrade.CLOCK_BIAS_NOTE,
             "averaged_prediction": "design/averaged/records/ hold loop-gain metrics only (fc, PM, GM); no deviation/recovery prediction exists "
                                    "there. It is derived here by a transient run of design/averaged/buck_avg.spice, unchanged, with the same "
                                    "0.4 A step pair added at the output (avg_step.spice); the averaged model has no process/T axes",

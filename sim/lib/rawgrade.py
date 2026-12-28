@@ -20,6 +20,12 @@ import buckmeas  # noqa: E402
 
 NEEDED = ("time", "i(lind)", "v(out)", "v(sw_d)", "v(vsrc)", "i(vsrc)")
 MIN_CLOCK_CROSSINGS = 41  # a graded tail carries at least 40 whole switching cycles
+# Issue #410: written into every new record that reports a frequency at the closed-loop bench settings
+CLOCK_BIAS_NOTE = ("frequency bias (issue #410, sim/clk-step; one unit: typical, 27 C, 5 V): at the bench settings (2.5 ns max "
+                   "step, default tolerances, gmin=1e-13) the oscillator CLK inside the closed-loop circuit reads HIGH, by 2.5 % "
+                   "against a converged reference (100 us, before the power stage switches) and by 2.1 % against the two finer "
+                   "600 us runs that finished (not converged references). No converged V(sw) comparison exists and no other "
+                   "corner was run, so no correction is applied and no error bound is claimed")
 
 
 def _header_names(fh):
