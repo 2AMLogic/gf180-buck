@@ -5,8 +5,11 @@ on the pinned release `0.10.0`, reports six findings, all die-level density rule
 (`M1.4`, `M2.4`, `M3.4`, `MT30.7`, `PL.8`, `DCF.1b`, one each). Whether those
 apply to this block has not been ruled on. The native negative control has been
 run (2026-12-28, issue #404): every planted thick-metal violation is flagged
-under its rule id at its drawn box, so the deck's silence on `buck.gds` for
-those rules is a checked result, not an unrun one.
+under its rule id at its drawn box. That is a result about the planted
+geometries. The production run on `buck.gds` reported zero findings for those
+rule ids, with rule execution unmeasured (`unmeasured_rule_execution`); the
+control does not show that a rule ran on `buck.gds` or that `buck.gds` meets
+it.
 
 ## Run of record
 
@@ -101,7 +104,7 @@ python3 -m unittest discover -s layout -p 'test_*.py'     # layout/test_negative
 | Input | `layout/drc/negative-control.gds`, `sha256:6a29a15e6ba1537374ce7dc16169b2124117e0ac9c780a9aa0861b32d45f3569` (the report's `provenance.input.content_hash`; the test rebuilds the GDS and checks both) |
 | Status | `violations`, 77 findings under 16 rule ids |
 | Report | [`native-30k-negative-control.json`](native-30k-negative-control.json), verbatim |
-| Coverage | `known: false` (`unmeasured_rule_execution`), as on `buck.gds`; the control is what shows the planted rules run |
+| Coverage | `known: false` (`unmeasured_rule_execution`), as on `buck.gds`; the control shows only that the planted geometries are flagged |
 
 | Planted violation | Expected rule id | Findings in the planted box |
 |---|---|---|
@@ -117,9 +120,11 @@ python3 -m unittest discover -s layout -p 'test_*.py'     # layout/test_negative
 **Result: every planted violation is flagged under its rule id at its box. No
 planted rule is "not shown to run"**: `NOT_SHOWN_TO_RUN` in the generator is
 empty. `layout/test_negative_control.py` (CI, needs the `klayout` module, no
-PDK) holds the committed report to that declaration. It fails on a plant that
-is neither flagged at its box nor listed there, on a listing whose rule does
-fire, on a report made with other pins or on another GDS, on a generator that
+PDK) holds the committed report to that declaration. A marker counts for a
+plant only if it lies in the plant's box (within 0.1 um) and its polygon, where
+reported, covers part of that box. The test fails on a truncated marker list,
+on a plant that is neither flagged at its box nor listed there, on a listing
+whose rule the totals count, on a report made with other pins or on another GDS, on a generator that
 no longer reproduces the committed GDS, and on any finding that is neither
 planted nor die-level density. The six die-level density findings (`M1.4`,
 `M2.4`, `M3.4`, `MT30.7`, `PL.8`, `DCF.1b`, one each over the whole extent) are
@@ -145,9 +150,11 @@ What the control adds to decision record 0001 section 5.2, from the deck code
 Not exercised by the control: `MSLOT3.2` to `MSLOT3.9` (slot-mark geometry; it
 draws no slot marks), `MT30.7` other than as the die-level density finding,
 `V1.2b` (the same code path as `V2.2b`, on Via1), and `DV.8` / `PL.9`
-(dualgate and poly, outside the thick-metal rules). The control shows the
-planted rule ids run and flag on this klt and KLayout; it does not show that
-any other rule ran to completion, so `coverage.known` stays `false`.
+(dualgate and poly, outside the thick-metal rules). The control shows that the
+planted geometries are flagged on this klt and KLayout. It does not show that
+any other rule ran to completion, or that a planted rule selects every
+violating geometry (see the `V2.2b` 4x4 case above), so `coverage.known` stays
+`false` and the zero findings on `buck.gds` stay just that.
 
 ## Native 30 kA deck: aborts (second attempt, 2026-11-06)
 
@@ -219,7 +226,7 @@ above.
 | Clean curated report, hashes match | Met (#176): `clean`, hashes above |
 | Claim quotes coverage fields verbatim | Done above, for the record only |
 | 30 kA family run to completion under pinned KLayout | Runs on released klt 0.10.0 but NOT clean: 6 density findings (run of record above); report coverage is `known: false` |
-| Negative control on violating variant | Done (#404), native deck: the 10 planted rule ids (`MT30.1a` to `MT30.6`, `MT30.8`, `MSLOT3.1`, `V2.2b`) are flagged at their boxes with the run of record's pins; `layout/test_negative_control.py` holds the committed report to the declaration. Shows the planted rules only; item 3 stays unmet |
+| Negative control on violating variant | Done (#404), native deck: the 10 planted rule ids (`MT30.1a` to `MT30.6`, `MT30.8`, `MSLOT3.1`, `V2.2b`) flagged their planted geometries with the run of record's pins; `layout/test_negative_control.py` holds the committed report to the declaration. The production run reported zero findings for those ids, execution unmeasured; item 3 stays unmet |
 | Method recorded | Done: curated deck + native deck run, pins above |
 | MT30.7 out-of-block | Listed as out-of-block per 0001 section 8 item 7 |
 | `klt signoff` item 3 `met` | Unmet; not attested |

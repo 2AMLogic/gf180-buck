@@ -2,9 +2,11 @@
 """Negative control for the PDK-native 30 kA DRC deck (T1 item 3, #23 / #404).
 
 Builds a small GDS in which every shape is a planted violation of one
-thick-top-metal rule, so the deck's silence on layout/buck.gds can be read as
-"checked and clean" rather than "never ran".  Each plant declares the rule id
-the deck is expected to report; the um box it was drawn in is measured from
+thick-top-metal rule, to show that the deck flags these planted geometries.
+It does not show that a rule ran on, or holds for, layout/buck.gds: the
+production run reported zero findings for the planted rule ids, with rule
+execution unmeasured.  Each plant declares the rule id the deck is expected to
+report; the um box it was drawn in is measured from
 the shapes it draws.  layout/test_negative_control.py holds the committed
 report (layout/drc/native-30k-negative-control.json) to that declaration.
 

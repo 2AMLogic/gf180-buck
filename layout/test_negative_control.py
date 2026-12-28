@@ -4,16 +4,22 @@ layout/drc/gen_negative_control.py draws one planted thick-top-metal
 violation per shape and declares the rule id and um box of each.  The native
 deck was run once on that GDS with the run of record's command options and
 pins, and the report is committed as layout/drc/native-30k-negative-control.json.
-These tests hold the committed report to the declaration, so the deck's
-silence on a rule at layout/buck.gds is a checked result, not a missing one:
+These tests hold the committed report to the declaration.  They show that the
+deck flagged the planted geometries.  They do not show that a rule ran on, or
+holds for, layout/buck.gds: the production run only reported zero findings for
+those rule ids, with rule execution unmeasured.
 
 - the generator still reproduces the committed GDS, and the report's input
   hash is that GDS;
 - the report was produced by the run of record's tools (klt, KLayout, PDK,
   deck content hash);
+- the report lists every marker it counts (a truncated report is rejected);
 - every planted violation is either flagged under its declared rule id at its
   box, or is declared "not shown to run" (none are, today);
-- a rule declared not shown to run has no finding anywhere;
+- a marker counts for a plant only if it lies in that plant's box (within
+  MARKER_SLACK_UM) and, when the report gives a polygon, the polygon itself
+  covers part of the box;
+- a rule declared not shown to run has no finding in the rule totals;
 - every finding is a planted violation or a die-level density finding.
 
 Needs the klayout Python module (the generator imports klayout.db); no PDK,
@@ -23,6 +29,8 @@ Run: python3 -m unittest discover -s layout -p 'test_*.py'
 (not `-I`: it drops the user site-packages directory, which is where a
 no-host-install klayout usually lives)
 """
+import collections
+import copy
 import hashlib
 import importlib.util
 import json
@@ -32,6 +40,8 @@ import sys
 import tempfile
 import unittest
 
+import klayout.db as db
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DRC = os.path.join(HERE, "drc")
 SCRIPT = os.path.join(DRC, "gen_negative_control.py")
@@ -39,6 +49,9 @@ GDS = os.path.join(DRC, "negative-control.gds")
 REPORT = os.path.join(DRC, "native-30k-negative-control.json")
 RUN_OF_RECORD = os.path.join(DRC, "native-30k-gf180mcuA.json")
 GDS_REPO_PATH = "layout/drc/negative-control.gds"
+# How far a marker may extend past its plant's box: enclosure markers (MT30.5)
+# reach 1 nm beyond the metal edge.  Far less than the gap between plants.
+MARKER_SLACK_UM = 0.1
 
 
 def sha256(path):
@@ -56,15 +69,87 @@ def _load_generator():
     return mod
 
 
-def _bbox_um(v, dbu):
-    """A finding's bbox in um, as (x0, y0, x1, y1)."""
-    b = v["bbox"]
-    return (b["left"] * dbu, b["bottom"] * dbu, b["right"] * dbu, b["top"] * dbu)
-
-
 def _overlaps(a, b):
     """Positive-area intersection of two um boxes."""
     return min(a[2], b[2]) > max(a[0], b[0]) and min(a[3], b[3]) > max(a[1], b[1])
+
+
+def _grown(box):
+    return (box[0] - MARKER_SLACK_UM, box[1] - MARKER_SLACK_UM,
+            box[2] + MARKER_SLACK_UM, box[3] + MARKER_SLACK_UM)
+
+
+def _marker_at(v, box, dbu):
+    """Whether finding v marks the plant drawn in box (um).
+
+    The whole marker must lie in the box, within MARKER_SLACK_UM, so a large
+    marker cannot be read as a hit for a plant it merely spans.  Plant boxes
+    are disjoint by more than the slack, so a marker belongs to one plant at
+    most.  When the report gives a polygon, the polygon (not its bounding box)
+    must also cover part of the plant's box.
+    """
+    b = v["bbox"]
+    bbox = (b["left"] * dbu, b["bottom"] * dbu, b["right"] * dbu, b["top"] * dbu)
+    g, eps = _grown(box), dbu / 2
+    if not (bbox[0] >= g[0] - eps and bbox[1] >= g[1] - eps
+            and bbox[2] <= g[2] + eps and bbox[3] <= g[3] + eps):
+        return False
+    if v.get("polygon") is None:
+        return _overlaps(bbox, box)
+    marker = db.Region(db.Polygon([db.Point(x, y) for x, y in v["polygon"]]))
+    plant = db.Region(db.Box(*[int(round(c / dbu)) for c in box]))
+    return (marker & plant).area() > 0
+
+
+def incomplete_report(report):
+    """Why the marker list is not the whole result (empty when it is)."""
+    problems = []
+    listed = collections.Counter(v["rule"] for v in report["violations"])
+    # klt sets the key only on a capped run (--max-violations).
+    if report.get("violations_truncated"):
+        problems.append("violations_truncated is set")
+    if report["violation_count"] != len(report["violations"]):
+        problems.append("violation_count %d, %d markers listed"
+                        % (report["violation_count"], len(report["violations"])))
+    for rule in sorted(set(listed) | set(report["rule_counts"])):
+        if listed[rule] != report["rule_counts"].get(rule, 0):
+            problems.append("%s: rule_counts %d, %d markers listed"
+                            % (rule, report["rule_counts"].get(rule, 0), listed[rule]))
+    return problems
+
+
+def unflagged_plants(report, plants):
+    """Planted (rule, plant) pairs that are neither marked nor declared."""
+    problems = []
+    for plant in plants:
+        for rule in plant["rules"]:
+            if rule in plant["not_shown_to_run"]:
+                if not plant["not_shown_to_run"][rule].strip():
+                    problems.append("%s: %s is declared not shown to run without a reason"
+                                    % (plant["name"], rule))
+            elif not any(v["rule"] == rule and _marker_at(v, plant["box"], report["dbu_um"])
+                         for v in report["violations"]):
+                problems.append("%s: no %s finding in the report at %s um, and %s is not declared "
+                                "not shown to run in gen_negative_control.NOT_SHOWN_TO_RUN"
+                                % (plant["name"], rule, plant["box"], rule))
+    return problems
+
+
+def stale_declarations(report, plants):
+    """Declarations of "not shown to run" for rules the rule totals count."""
+    return ["%s: %s is declared not shown to run but the report counts %d %s findings"
+            % (plant["name"], rule, report["rule_counts"][rule], rule)
+            for plant in plants for rule in plant["not_shown_to_run"]
+            if report["rule_counts"].get(rule, 0)]
+
+
+def unexplained_findings(report, plants, density):
+    """Findings that are neither die-level density nor a plant's marker."""
+    return ["%s at %s" % (v["rule"], v["bbox"])
+            for v in report["violations"]
+            if v["rule"] not in density
+            and not any(v["rule"] in p["rules"] and _marker_at(v, p["box"], report["dbu_um"])
+                        for p in plants)]
 
 
 class NegativeControlTests(unittest.TestCase):
@@ -83,8 +168,6 @@ class NegativeControlTests(unittest.TestCase):
             cls.report = json.load(fh)
         with open(RUN_OF_RECORD) as fh:
             cls.run_of_record = json.load(fh)
-        cls.findings = cls.report["violations"]
-        cls.dbu = cls.report["dbu_um"]
 
     @classmethod
     def tearDownClass(cls):
@@ -120,39 +203,24 @@ class NegativeControlTests(unittest.TestCase):
         self.assertEqual(self.report["environment"], self.run_of_record["environment"])
         self.assertEqual(self.report["native_deck"]["preludes"], self.run_of_record["native_deck"]["preludes"])
 
+    def test_report_lists_every_finding(self):
+        """A truncated marker list cannot back any statement about a rule."""
+        problems = incomplete_report(self.report)
+        self.assertEqual(problems, [], "\n".join(problems))
+
     def test_each_planted_violation_is_flagged_or_declared_not_shown(self):
         """Every planted rule id has a finding at the plant's box, or the plant
         declares it not shown to run with a reason.  A plant that is neither
         fails (#404)."""
-        problems = []
-        shown = []
         self.assertEqual(self.build.returncode, 0, self.build.stderr)
-        for plant in self.plants:
-            for rule in plant["rules"]:
-                if rule in plant["not_shown_to_run"]:
-                    if not plant["not_shown_to_run"][rule].strip():
-                        problems.append("%s: %s is declared not shown to run without a reason"
-                                        % (plant["name"], rule))
-                    continue
-                hits = [v for v in self.findings if v["rule"] == rule and _overlaps(_bbox_um(v, self.dbu), plant["box"])]
-                if hits:
-                    shown.append("%s: %s x%d" % (plant["name"], rule, len(hits)))
-                else:
-                    problems.append("%s: no %s finding in the report at %s um, and %s is not declared "
-                                    "not shown to run in gen_negative_control.NOT_SHOWN_TO_RUN"
-                                    % (plant["name"], rule, plant["box"], rule))
+        self.assertGreater(len(self.plants), 0)
+        problems = unflagged_plants(self.report, self.plants)
         self.assertEqual(problems, [], "\n".join(problems))
-        self.assertGreater(len(shown), 0)
 
     def test_not_shown_to_run_declarations_match_the_report(self):
-        """A rule declared not shown to run has no finding anywhere in the report;
+        """A rule declared not shown to run has no finding in the rule totals;
         one that fires makes the declaration stale."""
-        stale = []
-        for plant in self.plants:
-            for rule in plant["not_shown_to_run"]:
-                if any(v["rule"] == rule for v in self.findings):
-                    stale.append("%s: %s is declared not shown to run but the report has %d %s findings"
-                                 % (plant["name"], rule, self.report["rule_counts"].get(rule, 0), rule))
+        stale = stale_declarations(self.report, self.plants)
         self.assertEqual(stale, [], "\n".join(stale))
 
     def test_every_finding_is_a_planted_violation_or_die_level_density(self):
@@ -160,25 +228,52 @@ class NegativeControlTests(unittest.TestCase):
         finding is a density rule, or lies in a plant's box under a rule that
         plant declares."""
         density = set(self.gen.DENSITY_RULES)
-        unexplained = []
         self.assertEqual(self.build.returncode, 0, self.build.stderr)
-        for v in self.findings:
-            if v["rule"] in density:
-                continue
-            box = _bbox_um(v, self.dbu)
-            if not any(v["rule"] in p["rules"] and _overlaps(box, p["box"]) for p in self.plants):
-                unexplained.append("%s at %s" % (v["rule"], tuple(round(c, 3) for c in box)))
+        unexplained = unexplained_findings(self.report, self.plants, density)
         self.assertEqual(unexplained, [],
                          "findings that are neither planted nor die-level density:\n" + "\n".join(unexplained))
         for rule in sorted(density):
             self.assertIn(rule, self.report["rule_counts"], "die-level %s no longer reported" % rule)
 
     def test_planted_boxes_are_disjoint(self):
-        """One location, one plant: no plant's box overlaps another's, so a
-        finding at a box cannot be read as a hit for a neighbouring plant."""
+        """One location, one plant: no plant's box, grown by the marker slack,
+        overlaps another's."""
         for i, a in enumerate(self.plants):
             for b in self.plants[i + 1:]:
-                self.assertFalse(_overlaps(a["box"], b["box"]), "%s overlaps %s" % (a["name"], b["name"]))
+                self.assertFalse(_overlaps(_grown(a["box"]), _grown(b["box"])),
+                                 "%s overlaps %s" % (a["name"], b["name"]))
+
+    def test_truncated_report_is_rejected(self):
+        """A rule whose markers were all cut from the list is still counted, so
+        it cannot be declared not shown to run."""
+        report = copy.deepcopy(self.report)
+        report["violations"] = [v for v in report["violations"] if v["rule"] != "V2.2b"]
+        report["violations_truncated"] = True
+        plants = copy.deepcopy(self.plants)
+        for plant in plants:
+            if "V2.2b" in plant["rules"]:
+                plant["not_shown_to_run"] = {"V2.2b": "scratch"}
+        self.assertNotEqual(incomplete_report(report), [])
+        self.assertNotEqual(stale_declarations(report, plants), [])
+
+    def test_marker_spanning_plants_is_not_a_hit(self):
+        """One L-shaped marker above and left of both MT30.8 plants covers
+        neither, though its bounding box covers both; with or without the
+        polygon it is no hit and is unexplained."""
+        l_shape = [[250000, 50000], [250000, 80000], [510000, 80000], [510000, 75000],
+                   [255000, 75000], [255000, 50000]]
+        for polygon in (l_shape, None):
+            report = copy.deepcopy(self.report)
+            report["violations"] = [v for v in report["violations"] if v["rule"] != "MT30.8"]
+            report["violations"].append({
+                "rule": "MT30.8", "polygon": polygon,
+                "bbox": {"left": 250000, "bottom": 50000, "right": 510000, "top": 80000}})
+            report["violation_count"] = len(report["violations"])
+            report["rule_counts"]["MT30.8"] = 1
+            self.assertEqual(incomplete_report(report), [])
+            self.assertEqual(len(unflagged_plants(report, self.plants)), 2)
+            self.assertEqual(len(unexplained_findings(report, self.plants,
+                                                      set(self.gen.DENSITY_RULES))), 1)
 
 
 if __name__ == "__main__":
