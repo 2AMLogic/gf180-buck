@@ -130,9 +130,7 @@ def main(argv=None):
     rec = {
         "record": "simulated, not measured; pre-layout; spec R15 and the R6 no-trip clause",
         "environment": {**hdr,
-                        "report": {"file": os.path.basename(a.report), "status": rep.get("status"),
-                                   "backend": recordkit.backend_resolved(rep),
-                                   "remote": recordkit.remote_subset(rep)},
+                        "report": recordkit.report_env(rep, a.report, path_key="file"),
                         "corner_matrix": cm,
                         "files_sha256": recordkit.files_sha256(
                             HERE, ("bench.spice", "request_grid.json", "gen_requests.py"),
