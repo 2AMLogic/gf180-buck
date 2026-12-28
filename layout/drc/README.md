@@ -3,8 +3,11 @@
 **Item 3 is NOT met.** The curated deck is clean, and the native 30 kÅ deck, run
 on the pinned release `0.10.0`, reports six findings, all die-level density rules
 (`M1.4`, `M2.4`, `M3.4`, `MT30.7`, `PL.8`, `DCF.1b`, one each). Whether those
-apply to this block has not been ruled on, and the native negative control has
-not been run.
+apply to this block has not been ruled on (`MT30.7` excepted, decision record
+0001 section 8 item 7), and the native negative control has not been run.
+[Decision record 0013](../../spec/decision-records/0013-density-rule-scope.md)
+**proposes** the other five as chip-assembly rules; it is not ratified. **Item 3
+is still not met.** [`density.py`](density.py) reproduces the five ratios.
 
 ## Run of record
 
@@ -168,6 +171,8 @@ above.
    `M3.4`, `PL.8`, `DCF.1b`; `MT30.7` is already out-of-block per decision
    record 0001 section 8 item 7) apply at block level versus chip assembly
    against decision record 0001 section 8.
+   Proposed, not yet ratified:
+   [decision record 0013](../../spec/decision-records/0013-density-rule-scope.md).
 5. Run both decks to a clean result for whatever item 4 rules in block, run the
    negative control on a deliberately violating variant, and attest
    `klt signoff` item 3.
