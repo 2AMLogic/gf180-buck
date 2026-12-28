@@ -122,6 +122,8 @@ output there is 102 mV below the assumed 1.630 V.
 
 ## Item 9 inventory
 
-The bench is not yet listed in `manifests/item9-inventory.json`. Listing it needs a fresh
-`klt signoff --attest 9`, whose cold start refuses the PDK revision this host and the fleet ship
-(#345). Until then the inventory does not hash these files.
+The bench files and `sim/lib/test_soft_start_follower.py` are listed in
+[`manifests/item9-inventory.json`](../../manifests/item9-inventory.json). The evidence is
+[`manifests/item9-attestation.json`](../../manifests/item9-attestation.json), from a local cold
+start on the pinned PDK. The cold start runs the unit test but not this characterization grid,
+and it does not change the model revision recorded above.

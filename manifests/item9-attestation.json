@@ -3,14 +3,14 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 9,
-  "summary": "T1 item 9 (Testbenches shipped): 228/228 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 9 (Testbenches shipped): 246/246 attestation checks passed (klt signoff --attest)",
   "source": "manifests/item9-inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 228,
-    "passed_count": 228,
+    "check_count": 246,
+    "passed_count": 246,
     "checks": [
       {
         "check": "present",
@@ -358,6 +358,13 @@
       {
         "check": "present",
         "role": "testbench",
+        "path": "sim/lib/test_soft_start_follower.py",
+        "passed": true,
+        "content_hash": "sha256:8ce0ec90569140ef18711b7da7a9f476a5485b71ebcd8d64f66e452ea05a3698"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
         "path": "sim/lib/test_stressmeas.py",
         "passed": true,
         "content_hash": "sha256:a81237e1770fd34b427696794ecbb8531cc2e70ff8cc1d360473392981b3bb1e"
@@ -452,6 +459,62 @@
         "path": "sim/smoke/run.sh",
         "passed": true,
         "content_hash": "sha256:eed4cbe4f6db144f2a422584602a4daaaec17b7a3323ab4122e61d1eb2076192"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/soft-start-follower/bench.spice",
+        "passed": true,
+        "content_hash": "sha256:2a3841deff5a5580d40d2199621df8b0fe29f69306dc5dfd0484c3314ba4cc02"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/soft-start-follower/collect.py",
+        "passed": true,
+        "content_hash": "sha256:dd2055168e4bc46a37b9af3b70ba737a82812d9d46f98681f1567445ef951008"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/soft-start-follower/gen_requests.py",
+        "passed": true,
+        "content_hash": "sha256:00f19a6cfb1759a81bfcc01dcf75e8125f8ff4db262c8050192345a737754afb"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/soft-start-follower/matrix_control.json",
+        "passed": true,
+        "content_hash": "sha256:62575100872d6a7e6b61430ebadbe2162c0e9932a50ff49a2d6e95212ff01ff3"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/soft-start-follower/matrix_grid.json",
+        "passed": true,
+        "content_hash": "sha256:4b8b848c5f88ad1bab2c74f3738e90c91a1f3724719fb6fa32e9b9ab46ecbc7a"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/soft-start-follower/request_control.json",
+        "passed": true,
+        "content_hash": "sha256:7cba9994db71d4813b0eab666d4303f18cfa7984cce0acbdecca5eb068753d13"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/soft-start-follower/request_grid.json",
+        "passed": true,
+        "content_hash": "sha256:b0db62806af2b495624ae485b8ac383ca273e7367eb776e59f30dd5eb746075c"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/soft-start-follower/run.sh",
+        "passed": true,
+        "content_hash": "sha256:a94e82bf440046a6d5c2077c8c1423430b3aae4adcf4504a1837ebede7223152"
       },
       {
         "check": "present",
@@ -1153,6 +1216,13 @@
       {
         "check": "dependency_binding",
         "role": "testbench",
+        "testbench": "sim/lib/test_soft_start_follower.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
         "testbench": "sim/lib/test_stressmeas.py",
         "declared": 0,
         "passed": true
@@ -1245,6 +1315,62 @@
         "check": "dependency_binding",
         "role": "testbench",
         "testbench": "sim/smoke/run.sh",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start-follower/bench.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start-follower/collect.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start-follower/gen_requests.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start-follower/matrix_control.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start-follower/matrix_grid.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start-follower/request_control.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start-follower/request_grid.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start-follower/run.sh",
         "declared": 0,
         "passed": true
       },
@@ -1633,7 +1759,7 @@
         "path": "manifests/item9-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:f80d44951c9b119f3a5d853fb0c46e522ad8fcf2acdcc40e1f714c1794fe2752"
+      "content_hash": "sha256:81cbd4788c9678c03d8d56195555a1258a4bd97de934d8731617941b1e174021"
     }
   }
 }
