@@ -30,7 +30,6 @@ Run: python3 -m unittest discover -s layout -p 'test_*.py'
 no-host-install klayout usually lives)
 """
 import collections
-import copy
 import hashlib
 import importlib.util
 import json
@@ -152,6 +151,23 @@ def unexplained_findings(report, plants, density):
                         for p in plants)]
 
 
+def _fixture_marker(rule, box, polygon=None):
+    """A finding in klt's report shape; box and polygon are in 1 nm dbu."""
+    return {"rule": rule, "polygon": polygon,
+            "bbox": dict(zip(("left", "bottom", "right", "top"), box))}
+
+
+def _fixture_report(violations):
+    """A complete report holding violations, with totals to match."""
+    counts = collections.Counter(v["rule"] for v in violations)
+    return {"dbu_um": 0.001, "violations": violations,
+            "violation_count": len(violations), "rule_counts": dict(counts)}
+
+
+def _fixture_plant(name, box_um, rule):
+    return {"name": name, "box": box_um, "rules": [rule], "not_shown_to_run": {}}
+
+
 class NegativeControlTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -243,38 +259,42 @@ class NegativeControlTests(unittest.TestCase):
                 self.assertFalse(_overlaps(_grown(a["box"]), _grown(b["box"])),
                                  "%s overlaps %s" % (a["name"], b["name"]))
 
+
+class CheckerRegressionTests(unittest.TestCase):
+    """The checks above, run on reports and plants made up here, so that they
+    do not depend on which rules fired in the committed evidence."""
+
     def test_truncated_report_is_rejected(self):
         """A rule whose markers were all cut from the list is still counted, so
         it cannot be declared not shown to run."""
-        report = copy.deepcopy(self.report)
-        report["violations"] = [v for v in report["violations"] if v["rule"] != "V2.2b"]
+        plant = _fixture_plant("array", (0.0, 0.0, 10.0, 10.0), "V2.2b")
+        report = _fixture_report([_fixture_marker("V2.2b", (1000, 1000, 2000, 2000))])
+        self.assertEqual(incomplete_report(report), [])
+        report["violations"] = []
         report["violations_truncated"] = True
-        plants = copy.deepcopy(self.plants)
-        for plant in plants:
-            if "V2.2b" in plant["rules"]:
-                plant["not_shown_to_run"] = {"V2.2b": "scratch"}
+        plant["not_shown_to_run"] = {"V2.2b": "scratch"}
         self.assertNotEqual(incomplete_report(report), [])
-        self.assertNotEqual(stale_declarations(report, plants), [])
+        self.assertNotEqual(stale_declarations(report, [plant]), [])
 
     def test_marker_spanning_plants_is_not_a_hit(self):
-        """One L-shaped marker above and left of both MT30.8 plants covers
-        neither, though its bounding box covers both; with or without the
-        polygon it is no hit and is unexplained."""
-        l_shape = [[250000, 50000], [250000, 80000], [510000, 80000], [510000, 75000],
-                   [255000, 75000], [255000, 50000]]
+        """One L-shaped marker above and left of two plants covers neither,
+        though its bounding box covers both; with or without the polygon it is
+        no hit and is unexplained."""
+        plants = [_fixture_plant("first", (10.0, 0.0, 20.0, 10.0), "MT30.8"),
+                  _fixture_plant("second", (30.0, 0.0, 40.0, 10.0), "MT30.8")]
+        inside = _fixture_report([
+            _fixture_marker("MT30.8", (12000, 2000, 13000, 3000)),
+            _fixture_marker("MT30.8", (32000, 2000, 33000, 3000))])
+        self.assertEqual(unflagged_plants(inside, plants), [])
+        self.assertEqual(unexplained_findings(inside, plants, set()), [])
+        l_shape = [[0, 0], [0, 30000], [50000, 30000], [50000, 25000],
+                   [5000, 25000], [5000, 0]]
         for polygon in (l_shape, None):
-            report = copy.deepcopy(self.report)
-            report["violations"] = [v for v in report["violations"] if v["rule"] != "MT30.8"]
-            report["violations"].append({
-                "rule": "MT30.8", "polygon": polygon,
-                "bbox": {"left": 250000, "bottom": 50000, "right": 510000, "top": 80000}})
-            report["violation_count"] = len(report["violations"])
-            report["rule_counts"]["MT30.8"] = 1
+            report = _fixture_report(
+                [_fixture_marker("MT30.8", (0, 0, 50000, 30000), polygon)])
             self.assertEqual(incomplete_report(report), [])
-            self.assertEqual(len(unflagged_plants(report, self.plants)), 2)
-            self.assertEqual(len(unexplained_findings(report, self.plants,
-                                                      set(self.gen.DENSITY_RULES))), 1)
-
+            self.assertEqual(len(unflagged_plants(report, plants)), 2)
+            self.assertEqual(len(unexplained_findings(report, plants, set())), 1)
 
 if __name__ == "__main__":
     unittest.main()
