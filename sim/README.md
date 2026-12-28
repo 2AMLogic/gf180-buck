@@ -265,6 +265,17 @@ and 1.53 V, over C-full and the 2.97-3.63 V control rail, driving the amplifier 
 measures the follower's settled error for decision record 0008 section 7.2 and grades no spec row.
 See [`soft-start-follower/README.md`](soft-start-follower/README.md).
 
+## Oscillator alone (row R7)
+
+```
+sim/osc-freq/run.sh    # trim sweep, step check, negative control and 45-unit grid through `klt sim` on the batch fleet
+```
+
+`osc_ramp` standalone: frequency over 100 cycles against 1.7 - 2.3 MHz on 5 process x 3 T x control rail
+2.97 / 3.30 / 3.63 V at one trim code, plus the eight-code range at the typical point. It grades the
+oscillator only, **not** the closed-loop R7 row on V(sw): ideal `IBIAS`, no per-part trim, no power
+stage. See [`osc-freq/README.md`](osc-freq/README.md).
+
 ## Shared bench harness
 
 The five closed-loop benches -- `steady-state`, `current-limit`, `device-stress`, `load-step`,
