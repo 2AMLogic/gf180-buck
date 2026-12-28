@@ -96,13 +96,17 @@ is raised. It does not rule on the manual's local active-density requirement `DC
 If this block is taped out on its own, this project is the integrator and these are part of die
 completion ([`../../ROADMAP.md`](../../ROADMAP.md)); no issue tracks that work today.
 
+The three metal targets are strict: the rule text says `>30%`, so design to more than 30 %. The
+deck is looser than its own text and flags only a value **below** 30 %, so a die at exactly 30 %
+produces no finding and still does not meet the rule.
+
 For every rule below: draw the final die outline, place all blocks, generate fill, then run the
 native deck (density **and** dummy-fill decks) on the assembled GDS. The die-level ratio must be
 read from that run, not from this record.
 
 | Rule | Integrator action |
 |---|---|
-| `M1.4` | Bring Metal1 + Metal1 dummy to at least 30 % of the die (manual 13.3; `libs.tech/klayout/tech/scripts/fill_metal.rb`) |
+| `M1.4` | Bring Metal1 + Metal1 dummy to more than 30 % of the die (manual 13.3; `libs.tech/klayout/tech/scripts/fill_metal.rb`) |
 | `M2.4` | The same for Metal2 |
 | `M3.4` | The same for Metal3, which is also MetalTop: meet `MT30.7` with the same fill, at the thick-metal dummy spacing (`DM.2c`, 2.0 µm) |
 | `PL.8` | Bring Poly2 + dummy Poly2 to at least 14 % (manual 13.2; `fill_poly2.rb`) |
@@ -114,19 +118,31 @@ Two constraints specific to this block:
   block adds capacitance near the switch node and the gate buses. The integrator must either
   exclude it (`NDMY` for COMP, `PMNDMY` for Poly2 and metal) and make up the density elsewhere, or
   re-extract with the fill and re-run the post-layout rows (R9, R10, switching behaviour).
-- **The stock fill script is a starting point, not evidence.** A trial on a scratch copy of this
-  block at its current outline (`klayout -zz -r fill_all.rb -rd input=... -rd output=...`;
-  `-rd threads=N` raises a `TypeError` in this PDK revision) gave `M1` 37.7 %, `M2` 35.4 %,
-  `M3` 43.3 %, `PL` 45.1 %, `DCF` 36.6 % (merged areas, `density.py <filled.gds>`, which exits
-  non-zero there because no value is below threshold). So the thresholds are reachable by fill at
-  this outline. The native `density`, `dummy_comp`, `dummy_poly2`, `dummy_metal1`–`3` and
-  `dummy_exclude` decks reported 0 violations on that stream. It was **not** run through the other
-  native decks, was not extracted and is not committed.
-- **Do not take a near-threshold ratio from the deck's log on a filled die.** On that stream the
-  deck logged `M1` 39.4 %, `M2` 36.9 %, `M3` 44.8 %, `PL` 48.8 %, `DCF` 39.6 %. Each equals drawn
-  area plus the sum of the dummy shapes **without merging their overlaps**, so overlapping fill is
-  counted twice. A die could pass the deck while its merged density is below the minimum; check the
-  merged value too.
+- **The stock fill script does not give compliant fill on this stack.** `fill_metal.rb` spaces
+  Metal3 dummies at 1.2 µm and keeps 2.0 µm for Metal5, but the thick top metal here is Metal3,
+  which needs 2.0 µm (`DM.2c`). The native `dummy_metal3` deck checks only 0.98 µm (`DM3.2b`), so
+  **a zero count from it does not establish `DM.2c`**. Generate 3LM fill with Metal3 spaced at
+  2.0 µm, and check that spacing independently of the deck.
+- **Density trials at this outline** (scratch copies, not committed, not extracted, not run through
+  the other native decks). Coverage below is merged area, from `density.py <filled.gds>`:
+
+  | Fill | `M1` | `M2` | `M3` | `PL` | `DCF` | Metal3 dummy spacing under 2.0 µm (KLayout `space_check` on 42/4) |
+  |---|---|---|---|---|---|---|
+  | Stock `fill_all.rb` | 37.7 % | 35.4 % | 43.3 % | 45.1 % | 36.6 % | **violated** (1 127 165 edge pairs; none under 0.98 µm) |
+  | Metal3 at 2.0 µm, 3LM | 37.7 % | 35.4 % | 31.4 % | 45.1 % | 36.6 % | none, to other dummies or to drawn Metal3 |
+
+  The first row measures density only and is not compliant fill. The second changes two lines of a
+  copy of `fill_metal.rb` (`do_layers` to `Metal1`–`Metal3`, and `"Metal3" => 2`); run as
+  `klayout -zz -r fill_all.rb -rd input=... -rd output=...` (`-rd threads=N` raises a `TypeError`
+  in this PDK revision). So the thresholds are reachable with thick-top spacing at this outline,
+  with 1.4 points of margin on Metal3. On that second stream the native `dummy_metal3` deck
+  reported 0 violations. A combined `density` and dummy-fill run on it was stopped on time during
+  the `DM1` rules, so **the other dummy-fill decks have no completed result for it**.
+- **Do not take a near-threshold ratio from the deck's log on a filled die.** On the stock-filled
+  stream the deck logged `M1` 39.4 %, `M2` 36.9 %, `M3` 44.8 %, `PL` 48.8 %, `DCF` 39.6 %, and on
+  the 2.0 µm stream `M3` 32.0 % against 31.4 % merged. The deck adds drawn and dummy areas
+  **without merging overlapping dummy shapes**, so overlapping fill is counted twice. A die could
+  pass the deck while its merged density is below the minimum; check the merged value too.
 
 ## 6. What ratification would and would not do
 
