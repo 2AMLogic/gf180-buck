@@ -40,6 +40,12 @@ klt signoff --attest 1 --inventory design/inventory-item1.json \
     -o manifests/item1-attestation.json
 ```
 
+Both `netlist.sh` commands need the pinned PDK revision. On a worker whose
+gf180mcu install is another revision (`sim/env.sh` refuses it with
+`PDK_MISMATCH`), run the one-line `sim/setup-pdk.sh` invocation from
+[`../sim/README.md`](../sim/README.md#pinned-pdk-on-a-worker-that-ships-another-revision)
+first.
+
 Copy the full `sha256:`-prefixed value printed by the following command into
 `evidence["1"].content_hash` in `manifests/gf180-buck.json`. It covers the
 inventory and its listed files.
