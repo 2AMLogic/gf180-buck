@@ -3,14 +3,14 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 9,
-  "summary": "T1 item 9 (Testbenches shipped): 276/276 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 9 (Testbenches shipped): 322/322 attestation checks passed (klt signoff --attest)",
   "source": "manifests/item9-inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 276,
-    "passed_count": 276,
+    "check_count": 322,
+    "passed_count": 322,
     "checks": [
       {
         "check": "present",
@@ -120,6 +120,160 @@
       {
         "check": "present",
         "role": "testbench",
+        "path": "sim/clk-step/collect.py",
+        "passed": true,
+        "content_hash": "sha256:8db48b2d9769423a4e9ed7cba8017543c478368fbb524cffd30b96fd340c7dc9"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/deck_bench.spice",
+        "passed": true,
+        "content_hash": "sha256:ad91273128f80a22380e4636aa4da2cd133636bbaae1856090977dac2b833698"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/deck_mid.spice",
+        "passed": true,
+        "content_hash": "sha256:edef60ca51ce99fee66b303747ad7ede9cf8752cb0d5354f7ab3eb4202a3024f"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/deck_strict.spice",
+        "passed": true,
+        "content_hash": "sha256:143cd4f0e82b5a5a8ec5b13d056f2d01295ff76e7c9c2c7241b31bcc7a207291"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/deck_tight.spice",
+        "passed": true,
+        "content_hash": "sha256:a6e1b391f43a7c15f8fa6a9ec2bd655f2775d6b81a2e91ff0f472c49ca1ee93d"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/deck_tighter.spice",
+        "passed": true,
+        "content_hash": "sha256:9c52e0beacc2d59eebfc6c5586e6f598a88a10397b3bb3d619b12ef40c615107"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/gen_requests.py",
+        "passed": true,
+        "content_hash": "sha256:7bbd0bc929f53b331b67c447847c5bfbdb501f1be8115abfa2e374ec797e0d02"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_bench_full.json",
+        "passed": true,
+        "content_hash": "sha256:02747e10869fc4135c67ee3ea8f661f87e63ef3c080eead06dc08551c024bdcd"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_bench_short.json",
+        "passed": true,
+        "content_hash": "sha256:70f55955137eb438cbadc987c9f53480b57d39caa385ac491b334a572ab7073d"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_fine_full.json",
+        "passed": true,
+        "content_hash": "sha256:f2cabb96c3d6b12fb4f4585a2a2bd8f92cf9a27fc5af2bdff6d011c1515e226b"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_fine_short.json",
+        "passed": true,
+        "content_hash": "sha256:5ff405cfb6d5d3516b18a708154ec662c3204e1fa8cc52e9da025fc25c377aae"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_mid_full.json",
+        "passed": true,
+        "content_hash": "sha256:07887aab87d42f0adda6b226167d7ba8a66d6447e64718d917c654029f9b6910"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_mid_short.json",
+        "passed": true,
+        "content_hash": "sha256:84f13344120638550e2c12f9e5b0ccc14d871da8c1ea27027f0ed4e64415c112"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_ref_full.json",
+        "passed": true,
+        "content_hash": "sha256:5465446d231beda64c59d351bb877fc4b49bf1ea69b9973333934603de8118f1"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_ref_short.json",
+        "passed": true,
+        "content_hash": "sha256:6ed63da5657d9b1e30834eea09c88928290c52224af0643522493b04fdd32835"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_step_full.json",
+        "passed": true,
+        "content_hash": "sha256:2d81fce9a475db0b918d4f87d16125cd685e7ddfd527d4c526fe0afaccec14f2"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_step_short.json",
+        "passed": true,
+        "content_hash": "sha256:9110a630f7d91c74c0cd293deaf08aa47fc8d2157c350ce373a84e4bca338a17"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_strict_short.json",
+        "passed": true,
+        "content_hash": "sha256:34b4b97eb55f23ee8fd9dedbdab550c7cbff327a42dbae62568e999447888a24"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_tol_full.json",
+        "passed": true,
+        "content_hash": "sha256:f4d7f318feda32ca8bd4cf56d84dd29a77d49258d442e43d5fc7114202233199"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_tol_short.json",
+        "passed": true,
+        "content_hash": "sha256:958ef368ffe67cc18aa002dcd743c0b08ea7ac0f6c7b9333bb9ef997d8cc3a5b"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_vfine_short.json",
+        "passed": true,
+        "content_hash": "sha256:cf11be70de41bd7f3bc1102b8c34d082401099072a7bfc345a6fc7a08c9f0453"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/run.sh",
+        "passed": true,
+        "content_hash": "sha256:df1ff2f324c61546964202c69983b73f8839e9f9d1506f3c455f3d7cc0d64ffe"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
         "path": "sim/cold-start.sh",
         "passed": true,
         "content_hash": "sha256:aa317f49fe5da601eec1336e6106d5e1dca47168275be8b076e61d0a1d7a38c0"
@@ -136,7 +290,7 @@
         "role": "testbench",
         "path": "sim/current-limit/collect.py",
         "passed": true,
-        "content_hash": "sha256:b78c3f7d31d375f6f128930642b87beb9613444d6b045381d943e30fcc3edd54"
+        "content_hash": "sha256:4de0d8e7d237e007dd746753f6e4aacabdaff4d05887e522f8a8194b49575c77"
       },
       {
         "check": "present",
@@ -304,7 +458,7 @@
         "role": "testbench",
         "path": "sim/lib/rawgrade.py",
         "passed": true,
-        "content_hash": "sha256:9a224a51bf42a4c4ef94ea4a39ccf4be6671617caa5c8b52e56b37700a013c45"
+        "content_hash": "sha256:4ddd188546db4c3f6540662be095f7f4c45d135430d6b620dbf1a9bfec22d4cf"
       },
       {
         "check": "present",
@@ -326,6 +480,13 @@
         "path": "sim/lib/test_buckmeas.py",
         "passed": true,
         "content_hash": "sha256:a9e16e39cabaa7bbd967174abd1b84cd9bd7727d6c488e412268b51e4d7b1dd5"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/lib/test_clk_step.py",
+        "passed": true,
+        "content_hash": "sha256:afef34141060283c1590369ef0892de0d508b27ab0cb376f3e7c8c2ee8cc1e9f"
       },
       {
         "check": "present",
@@ -395,7 +556,7 @@
         "role": "testbench",
         "path": "sim/load-step/collect.py",
         "passed": true,
-        "content_hash": "sha256:53c2f8a25a6291f4c763d47c55480fdf1801c58b3b76b57d33d0668f3476f714"
+        "content_hash": "sha256:77ee0178f1214a644a2786e2f68b1a9a920d6d0cd720fa74ed27d5bdd1fa0644"
       },
       {
         "check": "present",
@@ -829,7 +990,7 @@
         "role": "testbench",
         "path": "sim/steady-state/collect.py",
         "passed": true,
-        "content_hash": "sha256:ecff2f018d880aba2f729bac640a7de75c657cd486a2fdf88022c2a4d6904891"
+        "content_hash": "sha256:f2505dae175648bcc2b365507f5471f5b47421292f576d1af4bb95d42632c4a4"
       },
       {
         "check": "present",
@@ -1083,6 +1244,160 @@
       {
         "check": "dependency_binding",
         "role": "testbench",
+        "testbench": "sim/clk-step/collect.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/deck_bench.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/deck_mid.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/deck_strict.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/deck_tight.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/deck_tighter.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/gen_requests.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_bench_full.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_bench_short.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_fine_full.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_fine_short.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_mid_full.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_mid_short.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_ref_full.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_ref_short.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_step_full.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_step_short.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_strict_short.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_tol_full.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_tol_short.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_vfine_short.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/run.sh",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
         "testbench": "sim/cold-start.sh",
         "declared": 0,
         "passed": true
@@ -1287,6 +1602,13 @@
         "check": "dependency_binding",
         "role": "testbench",
         "testbench": "sim/lib/test_buckmeas.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/test_clk_step.py",
         "declared": 0,
         "passed": true
       },
@@ -1969,7 +2291,7 @@
         "path": "manifests/item9-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:22be1b6f74d9da16b1df44002404b1a74aeba59257af40198ff01b89a78b6d1d"
+      "content_hash": "sha256:4ae0d7cf5c2e321ebc4554df37986c7cb470dcdc17a4195732655d6bfed0837f"
     }
   }
 }
