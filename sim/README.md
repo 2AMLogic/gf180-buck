@@ -19,32 +19,39 @@ Simulation environment and benches. Results are **simulated**, never measured.
 
 ## Cold start
 
-The one cold-start command (T1 item 9) runs three of the benches the attestation
-covers and their unit tests, and exits 0 only if all of those pass. It is not a
-pass of every attested bench: the rest are hashed in
-`manifests/item9-inventory.json` but not run by the cold start (see below).
+The one cold-start command (T1 item 9) runs two of the benches the attestation
+covers (the smoke and ideal-buck benches) and their unit tests, and exits 0 only
+if all of those pass. It is not a pass of every attested bench: the rest are
+hashed in `manifests/item9-inventory.json` but not run by the cold start (see
+below).
 
 ```
 source sim/env.sh && sim/cold-start.sh
 ```
 
 In order: the smoke bench, the ideal-buck bench, `python3 -m unittest discover sim/lib`,
-the `design/averaged` unit tests, then `design/averaged/run.sh`. The last step sends
-its 162-point grid to the Spot batch fleet through `klt sim`; the request's own
-`batch.capacity_wait_s = 600` (written by `gen_request.py` from `sim/lib/genkit.py`)
-re-launches a launch the fleet refuses for capacity with backoff for up to
-600 s; a submit that still fails exits non-zero and so fails this script, and there
-is no local-grid fallback. Needs `klt` on `PATH`, at the
-version pinned in `.github/workflows/signoff.yml` (currently 0.9.0: the fleet runner
-refuses a client whose version differs from its own, `batch_runner_version_mismatch`),
-in a throwaway environment, not a host install.
+then the `design/averaged` unit tests. It needs the pinned PDK, ngspice, `jq` and
+`python3`; no `klt` and no batch-fleet credential. The 162-point averaged-model
+grid is not part of it (issue #328): the inventory hashes it and
+`design/averaged/run.sh` runs it on its own, through `klt sim` on the Spot batch
+fleet, so that command needs `klt` on `PATH` at the version pinned in
+`.github/workflows/signoff.yml` and `manifests/item9-inventory.json`
+(currently 0.10.0: the fleet runner refuses a client whose version differs
+from its own, `batch_runner_version_mismatch`), in a
+throwaway environment, not a host install (see `design/README.md`, "Run it").
+When the fleet runner moves to a newer klt, the pin has to follow to that
+released client version and the same evidence checks re-run
+(`manifests/README.md`, "CI").
 Each bench records its evidence append-only under its `records/`; never edit
 or delete a record. The smoke bench writes a record only when its evidence is
 new (issue #180: identical simulator, PDK, model file, deck sha256 and printed
-numbers as the newest record skip the write, failing open); the other benches
-append one record per run. Commit only the records a PR intends.
+numbers as the newest record skip the write, failing open), and so does the
+ideal-buck bench (issue #257: identical simulator, deck and params sha256,
+settled flag, stop time and every result number as the newest record -- all
+but the repo commit and the UTC stamp -- skip the write, failing open); the
+other benches append one record per run. Commit only the records a PR intends.
 
-Attest it (needs the PDK, ngspice and the fleet, so this is local-only):
+Attest it (needs the PDK and ngspice, so this is local-only):
 
 ```
 klt signoff --attest 9 --inventory manifests/item9-inventory.json \
@@ -59,16 +66,24 @@ That skip is not a pass of the cold start. A bench added without being listed in
 the inventory is not caught: the PR adding it must edit
 `manifests/item9-inventory.json` and re-attest. The inventory hashes every bench
 file under `sim/`, `design/averaged/` and `design/smoke/`; the cold start itself
-runs only the smoke, ideal-buck and averaged benches, and the other benches'
-evidence is their own append-only `records/`. The envelope carries the pins
-from the inventory.
+runs only the smoke and ideal-buck benches, and the other benches' evidence (the
+averaged grid's included) is their own append-only `records/`. The envelope
+carries the pins from the inventory.
 
-The pins record the toolchain the dispatch hosts provided at attestation time,
-and they are declarative: `klt signoff --attest` transcribes a pin into a
-passing check without comparing it against the host it runs on, so a stale or
-invalid pin cannot fail the attestation. For any individual recorded number the
-authority is the `simulator` / `ngspice` field in that number's own record,
-never the pin.
+Use the exact released client pin to produce the envelope. Since klt 0.10.0,
+`--attest 9` and `--check` compare `pins.tools.klt` with the full running
+client version. A known mismatch fails the `tool_version` check (exit 3). A
+build whose version contains `+unknown` passes that check with
+`unverifiable: true`, which leaves the version match unconfirmed. The grid run
+(`design/averaged/run.sh`) verifies fleet runner compatibility.
+
+Item 9 also validates the shape of the tool and PDK pins. For this inventory,
+the tool names and values and the PDK name and revision must be non-empty
+strings. An empty `pins.tools.python3`, for example, fails the tools check.
+The `ngspice`, `python3` and `jq` versions and the PDK name and revision are
+recorded as declared, without comparison to the host by those pin checks.
+The cold start checks the installed PDK through `sim/env.sh`. For an individual
+result, use the `simulator` / `ngspice` field in its own record.
 
 The smoke bench alone:
 
@@ -119,9 +134,15 @@ restates the run length, step and window.
 devices), external parts P-T and the §0.3 typical package at 2 wires per net,
 Vin 5 V, D = 0.36, 2 MHz, 250 mA, then a 250 -> 450 mA step. It is open loop
 and is **not** a claim against any spec row. `params.json` is the single
-source for the deck and the module; `run.sh` writes
+source for the deck and the module; `run.sh` appends
 `records/<UTC>-<sha>.json` naming the ngspice version, the deck and params
-sha256, the stop time and the step. Bench assumptions the spec does not name
+sha256, the stop time and the step, only when the newest record does not
+already carry this run's evidence (everything but the repo commit and the UTC
+stamp; anything unparseable or incomplete on either side writes, issue #257)
+— a re-run with unchanged evidence prints
+`run.sh: unchanged since <record>; no new record`. A run that did not settle
+is recorded when its evidence is new and fails the run either way. Bench
+assumptions the spec does not name
 (die-side decoupling, a damping resistor in series with the winding
 capacitance, omitted pad capacitance, 3 ns dead time with body diodes) are
 commented in `buck.spice`.
@@ -145,7 +166,7 @@ commented in `buck.spice`.
   with `KLT_SIM_BACKEND=batch`, as on a dispatch worker) so the flag is
   accepted; `--batch-set` is itself always backend `batch` ("Always
   backend `batch`; never falls back to local ngspice", `klt sim --help` on
-  0.9.0).
+  0.9.0 and on the pinned 0.10.0).
 - `lib/pdk_env.sh` is adopted from `2AMLogic/gf180-sram` by pinned reference;
   see [`../reuse.lock.json`](../reuse.lock.json).
 
@@ -159,6 +180,18 @@ Real `gate_drive` into the real `power_stage` (netlists from `design/netlists/`)
 typical process, 27 °C, Vin 5.0 V, 0.5 A DC sink on SW. Writes a new append-only
 `sim/dead-time/records/<UTC>-<sha>.json`. Simulated, not measured; not a corner
 run. See `design/README.md`.
+
+## Soft-start follower at the 1.50 V reference
+
+```
+sim/soft-start-follower/run.sh    # one 2-unit control + one 135-unit grid, both through `klt sim` on the batch fleet
+```
+
+The transistor-level `soft_start` standalone, its reference input on an ideal source at 1.47, 1.50
+and 1.53 V, over C-full and the 2.97-3.63 V control rail, driving the amplifier input directly
+(2 pF). A 1.20 V control on each existing smoke load reproduces the published endpoints. It
+measures the follower's settled error for decision record 0008 section 7.2 and grades no spec row.
+See [`soft-start-follower/README.md`](soft-start-follower/README.md).
 
 ## Shared bench harness
 
@@ -211,7 +244,9 @@ not cover its declared corner set exactly once -- a resumed or re-pointed `--rep
 report collected from the wrong outdir, surfaces here. Per-corner verdicts are recorded but never
 gate on their own: `out_of_bounds` is every corner whose klt status is `fail`, so klt's own
 `complete` flag and exit status fold a legitimately failing corner in and are not a coverage
-verdict -- a bench that correctly records a failing corner still exits 0.
+verdict -- a bench that correctly records a failing corner still exits 0. The device-stress rows read
+the same verdict into the record: R2 and R14 report `corner_set_complete` only when the report covers
+the full grid exactly once, so clean units on an incomplete grid are `not_demonstrated`, never `pass`.
 
 ## Steady-state bench (rows R4, R6, R7, R8, R9/R10 pre-layout, R11)
 
@@ -310,7 +345,8 @@ python3 -I sim/device-stress/collect.py --report ctyp.json --set ctyp   # writes
 ```
 
 The collector checks the report against `matrix_<set>.json` for the named `--set` -- see
-"Corner-matrix coverage check" above.
+"Corner-matrix coverage check" above -- and both rows read that verdict: `corner_set_complete` only
+on exact coverage of the full grid.
 
 One closed-loop `buck_top` run per (corner, load) serves both rows; `collect.py` writes
 `sim/device-stress/records/<UTC>-<sha>.json` (R2) and `sim/dead-time/records/<UTC>-<sha>-top.json` (R14).

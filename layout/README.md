@@ -15,7 +15,7 @@ PDK variant `gf180mcuA` (3LM, 30 kÅ MetalTop; MetalTop is Metal3, 42/0).
 ## Test
 
 From the repository root (needs the `klayout` Python module; no host installs).
-About 30 s — the first test regenerates the whole layout:
+About 2 minutes (several tests run the whole checker on a mutant stream):
 
 ```
 python3 -m unittest discover -s layout -p 'test_*.py'
@@ -54,6 +54,9 @@ divider, not these devices).
   trunks: VIN (62 µm drawn, 60 net), SW (126 / 120), GND (94 / 90). Slots are
   `Metal3_Slot` marks (42/3), 2 µm wide, 30 µm of metal between, 250 µm long,
   staggered; Metal3 itself is solid.
+- Via1 and Via2 are 0.26 um at 0.62 um pitch (0.36 um space, required in
+  arrays of 4x4 or more); Via2 is inset 0.12 um for MetalTop enclosure. A
+  strap clipped by the row end to less than two via columns is not drawn.
 - Two 80 µm `Pad` sites per power net on the trunk tails (R19); gate buses
   `GH`/`GL` on Metal2; body-tie strips with Metal2 to the trunks.
 

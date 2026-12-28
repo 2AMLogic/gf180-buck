@@ -107,16 +107,18 @@ not reached.
 Every result on `main` is simulated, never measured. Run from the repository
 root; prerequisites (ngspice, jq, the pinned gf180mcuD PDK install) are in
 [`sim/README.md`](sim/README.md). Records are append-only evidence under each
-command's `records/` directory; the smoke bench writes one only when its
-evidence is new (issue #180), the other benches one per run.
+command's `records/` directory; the smoke bench (issue #180) and the
+ideal-switch buck bench (issue #257) write one only when their evidence is
+new, the other benches one per run.
 
 | Result | Cold-start command | Record |
 |---|---|---|
-| Cold start (T1 item 9): smoke bench, ideal-switch buck bench, `sim/lib` and `design/averaged` unit tests, averaged-model grid (batch fleet) | `source sim/env.sh && sim/cold-start.sh` | `sim/smoke/records/`, `sim/buck-ideal/records/`, `design/averaged/records/` |
+| Cold start (T1 item 9): smoke bench, ideal-switch buck bench, `sim/lib` and `design/averaged` unit tests | `source sim/env.sh && sim/cold-start.sh` | `sim/smoke/records/`, `sim/buck-ideal/records/` |
 | Toolchain smoke (one `.op` + short `.tran`, typical corner) | `sim/smoke/run.sh` | `sim/smoke/records/` |
 | Ideal-switch buck bench (open loop, not a spec claim) | `sim/buck-ideal/run.sh` | `sim/buck-ideal/records/` |
 | Dead-time smoke (real gate drive into the power stage, one operating point + no-dead-time control) | `sim/dead-time/run.sh` | `sim/dead-time/records/` |
 | Controller-block smoke (six benches, single corner) | `design/smoke/run.sh --record` | `design/smoke/records/` |
+| Soft-start follower at the 1.50 V reference (block-level 135-unit `klt sim` grid + 1.20 V control, batch fleet; no spec row) | `sim/soft-start-follower/run.sh` | `sim/soft-start-follower/records/` |
 | Averaged-model loop gain (162-point `klt sim` grid, batch fleet) | `design/averaged/run.sh` | `design/averaged/records/` |
 | Steady-state, load-step, soft-start, current-limit and device-stress benches | batch-fleet pipeline (`gen_requests.py` → `klt sim --batch-set` → `collect.py` per bench) — see the per-bench sections of [`sim/README.md`](sim/README.md) | `sim/steady-state/records/`, `sim/load-step/records/`, `sim/soft-start/records/`, `sim/current-limit/records/`, `sim/device-stress/records/` |
 
@@ -136,7 +138,7 @@ reproducible and nothing in this repository claims them.
 The tier verdict itself is re-graded, not hand-read:
 
 ```
-uvx --from "klayout-tools==0.9.0" klt signoff \
+uvx --from "klayout-tools==0.10.0" klt signoff \
     --manifest manifests/gf180-buck.json \
     --tiers-doc manifests/design-evidence-tiers.md --format json
 ```

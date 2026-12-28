@@ -35,9 +35,11 @@ GM >= 10 dB. Failing points are reported as failures.
     design/averaged/run.sh                      # sweep -> extract -> records/<utc>-<hash>.json
     python3 -m unittest discover design/averaged   # extraction unit tests (no simulator needed)
 
-`run.sh` regenerates the request and submits it with `klt sim`; on a dispatch
-worker `KLT_SIM_BACKEND=batch` sends the grid to the Spot batch fleet, and
-`run.sh` defaults to `batch` otherwise. The request's own
+The grid is not run by the item-9 cold start (`sim/cold-start.sh`, issue #328):
+`manifests/item9-inventory.json` hashes its files, and this is the one command
+that runs it. `run.sh` regenerates the request and submits it with `klt sim`; on
+a dispatch worker `KLT_SIM_BACKEND=batch` sends the grid to the Spot batch fleet,
+and `run.sh` defaults to `batch` otherwise. The request's own
 `batch.capacity_wait_s = 600` (written by `gen_request.py` from
 `sim/lib/genkit.py`) re-launches a launch the vCPU-budgeted fleet refuses
 (`batch_no_capacity` / `batch_concurrency_cap`) with jittered
@@ -59,20 +61,21 @@ reaches -180 inside 100 Hz - 20 MHz.
 
 ### Status of the sweep record
 
-29 full 162-point records are committed in `averaged/records/` (simulated, not
+40 full 162-point records are committed in `averaged/records/` (simulated, not
 measured), all with the same `results_sha256` `781e1a29003df405`: re-runs on the
 Spot batch fleet reproduced the numbers to the printed precision. The newest ran
-on runner klt 0.9.0 and ngspice 47 (older ones on klt 0.8.0 / ngspice 46). The
-earlier batch blocker (runner image on klt 0.7.0, klayout-tools#3676) is
-resolved: the runner now reports every required feature supported.
+on runner klt 0.10.0 and ngspice 47 (older ones on klt 0.8.0 / ngspice 46
+and klt 0.9.0 / ngspice 47). The earlier batch blocker (runner image on klt 0.7.0,
+klayout-tools#3676) is resolved: the runner now reports every required feature supported.
 
 Convention (issue #173): `extract.py` writes a full record only for a
-`results_sha256` not already in `records/`. An equal-hash re-run (every item 9
-re-attest) writes no record and appends one provenance row to
+`results_sha256` not already in `records/`. An equal-hash grid re-run writes no record
+and appends one provenance row to
 `averaged/records/runs.jsonl` (append-only; time, job id, klt and ngspice
 versions, repo commit, `files_sha256`, and the record that holds the payload).
-The 29 existing records are untouched and are not backfilled into `runs.jsonl`;
-their provenance is in their own files.
+The 40 existing records are untouched and are not backfilled into `runs.jsonl`;
+their provenance is in their own files. The item 9 cold start runs the extractor
+unit tests; the full grid is run separately with `design/averaged/run.sh`.
 
 Result: 114 of 162 points pass all three bounds; **48 fail**, all on fc.
 PM min 56.27 deg and GM min 22.30 dB, so PM and GM hold everywhere; fc spans
@@ -204,7 +207,19 @@ Regenerate and check (never raw `xschem`; `netlist.sh` wraps `klt netlist`):
     design/netlist.sh --check [BLOCK...]   # status: match, or DRIFTED (exit 1)
 
 `netlist.sh --check` passes `--ignore-comments` because xschem writes the absolute `** sch_path:`
-of the checkout into the netlist; every non-comment line is still compared.
+of the checkout into the netlist; every non-comment line is still compared. Each block is
+netlisted once per check: the `match`/`drifted`/`error` lines and the exit status come from
+the same `klt` run, and a non-zero status prints `<block>: DRIFTED` even when no line matched.
+
+### `test_netlist.py` — `netlist.sh` against a counting `klt` stand-in
+
+    python3 -I -m unittest discover -s design -p 'test_netlist.py'
+
+Stdlib only; needs no PDK, no xschem and no klt. It copies `netlist.sh` into a temporary
+tree with a stub `sim/env.sh` and a stub `klt` that logs its argv, and asserts one check
+call per block (named block or the default set) with the arguments above, the filtered
+status lines, the `DRIFTED` fallback for a failed run that prints none, later blocks still
+checked after a failure, the aggregate exit status, and the write branch.
 
 ### `check_geometry.py` — finger width and length pre-check (issue #116)
 
@@ -219,14 +234,17 @@ rule id and source hash. Exit 0 = no new violation; 1 = a violation not on
 
 | Rule | Min | Applies to | Source |
 |---|---|---|---|
-| `comp.width.1` (DF.1a_LV) | 0.22 µm | `*_03v3` W/nf | klt 0.9.0 deck `sha256:cf44de63…97e1` |
+| `comp.width.1` (DF.1a_LV) | 0.22 µm | `*_03v3` W/nf | klt 0.9.0 deck (DRC run of record) `sha256:cf44de63…97e1` |
 | `comp.width.mv.1` (DF.1a_MV) | 0.30 µm | `*_06v0` W/nf | same deck |
 | `PL.2_LV` | 0.28 µm | `*_03v3` L | PDK `rule_decks/poly2.rb` (not modelled by klt) |
 | `PL.2_MV` | 0.70 µm nfet / 0.55 µm pfet | `*_06v0` L | same PDK file |
 
 The `PL.2` file hash was read from the PDK revision installed on the writing host
 (`f6eeac7d…`), not the `sim/pdk.json` pin (`c6d73a35…`, not installed there); re-check those
-three numbers against the pin. The klt numbers come from the klt 0.9.0 package source, because
+three numbers against the pin. The klt numbers come from the klt 0.9.0 package
+source -- the client of the DRC run of record (`layout/drc/README.md`), not the
+0.10.0 signoff pin, whose deck has not been qualified for this design (its package
+source carries the same two thresholds) -- because
 `klt drc --list-rules` prints no thresholds (tool gap: 2AMLogic/klayout-tools#5059).
 
 It reports 306 instances and no known violations. The four that stood here (`XMP_HG5` and

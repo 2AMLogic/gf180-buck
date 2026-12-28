@@ -13,19 +13,22 @@ committed, so none is used.
 
 Run: python3 -m unittest discover sim/lib
 """
-import importlib.util
+import copy
 import math
 import os
 import re
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM_ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import buckmeas as bm  # noqa: E402
+import rawgrade  # noqa: E402
 import stressmeas as sm  # noqa: E402
+from test_recordkit import load_collector  # noqa: E402
 
 F = 2.0e6                                      # Hz, inside the R7 band: STEP_MAX_S is this run's T/200
 T = 1.0 / F
@@ -38,15 +41,6 @@ SS_CYCLES = 130      # R7 reads the fundamental over >= 100 settled cycles (buck
 # every vector any of the three collectors asks for, including the averaged load-step bench's
 ALL_VECTORS = ("time", "i(lind)", "v(out)", "v(sw_d)", "v(vsrc)", "i(vsrc)", "v(xtop.trip)",
                "v(vo)", "i(l1)")
-
-
-def load_collector(bench):
-    """Import sim/<bench>/collect.py by path -- the bench directories carry hyphens."""
-    path = os.path.join(SIM_ROOT, bench, "collect.py")
-    spec = importlib.util.spec_from_file_location("collect_" + bench.replace("-", "_"), path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 def write_raw(path, n_cycles, dt, iload=0.25, names=ALL_VECTORS, i_src=None):
@@ -100,7 +94,7 @@ DS_FAULT_V = 6.5                  # V, low-side gate spike: over R2's 6.0 V term
                                   # a status_of-only gate would have computed fail R2 outright
 
 
-def write_ds_raw(path, n_cycles, coarse_dt, fine_dt=None, *, fault_v=None):
+def write_ds_raw(path, n_cycles, coarse_dt, fine_dt=None, *, fault_v=None, drift_v=0.0):
     """A device-stress window: buck_top switching at F, complementary gate drive with dead time
     DS_DEAD, sampled on a NON-UNIFORM column -- `fine_dt` inside every stressmeas edge window
     (the <= 100 ps rule) and `coarse_dt` everywhere else (the whole-run T/200 rule the gate
@@ -108,10 +102,11 @@ def write_ds_raw(path, n_cycles, coarse_dt, fine_dt=None, *, fault_v=None):
     settled cycles rawgrade wants is ~500k rows, so the non-uniform column is both compact and
     the exact shape of the uncovered case: edge-compliant, whole-run-coarse. Every cycle carries
     the same cycle-local offset set, so consecutive settled windows are identical and the 0.4
-    settle test sees a frozen steady state. A step-violating unit returns before any peak, dead
-    time or settled clock is read, so its n_cycles can be small; fault_v spikes the low-side
-    gate for one sample in the second cycle, so its waveform would fail R2 on peaks had the
-    gate not stopped grading first."""
+    settle test sees a frozen steady state -- unless `drift_v` ramps Vout by that much per
+    cycle, which locks the clock but leaves the run unsettled. A step-violating unit returns
+    before any peak, dead time or settled clock is read, so its n_cycles can be small; fault_v
+    spikes the low-side gate for one sample in the second cycle, so its waveform would fail R2
+    on peaks had the gate not stopped grading first."""
     names = ("time", "i(lind)", "v(out)", "v(sw_d)", "v(vsrc)", "i(vsrc)",
              "v(xtop.gh)", "v(xtop.gl)", "v(vin_d)", "v(gnd_d)")
     T = 1.0 / F
@@ -145,9 +140,10 @@ def write_ds_raw(path, n_cycles, coarse_dt, fine_dt=None, *, fault_v=None):
                 continue    # the boundary timestamp belongs to the previous cycle's LS turn-off
             hs_on = DS_DEAD <= o < DUTY * T
             gl = fault_v if o == fault_o and cycle == 1 else (5.0 if o >= DUTY * T + DS_DEAD else 0.0)
+            vout = VO + drift_v * (cycle + o / T) + 0.005 * math.sin(2.0 * math.pi * o / T)
             rows.append([cycle * T + o,
                          0.25 + RIPPLE * ((1.0 - 2.0 * abs(o / T - 0.5)) - 0.5),   # i(lind)
-                         VO + 0.005 * math.sin(2.0 * math.pi * o / T),             # v(out), v(vo)-like
+                         vout,                                                     # v(out), v(vo)-like
                          VIN if hs_on else 0.0,                                    # v(sw_d)
                          VIN, -0.25 * 0.4,                                         # v(vsrc), i(vsrc)
                          0.0 if hs_on else 5.0, gl, VIN, 0.0])                     # gh, gl, vin_d, gnd_d
@@ -165,6 +161,14 @@ def _write_rawfile(path, names, rows):
     with open(path, "w") as fh:
         fh.write("".join(out))
     return path
+
+
+def drop_vectors(src, dst, drop):
+    """The run in `src` saved again without the vectors named in `drop`."""
+    c = rawgrade.read_ascii_raw(src)
+    names = [n for n in c if n not in drop]
+    rows = [[c[n][k] for n in names] for k in range(len(c["time"]))]
+    return _write_rawfile(dst, names, rows)
 
 
 def corner(cid, raw):
@@ -502,6 +506,10 @@ class SteadyStateStepGateTest(unittest.TestCase):
     GATED_ROWS = {"R4": ("grid", 0.5), "R6": ("grid", 0.0), "R7": ("grid", 0.5),
                   "R8": ("r8", 0.25), "R9": ("grid", 0.25), "R10": ("grid", 0.5),
                   "R11": ("grid", 0.5)}
+    # every (bench, iload, step) the tests ask for: the grid at all four loads, compliant and
+    # violating, plus the tolerance case and the R8 corner (250 mA only)
+    COMBOS = tuple(("grid", il, lab) for il in LOADS for lab in ("ok", "bad"))
+    COMBOS += (("grid", 0.25, "tol"), ("r8", 0.25, "ok"), ("r8", 0.25, "bad"))
 
     @classmethod
     def setUpClass(cls):
@@ -514,16 +522,25 @@ class SteadyStateStepGateTest(unittest.TestCase):
         dts = {"ok": OK_DT, "tol": TOL_DT, "bad": BAD_DT}
         cls.raws = {(lab, il): write_raw(os.path.join(d, "%s-%g.raw" % (lab, il)),
                                         SS_CYCLES, dts[lab], iload=il) for lab, il in want}
+        cls.grades = {c: cls.grade(*c) for c in cls.COMBOS}
 
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def unit(self, bench, iload, label="ok"):
+    @classmethod
+    def grade(cls, bench, iload, label):
+        """The real `unit_record`, once per combination: the R8 corner has its own id and
+        inductance factor, so the bench is part of what a grade depends on."""
         cid = "typical/5.0V/27C/params:iload=%g" % iload
         if bench == "r8":
             cid = "typical/5.0V/27C/params:iload=%g,lfac=1.0" % iload
-        return self.mod.unit_record(corner(cid, self.raws[(label, iload)]), bench)
+        return cls.mod.unit_record(corner(cid, cls.raws[(label, iload)]), bench)
+
+    def unit(self, bench, iload, label="ok"):
+        """An independent copy of the one grade: `judge` writes derived fields onto the units it
+        is handed (`r6_ok`, `il_pp_arith_a`), so no two callers may share a record."""
+        return copy.deepcopy(self.grades[(bench, iload, label)])
 
     def grid(self, gate=None, label="bad"):
         """The C-typ grid over all four loads, optionally with one unit's run step-violating."""
@@ -609,6 +626,10 @@ class DeviceStressStepGateTest(unittest.TestCase):
             "tol": write_ds_raw(os.path.join(d, "tol.raw"), cls.CYCLES, TOL_DT, DS_FINE_DT),
             "bad": write_ds_raw(os.path.join(d, "bad.raw"), 4, BAD_DT, DS_FINE_DT, fault_v=DS_FAULT_V),
             "edge": write_ds_raw(os.path.join(d, "edge.raw"), cls.CYCLES, 2.0e-9),
+            # the two ways a measure window falls back to the whole saved run: too few cycles
+            # to lock a clock, and a clock over a Vout still moving
+            "short": write_ds_raw(os.path.join(d, "short.raw"), 4, OK_DT, DS_FINE_DT),
+            "drift": write_ds_raw(os.path.join(d, "drift.raw"), cls.CYCLES, OK_DT, DS_FINE_DT, drift_v=0.01),
         }
 
     @classmethod
@@ -625,10 +646,10 @@ class DeviceStressStepGateTest(unittest.TestCase):
         return self.mod.unit_record(self.ds_corner(self.raw[label], cid))
 
     def r2(self, units):
-        return self.mod.judge(units, "r2", self.mod.r2_margin, self.mod.EXPECTED["ctyp"], "stress", {})
+        return self.mod.judge(units, self.mod.r2_margin, self.mod.EXPECTED["ctyp"], "stress", {}, [])
 
     def r14(self, units):
-        return self.mod.judge(units, "r14", self.mod.r14_margin, self.mod.EXPECTED["ctyp"], "dead time", {})
+        return self.mod.judge(units, self.mod.r14_margin, self.mod.EXPECTED["ctyp"], "dead time", {}, [])
 
     def test_a_compliant_run_is_still_graded_settled_and_edge_ok(self):
         for label in ("ok", "tol"):
@@ -654,6 +675,95 @@ class DeviceStressStepGateTest(unittest.TestCase):
         for field in ("peaks", "dead_time", "edge", "window_saved_s", "sw_ok", "term_ok",
                       "measure_window_s"):
             self.assertNotIn(field, u)
+
+    def test_each_unit_parses_its_waveform_once(self):
+        """The collector already holds every vector the shared clock and settling functions read
+        (the step gate ran over that parse), so it works on the columns instead of the path: one
+        parse per unit on the three qualifying fixtures, which each go on to one reading of the
+        clock and one settling test of those columns, and on the step violation, which returns
+        before either. The full steady-state grade, whose efficiency, ripple and R7 results no
+        R2 or R14 record reads, is never asked for."""
+        for label in ("ok", "tol", "edge", "bad"):
+            with mock.patch.object(self.mod.rawgrade, "read_ascii_raw",
+                                   wraps=self.mod.rawgrade.read_ascii_raw) as parse, \
+                 mock.patch.object(self.mod.rawgrade, "clock_from_crossings",
+                                   wraps=self.mod.rawgrade.clock_from_crossings) as clock, \
+                 mock.patch.object(self.mod.buckmeas, "settle",
+                                   wraps=self.mod.buckmeas.settle) as settle, \
+                 mock.patch.object(self.mod.rawgrade, "grade_columns",
+                                   wraps=self.mod.rawgrade.grade_columns) as grade:
+                self.unit(label)
+            with self.subTest(fixture=label):
+                self.assertEqual(parse.call_count, 1)
+                self.assertEqual(clock.call_count, 0 if label == "bad" else 1)
+                self.assertEqual(settle.call_count, 0 if label == "bad" else 1)
+                self.assertEqual(grade.call_count, 0)
+
+    def test_the_record_matches_the_full_grader_s_clock_and_settling(self):
+        """What the collector takes on its own is the clock and the settling result of the full
+        steady-state grade -- `settle` with no end time floors the saved tail to the cycle
+        boundary the grader grades from -- so a unit carries exactly what rawgrade.grade_columns
+        reports for the same columns, on every fixture that reaches the clock: settled, at the
+        tolerance boundary, coarse edges, too few crossings, unsettled."""
+        for label in ("ok", "tol", "edge", "short", "drift"):
+            g = self.mod.rawgrade.grade_columns(
+                self.mod.rawgrade.read_ascii_raw(self.raw[label]), 5.0, 0.25, bm.STEP_MAX_S)
+            u = self.unit(label)
+            with self.subTest(fixture=label):
+                self.assertEqual(u["graded"], g["graded"])
+                if not g["graded"]:
+                    self.assertEqual(u["reason"], g["reason"])
+                    continue
+                st = g["settle"]
+                self.assertEqual({k: u[k] for k in ("settled", "clock_hz", "settled_since_s",
+                                                    "mean_delta_rel", "ipk_delta_rel")},
+                                 {"settled": st["settled"], "clock_hz": g["clock"]["f_hz"],
+                                  "settled_since_s": st["settled_since_s"],
+                                  "mean_delta_rel": st["mean_vout_delta_rel"],
+                                  "ipk_delta_rel": st["ipk_delta_rel"]})
+                self.assertEqual(u["measure_window_s"],
+                                 st["measure_window_s"] if st["settled"] else u["window_saved_s"])
+                self.assertEqual(u.get("reason"), st.get("reason"))
+
+    def test_a_full_run_measure_window_scans_dead_time_once(self):
+        """An ungraded or unsettled unit measures R14 over the whole saved run, which is the
+        window `dead_time_saved_window` is read over anyway, so one scan fills both fields."""
+        for label, graded in (("short", False), ("drift", True)):
+            with mock.patch.object(self.mod.sm, "dead_time", wraps=self.mod.sm.dead_time) as scan:
+                u = self.unit(label)
+            with self.subTest(fixture=label):
+                self.assertEqual(u["graded"], graded)
+                self.assertFalse(u["settled"])
+                self.assertEqual(u["measure_window_s"], u["window_saved_s"])
+                self.assertEqual(scan.call_count, 1)
+                self.assertEqual(u["dead_time_saved_window"], u["dead_time"])
+                self.assertIsNotNone(self.mod.r14_margin(u))
+
+    def test_a_settled_unit_scans_dead_time_over_both_windows(self):
+        """A settled unit measures over its last 20 cycles, so the whole-run scan stays its
+        own pass and the two fields hold different results: the saved run carries every pair."""
+        with mock.patch.object(self.mod.sm, "dead_time", wraps=self.mod.sm.dead_time) as scan:
+            u = self.unit("ok")
+        self.assertTrue(u["settled"])
+        self.assertNotEqual(u["measure_window_s"], u["window_saved_s"])
+        self.assertEqual(scan.call_count, 2)
+        for i in (0, 1):
+            self.assertGreater(u["dead_time_saved_window"]["n_pairs"][i], u["dead_time"]["n_pairs"][i])
+
+    def test_a_rawfile_without_the_gate_vectors_is_an_ungraded_unit(self):
+        """rawgrade.read_ascii_raw is handed NEEDED + GATE_VECTORS and raises its one
+        `rawfile lacks vectors` message, which the unit carries as its reason before any step
+        gate, peak or dead time is read; a vector missing from both sets is named in one pass."""
+        gates = list(self.mod.GATE_VECTORS)
+        for label, missing in (("gates", gates), ("gates-and-il", ["i(lind)"] + gates)):
+            path = drop_vectors(self.raw["ok"], os.path.join(self.tmp.name, "lacks-%s.raw" % label), missing)
+            u = self.mod.unit_record(self.ds_corner(path))
+            with self.subTest(missing=label):
+                self.assertFalse(u["graded"])
+                self.assertFalse(u["settled"])
+                self.assertEqual(u["reason"], "rawfile lacks vectors %s" % missing)
+                for field in ("step_max_s", "peaks", "dead_time", "measure_window_s"):
+                    self.assertNotIn(field, u)
 
     def test_the_gated_unit_reads_no_value_not_fail_even_though_its_peaks_would_fail_r2(self):
         """0009 §2's distinguishing case. The gated waveform carries a 6.5 V gate spike, so the
