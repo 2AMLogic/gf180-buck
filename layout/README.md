@@ -11,6 +11,7 @@ PDK variant `gf180mcuA` (3LM, 30 kÅ MetalTop; MetalTop is Metal3, 42/0).
 | `check_layout.py` | Recomputes widths (net of `Metal3_Slot`), cuts per level, fingers and pad counts **from the GDS** and compares with the 500 mA row. Exit 0 only if all pass. `--write` rewrites `record.md`. |
 | `record.md` | The per-net table with the GDS hash. Never hand-written. |
 | `test_layout.py` | Drift guard, run by CI (`.github/workflows/signoff.yml`): regenerates the GDS and byte-compares it with `buck.gds`, then asserts `check_layout.py` exits 0. Catches a generator that has drifted from the GDS it is cited as producing, which re-hashing the committed GDS cannot. |
+| `test_negative_control.py` | Negative control for the PDK-native 30 kÅ deck (#404), run by CI with the others: rebuilds `layout/drc/negative-control.gds` from `layout/drc/gen_negative_control.py` and holds the committed native report `layout/drc/native-30k-negative-control.json` to the generator's planted-violation declaration (rule id and box). `layout/drc/README.md` has the result. |
 
 ## Test
 

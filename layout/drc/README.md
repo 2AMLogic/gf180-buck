@@ -2,12 +2,17 @@
 
 **Item 3 is NOT met.** The curated deck is clean, and the native 30 kÅ deck, run
 on the pinned release `0.10.0`, reports six findings, all die-level density rules
-(`M1.4`, `M2.4`, `M3.4`, `MT30.7`, `PL.8`, `DCF.1b`, one each). Whether those
-apply to this block has not been ruled on (`MT30.7` excepted, decision record
-0001 section 8 item 7), and the native negative control has not been run.
+(`M1.4`, `M2.4`, `M3.4`, `MT30.7`, `PL.8`, `DCF.1b`, one each). Decision
+record 0001 section 8 item 7 assigns `MT30.7` to chip assembly.
 [Decision record 0013](../../spec/decision-records/0013-density-rule-scope.md)
-**proposes** the other five as chip-assembly rules; it is not ratified. **Item 3
-is still not met.** [`density.py`](density.py) reproduces the five ratios.
+**proposes** the same scope for the other five. That proposal awaits
+ratification. [`density.py`](density.py) reproduces the five ratios.
+
+The native negative control (2026-12-28, issue #404) flagged every planted
+thick-metal violation under its rule id at its drawn box. The production run
+on `buck.gds` reported zero findings for those rule ids. Rule execution on
+`buck.gds` was unmeasured (`unmeasured_rule_execution`), so the control
+establishes only how the deck handled the planted geometries.
 
 ## Run of record
 
@@ -80,6 +85,80 @@ insets Via2 by 0.12 um explicitly.
 `layout/check_layout.py` asserts the 4x4-or-larger via space from the GDS
 (negative control in `layout/test_layout.py`); it fails on the previous stream.
 
+## Native 30 kA deck: negative control (2026-12-28, issue #404)
+
+`layout/drc/gen_negative_control.py` builds a small, deliberately violating
+stream (`layout/drc/negative-control.gds`; `layout/buck.gds` is not touched):
+one planted thick-top-metal violation per shape, each declared with the rule id
+the deck should report and the um box it was drawn in. It was run once with the
+run of record's command options and pins, and the report is committed:
+
+```
+python3 layout/drc/gen_negative_control.py     # writes the GDS, prints its sha256 and the plants
+uvx --from klayout-tools==0.10.0 --with "klayout==0.30.12" klt drc layout/drc/negative-control.gds \
+    --engine klayout --klayout-binary /usr/bin/klayout --pdk gf180mcuA \
+    --format json -o layout/drc/native-30k-negative-control.json     # exit 3: violations
+python3 -m unittest discover -s layout -p 'test_*.py'     # layout/test_negative_control.py, as CI does
+```
+
+| Field | Value |
+|---|---|
+| klt, deck, PDK | As the run of record above: klt 0.10.0 (`9152898a`), standalone KLayout 0.30.12, deck content hash `sha256:e7c7d2597890cfcb4cf0e5312f5652051a119fb3e1cc1772a6e5c04594bc65d8`, open_pdks `f6eeac7d`, variant `gf180mcuA`, klt's `gf180mcu_3lm_prelude.rb` |
+| Input | `layout/drc/negative-control.gds`, `sha256:6a29a15e6ba1537374ce7dc16169b2124117e0ac9c780a9aa0861b32d45f3569` (the report's `provenance.input.content_hash`; the test rebuilds the GDS and checks both) |
+| Status | `violations`, 77 findings under 16 rule ids |
+| Report | [`native-30k-negative-control.json`](native-30k-negative-control.json), verbatim |
+| Coverage | `known: false` (`unmeasured_rule_execution`), as on `buck.gds`; the control shows only that the planted geometries are flagged |
+
+| Planted violation | Expected rule id | Findings in the planted box |
+|---|---|---|
+| 1.0 um wide Metal3 line | `MT30.1a` (min width 1.8) | 1 |
+| 2.0 um wide Metal3 line with 1100 um edges | `MT30.1b` (2.2 past 1000 um) | 1 |
+| two 5 um Metal3 lines 1.0 um apart | `MT30.2`, `MT30.3`, `MT30.4` (space 1.8) | 1 each, the same gap polygon |
+| 2x2 Via2 array 0.05 um from the end of a 5 um Metal3 strip | `MT30.5` (enclosure 0.12) | 2 |
+| Via2 0.15 um from the end of a 2.0 um Metal3 line | `MT30.6` (end-of-line enclosure 0.25) | 1 |
+| 40 x 40 um Metal3 plate, no `Metal3_Slot` | `MSLOT3.1` (30 um slotting) | 1 |
+| 6x6 Via2 array at 0.52 um pitch (0.26 um space) | `V2.2b` (0.36 in 4x4-or-larger arrays) | 60 |
+| one Via2 in the middle of a Metal2/Metal3 patch | `MT30.8` (2x2 minimum) | 1 |
+
+**Result: every planted violation is flagged under its rule id at its box. No
+planted rule is "not shown to run"**: `NOT_SHOWN_TO_RUN` in the generator is
+empty. `layout/test_negative_control.py` (CI, needs the `klayout` module, no
+PDK) holds the committed report to that declaration. A marker counts for a
+plant only if it lies in the plant's box (within 0.1 um) and its polygon, where
+reported, covers part of that box. The test fails on a truncated marker list,
+on a plant that is neither flagged at its box nor listed there, on a listing
+whose rule the totals count, on a report made with other pins or on another GDS, on a generator that
+no longer reproduces the committed GDS, and on any finding that is neither
+planted nor die-level density. The six die-level density findings (`M1.4`,
+`M2.4`, `M3.4`, `MT30.7`, `PL.8`, `DCF.1b`, one each over the whole extent) are
+expected on a stream this sparse and are not planted. `MT30.8` fires once more
+at the end-of-line plant, whose via is also a single top via over Metal2; the
+declaration lists it there.
+
+What the control adds to decision record 0001 section 5.2, from the deck code
+(`rule_decks/metaltop_30k.rb`, `mslot.rb`, `via.rb` at `f6eeac7d`) and this run:
+
+- `MT30.8` flags a single top via once lower metal is under it. The 0001 probe
+  had no lower metal under its via, and the rule selects
+  `top_metal.and(topmin1_metal)`, so it could not see that via. The
+  "inconclusive" there is resolved: the rule runs and flags.
+- `MT30.5` and `MT30.6` are enforced (0001: "coded (deck); not exercised").
+- `MSLOT.1` is reported as `MSLOT3.1` on this variant.
+- `V2.2b` only selects arrays whose merged footprint is at least 1.86 um on its
+  short side (`with_bbox_min` after a 0.2 um size). A 4x4 array at 0.52 um
+  pitch spans 1.82 um and is not selected (checked once on a scratch stream,
+  not committed), which is why the plant is 6x6. The geometric 4x4-or-larger
+  assertion in `layout/check_layout.py` stays the guard for small arrays.
+
+Not exercised by the control: `MSLOT3.2` to `MSLOT3.9` (slot-mark geometry; it
+draws no slot marks), `MT30.7` other than as the die-level density finding,
+`V1.2b` (the same code path as `V2.2b`, on Via1), and `DV.8` / `PL.9`
+(dualgate and poly, outside the thick-metal rules). The control shows that the
+planted geometries are flagged on this klt and KLayout. It does not show that
+any other rule ran to completion, or that a planted rule selects every
+violating geometry (see the `V2.2b` 4x4 case above), so `coverage.known` stays
+`false` and the zero findings on `buck.gds` stay just that.
+
 ## Native 30 kA deck: aborts (second attempt, 2026-11-06)
 
 ```
@@ -135,7 +214,10 @@ uvx --from "git+https://github.com/2AMLogic/klayout-tools@e41ef7a1eefe9c93e632cd
   `layers_in_stream_without_rules` all `[]`; `coverage.unknown` names
   `unmeasured_rule_execution`), so it cannot be quoted as a disclosure; the curated block
   above remains the disclosure for that deck.
-- Negative control not run: a clean native result is the precondition.
+- Negative control not run at the time: a clean native result was then held to
+  be the precondition. It was run on 2026-12-28 without one (issue #404, above):
+  planted violations are checked by rule id and location next to the density
+  findings, so a clean run is not needed for the control.
 
 The in-block findings in this list are fixed; see the 2026-12-25 run of record
 above.
@@ -147,7 +229,7 @@ above.
 | Clean curated report, hashes match | Met (#176): `clean`, hashes above |
 | Claim quotes coverage fields verbatim | Done above, for the record only |
 | 30 kA family run to completion under pinned KLayout | Runs on released klt 0.10.0 but NOT clean: 6 density findings (run of record above); report coverage is `known: false` |
-| Negative control on violating variant | Not done: precondition is a clean native run |
+| Negative control on violating variant | Done (#404), native deck: the 10 planted rule ids (`MT30.1a` to `MT30.6`, `MT30.8`, `MSLOT3.1`, `V2.2b`) flagged their planted geometries with the run of record's pins; `layout/test_negative_control.py` holds the committed report to the declaration. The production run reported zero findings for those ids, execution unmeasured; item 3 stays unmet |
 | Method recorded | Done: curated deck + native deck run, pins above |
 | MT30.7 out-of-block | Listed as out-of-block per 0001 section 8 item 7 |
 | `klt signoff` item 3 `met` | Unmet; not attested |
@@ -173,6 +255,6 @@ above.
    against decision record 0001 section 8.
    Proposed, not yet ratified:
    [decision record 0013](../../spec/decision-records/0013-density-rule-scope.md).
-5. Run both decks to a clean result for whatever item 4 rules in block, run the
-   negative control on a deliberately violating variant, and attest
-   `klt signoff` item 3.
+5. Run both decks to a clean result for the rules that apply to the block
+   under step 4, then attest `klt signoff` item 3. The native negative control
+   on a deliberately violating variant was completed in #404.
