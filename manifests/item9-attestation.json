@@ -3,14 +3,14 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 9,
-  "summary": "T1 item 9 (Testbenches shipped): 115/115 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 9 (Testbenches shipped): 322/322 attestation checks passed (klt signoff --attest)",
   "source": "manifests/item9-inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 115,
-    "passed_count": 115,
+    "check_count": 322,
+    "passed_count": 322,
     "checks": [
       {
         "check": "present",
@@ -24,7 +24,7 @@
         "role": "testbench",
         "path": "design/averaged/extract.py",
         "passed": true,
-        "content_hash": "sha256:ea5817174d06ad69ac855097a020e025e2d788d2c93cc351111d2b9e2c3916b5"
+        "content_hash": "sha256:db09b58e9fccd8532ff31cf11085260e8b50d5edca7ac0274b0018153e29c62c"
       },
       {
         "check": "present",
@@ -38,14 +38,14 @@
         "role": "testbench",
         "path": "design/averaged/run.sh",
         "passed": true,
-        "content_hash": "sha256:57df41f018c27f15552a62fcc8fe4fad64404d4d67ba34efbfe4cc7ab73eb30e"
+        "content_hash": "sha256:381dc006eea4ee2b9131c4860430649be0e432f5ec9184f81d9c821a28bf31d4"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "design/averaged/test_extract.py",
         "passed": true,
-        "content_hash": "sha256:b2b8367da04b11a398207fc2b87cc9e079f93cd24e44c434a1d3d70c2a2cac57"
+        "content_hash": "sha256:07367c7d92149ebfe32f990b62f8b21802ab908c2422f5804d1e4434fa6bed17"
       },
       {
         "check": "present",
@@ -120,9 +120,163 @@
       {
         "check": "present",
         "role": "testbench",
+        "path": "sim/clk-step/collect.py",
+        "passed": true,
+        "content_hash": "sha256:8db48b2d9769423a4e9ed7cba8017543c478368fbb524cffd30b96fd340c7dc9"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/deck_bench.spice",
+        "passed": true,
+        "content_hash": "sha256:ad91273128f80a22380e4636aa4da2cd133636bbaae1856090977dac2b833698"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/deck_mid.spice",
+        "passed": true,
+        "content_hash": "sha256:edef60ca51ce99fee66b303747ad7ede9cf8752cb0d5354f7ab3eb4202a3024f"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/deck_strict.spice",
+        "passed": true,
+        "content_hash": "sha256:143cd4f0e82b5a5a8ec5b13d056f2d01295ff76e7c9c2c7241b31bcc7a207291"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/deck_tight.spice",
+        "passed": true,
+        "content_hash": "sha256:a6e1b391f43a7c15f8fa6a9ec2bd655f2775d6b81a2e91ff0f472c49ca1ee93d"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/deck_tighter.spice",
+        "passed": true,
+        "content_hash": "sha256:9c52e0beacc2d59eebfc6c5586e6f598a88a10397b3bb3d619b12ef40c615107"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/gen_requests.py",
+        "passed": true,
+        "content_hash": "sha256:7bbd0bc929f53b331b67c447847c5bfbdb501f1be8115abfa2e374ec797e0d02"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_bench_full.json",
+        "passed": true,
+        "content_hash": "sha256:02747e10869fc4135c67ee3ea8f661f87e63ef3c080eead06dc08551c024bdcd"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_bench_short.json",
+        "passed": true,
+        "content_hash": "sha256:70f55955137eb438cbadc987c9f53480b57d39caa385ac491b334a572ab7073d"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_fine_full.json",
+        "passed": true,
+        "content_hash": "sha256:f2cabb96c3d6b12fb4f4585a2a2bd8f92cf9a27fc5af2bdff6d011c1515e226b"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_fine_short.json",
+        "passed": true,
+        "content_hash": "sha256:5ff405cfb6d5d3516b18a708154ec662c3204e1fa8cc52e9da025fc25c377aae"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_mid_full.json",
+        "passed": true,
+        "content_hash": "sha256:07887aab87d42f0adda6b226167d7ba8a66d6447e64718d917c654029f9b6910"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_mid_short.json",
+        "passed": true,
+        "content_hash": "sha256:84f13344120638550e2c12f9e5b0ccc14d871da8c1ea27027f0ed4e64415c112"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_ref_full.json",
+        "passed": true,
+        "content_hash": "sha256:5465446d231beda64c59d351bb877fc4b49bf1ea69b9973333934603de8118f1"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_ref_short.json",
+        "passed": true,
+        "content_hash": "sha256:6ed63da5657d9b1e30834eea09c88928290c52224af0643522493b04fdd32835"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_step_full.json",
+        "passed": true,
+        "content_hash": "sha256:2d81fce9a475db0b918d4f87d16125cd685e7ddfd527d4c526fe0afaccec14f2"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_step_short.json",
+        "passed": true,
+        "content_hash": "sha256:9110a630f7d91c74c0cd293deaf08aa47fc8d2157c350ce373a84e4bca338a17"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_strict_short.json",
+        "passed": true,
+        "content_hash": "sha256:34b4b97eb55f23ee8fd9dedbdab550c7cbff327a42dbae62568e999447888a24"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_tol_full.json",
+        "passed": true,
+        "content_hash": "sha256:f4d7f318feda32ca8bd4cf56d84dd29a77d49258d442e43d5fc7114202233199"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_tol_short.json",
+        "passed": true,
+        "content_hash": "sha256:958ef368ffe67cc18aa002dcd743c0b08ea7ac0f6c7b9333bb9ef997d8cc3a5b"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/request_vfine_short.json",
+        "passed": true,
+        "content_hash": "sha256:cf11be70de41bd7f3bc1102b8c34d082401099072a7bfc345a6fc7a08c9f0453"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/clk-step/run.sh",
+        "passed": true,
+        "content_hash": "sha256:df1ff2f324c61546964202c69983b73f8839e9f9d1506f3c455f3d7cc0d64ffe"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
         "path": "sim/cold-start.sh",
         "passed": true,
-        "content_hash": "sha256:5cbf748491f58a2883dcd7100df30aad30de14df25c7f5e1066fefb100cdc8f1"
+        "content_hash": "sha256:aa317f49fe5da601eec1336e6106d5e1dca47168275be8b076e61d0a1d7a38c0"
       },
       {
         "check": "present",
@@ -136,7 +290,7 @@
         "role": "testbench",
         "path": "sim/current-limit/collect.py",
         "passed": true,
-        "content_hash": "sha256:b78c3f7d31d375f6f128930642b87beb9613444d6b045381d943e30fcc3edd54"
+        "content_hash": "sha256:4de0d8e7d237e007dd746753f6e4aacabdaff4d05887e522f8a8194b49575c77"
       },
       {
         "check": "present",
@@ -227,7 +381,7 @@
         "role": "testbench",
         "path": "sim/device-stress/collect.py",
         "passed": true,
-        "content_hash": "sha256:4f0b15c195a7eae5e701f9c4bb6984c3e4e0b875123c686dccd4f3daae7bbc95"
+        "content_hash": "sha256:65eb011f317badd6cd2252c8bbb3338c094f40fd440ecb1fc40a8cb0b17ff2fc"
       },
       {
         "check": "present",
@@ -283,7 +437,7 @@
         "role": "testbench",
         "path": "sim/lib/buckmeas.py",
         "passed": true,
-        "content_hash": "sha256:72feee6e082f4635c903127d829754a13f942c85971eef7657f70cc0cdccf39f"
+        "content_hash": "sha256:d13bd9fc8a6079c4ea6b86a16e12e2f0daa78e9e3c0dc035c3b40fceb75953f0"
       },
       {
         "check": "present",
@@ -304,7 +458,7 @@
         "role": "testbench",
         "path": "sim/lib/rawgrade.py",
         "passed": true,
-        "content_hash": "sha256:652bc5a24eb1e4f4bc839de7fc8c2dcc2d70234c156257a7e9a91fef8a92dae5"
+        "content_hash": "sha256:4ddd188546db4c3f6540662be095f7f4c45d135430d6b620dbf1a9bfec22d4cf"
       },
       {
         "check": "present",
@@ -318,49 +472,70 @@
         "role": "testbench",
         "path": "sim/lib/stressmeas.py",
         "passed": true,
-        "content_hash": "sha256:6fe8000e3c9df742628edabccd98645c8b4a4c760d3dd1df6258a6dd477c640e"
+        "content_hash": "sha256:a4be8039903177125847bea1f94143e9dc32e9a022ac7dedade7085713c95d48"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "sim/lib/test_buckmeas.py",
         "passed": true,
-        "content_hash": "sha256:f5ea5f7ae99ed46a26f1ad870b7f65e748ec356f2f803df68b02f13ac782e905"
+        "content_hash": "sha256:a9e16e39cabaa7bbd967174abd1b84cd9bd7727d6c488e412268b51e4d7b1dd5"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/lib/test_clk_step.py",
+        "passed": true,
+        "content_hash": "sha256:afef34141060283c1590369ef0892de0d508b27ab0cb376f3e7c8c2ee8cc1e9f"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "sim/lib/test_collect_step_gate.py",
         "passed": true,
-        "content_hash": "sha256:dec3c5d655cd63e450a1356e37bde75bb15bb5f30842d7345ad93696653d46a8"
+        "content_hash": "sha256:05777b5f741df8a51a21fdd6ca9ae9091ed8ee68f824127d93fbd9db79a03d57"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "sim/lib/test_device_stress.py",
         "passed": true,
-        "content_hash": "sha256:b1b23aa7957a104aff70065cc7b5c533973f0916590c774a244baee8ef494797"
+        "content_hash": "sha256:b49cdd5fb6d602690d10e75c147890d83990192e4753ff8120a4ad09a6aead25"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/lib/test_osc_freq.py",
+        "passed": true,
+        "content_hash": "sha256:08bca580fa4a0fe4a6ca30f4593d0be051af65f4a61ef8a0190a6f796f4238bd"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "sim/lib/test_rawgrade.py",
         "passed": true,
-        "content_hash": "sha256:33c9f3aa029fa8a8d8ca7559c515c3adb9d37d2bfc5d34a207a3736d0500d551"
+        "content_hash": "sha256:4fea8696f8420907fac0233d335df9643cd2ae6f6e8d2599bbf8011143dfbb01"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "sim/lib/test_recordkit.py",
         "passed": true,
-        "content_hash": "sha256:cc31cc5e0def0961130a3c1df29369386aa57fa84e04ffafb4ce039c42e1d8ab"
+        "content_hash": "sha256:c6af8284798711b92a52b9987fed12c565538b14f7a2bb31ec7c74cf9725cf0e"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/lib/test_soft_start_follower.py",
+        "passed": true,
+        "content_hash": "sha256:8ce0ec90569140ef18711b7da7a9f476a5485b71ebcd8d64f66e452ea05a3698"
       },
       {
         "check": "present",
         "role": "testbench",
         "path": "sim/lib/test_stressmeas.py",
         "passed": true,
-        "content_hash": "sha256:83765376cf508b39c02d08895e5a04185d7ccd3a1a7fc355163b81c7d83ed62c"
+        "content_hash": "sha256:a81237e1770fd34b427696794ecbb8531cc2e70ff8cc1d360473392981b3bb1e"
       },
       {
         "check": "present",
@@ -381,7 +556,7 @@
         "role": "testbench",
         "path": "sim/load-step/collect.py",
         "passed": true,
-        "content_hash": "sha256:53c2f8a25a6291f4c763d47c55480fdf1801c58b3b76b57d33d0668f3476f714"
+        "content_hash": "sha256:77ee0178f1214a644a2786e2f68b1a9a920d6d0cd720fa74ed27d5bdd1fa0644"
       },
       {
         "check": "present",
@@ -435,6 +610,104 @@
       {
         "check": "present",
         "role": "testbench",
+        "path": "sim/osc-freq/bench.spice",
+        "passed": true,
+        "content_hash": "sha256:6d1309cd767797cc95984a43d9e5ec21d246d65e84a12352156fe6d96336c6aa"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/bench_neg.spice",
+        "passed": true,
+        "content_hash": "sha256:5652a028a70cffb0e3f30730bc790a0cfe04d4b16951b92ea5a5f739ae87fae9"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/collect.py",
+        "passed": true,
+        "content_hash": "sha256:2e41a0fd7fda644c6e2286f9be1000f31807c207bde449c1cf007427eb7c0c0c"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/gen_requests.py",
+        "passed": true,
+        "content_hash": "sha256:ad1f6ad32e92b6315c355b8dc2ec9dcc7ebc69c10c1cd991b75491b4623137f4"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/matrix_grid.json",
+        "passed": true,
+        "content_hash": "sha256:0c8cad77bd092c6f207ea676fe1445b93d97ee225935962abbb35e5062ea299a"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/matrix_neg.json",
+        "passed": true,
+        "content_hash": "sha256:e9ddee910b2e7f825a1e4ee8a39c8fd5a672178cdbdb07e8166d0f18cf4fe3b7"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/matrix_step.json",
+        "passed": true,
+        "content_hash": "sha256:e9ddee910b2e7f825a1e4ee8a39c8fd5a672178cdbdb07e8166d0f18cf4fe3b7"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/matrix_sweep.json",
+        "passed": true,
+        "content_hash": "sha256:3e7f9e0fde2cbe7642ab9f5551782c974a81d78dc212d3dafc703d33aa166a3a"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/osc_ramp_neg.spice",
+        "passed": true,
+        "content_hash": "sha256:5e5240c4b8ddd4ef2a5519fda9ad58ac0068f893f808707276ec51d8089dd264"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/request_grid.json",
+        "passed": true,
+        "content_hash": "sha256:97b013fb9acbc0e1d544b29ac4e32c4a69ce52ae4f1e76bd0016fea0b91b4f55"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/request_neg.json",
+        "passed": true,
+        "content_hash": "sha256:b69bc37161153c32b302eb637a6e1094b6a01f32abe7a24f00277ed8d3039aa7"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/request_step.json",
+        "passed": true,
+        "content_hash": "sha256:2cdbb114068f61152235d29a0909e84c075ee5bd39827d5c7188f9dd4d6e3780"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/request_sweep.json",
+        "passed": true,
+        "content_hash": "sha256:bc62a94c2a42e38cdf0f544ada615ddd93738ae34a66e82c2d921668d5ab9eb7"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/osc-freq/run.sh",
+        "passed": true,
+        "content_hash": "sha256:ae8f2129769c96ee40e0cb2364842ff23721007efde6b0fe0a56f7b7a44171b0"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
         "path": "sim/pdk.json",
         "passed": true,
         "content_hash": "sha256:f8daa9da9314bfcab613a4d0dd06e2b225ac20d8d7c22e2073ca09e55f5a8849"
@@ -451,7 +724,63 @@
         "role": "testbench",
         "path": "sim/smoke/run.sh",
         "passed": true,
-        "content_hash": "sha256:2c71c03667c0dc35f66b3916d192cde98c597df2e1b354bb2ce2d23c5153795c"
+        "content_hash": "sha256:eed4cbe4f6db144f2a422584602a4daaaec17b7a3323ab4122e61d1eb2076192"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/soft-start-follower/bench.spice",
+        "passed": true,
+        "content_hash": "sha256:2a3841deff5a5580d40d2199621df8b0fe29f69306dc5dfd0484c3314ba4cc02"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/soft-start-follower/collect.py",
+        "passed": true,
+        "content_hash": "sha256:dd2055168e4bc46a37b9af3b70ba737a82812d9d46f98681f1567445ef951008"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/soft-start-follower/gen_requests.py",
+        "passed": true,
+        "content_hash": "sha256:00f19a6cfb1759a81bfcc01dcf75e8125f8ff4db262c8050192345a737754afb"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/soft-start-follower/matrix_control.json",
+        "passed": true,
+        "content_hash": "sha256:62575100872d6a7e6b61430ebadbe2162c0e9932a50ff49a2d6e95212ff01ff3"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/soft-start-follower/matrix_grid.json",
+        "passed": true,
+        "content_hash": "sha256:4b8b848c5f88ad1bab2c74f3738e90c91a1f3724719fb6fa32e9b9ab46ecbc7a"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/soft-start-follower/request_control.json",
+        "passed": true,
+        "content_hash": "sha256:7cba9994db71d4813b0eab666d4303f18cfa7984cce0acbdecca5eb068753d13"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/soft-start-follower/request_grid.json",
+        "passed": true,
+        "content_hash": "sha256:b0db62806af2b495624ae485b8ac383ca273e7367eb776e59f30dd5eb746075c"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/soft-start-follower/run.sh",
+        "passed": true,
+        "content_hash": "sha256:a94e82bf440046a6d5c2077c8c1423430b3aae4adcf4504a1837ebede7223152"
       },
       {
         "check": "present",
@@ -661,7 +990,7 @@
         "role": "testbench",
         "path": "sim/steady-state/collect.py",
         "passed": true,
-        "content_hash": "sha256:ecff2f018d880aba2f729bac640a7de75c657cd486a2fdf88022c2a4d6904891"
+        "content_hash": "sha256:f2505dae175648bcc2b365507f5471f5b47421292f576d1af4bb95d42632c4a4"
       },
       {
         "check": "present",
@@ -808,6 +1137,1119 @@
         "local_only": true
       },
       {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "design/averaged/buck_avg.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "design/averaged/extract.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "design/averaged/gen_request.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "design/averaged/run.sh",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "design/averaged/test_extract.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "design/smoke/ocp_fwd.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "design/smoke/ocp_rev.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "design/smoke/osc_ramp.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "design/smoke/pwm_comp.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "design/smoke/run.sh",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "design/smoke/soft_start.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "design/smoke/vref_div.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/buck-ideal/buck.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/buck-ideal/params.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/buck-ideal/run.sh",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/collect.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/deck_bench.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/deck_mid.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/deck_strict.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/deck_tight.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/deck_tighter.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/gen_requests.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_bench_full.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_bench_short.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_fine_full.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_fine_short.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_mid_full.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_mid_short.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_ref_full.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_ref_short.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_step_full.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_step_short.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_strict_short.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_tol_full.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_tol_short.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/request_vfine_short.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/clk-step/run.sh",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/cold-start.sh",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/current-limit/bench.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/current-limit/collect.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/current-limit/gen_requests.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/current-limit/matrix_min.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/current-limit/matrix_ramp.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/current-limit/probe_ramp77.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/current-limit/request_min.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/current-limit/request_ramp.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/dead-time/control.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/dead-time/deadtime.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/dead-time/request.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/dead-time/request_control.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/dead-time/run.sh",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/device-stress/bench.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/device-stress/collect.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/device-stress/gen_requests.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/device-stress/matrix_ctyp.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/device-stress/matrix_grid.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/device-stress/request_ctyp.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/device-stress/request_grid.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/env.sh",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/bench_harness.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/buckmeas.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/genkit.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/pdk_env.sh",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/rawgrade.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/recordkit.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/stressmeas.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/test_buckmeas.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/test_clk_step.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/test_collect_step_gate.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/test_device_stress.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/test_osc_freq.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/test_rawgrade.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/test_recordkit.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/test_soft_start_follower.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/lib/test_stressmeas.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/load-step/avg_step.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/load-step/bench.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/load-step/collect.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/load-step/gen_requests.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/load-step/matrix_avg.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/load-step/matrix_full.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/load-step/matrix_tol.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/load-step/request_avg.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/load-step/request_full.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/load-step/request_tol.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/bench.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/bench_neg.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/collect.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/gen_requests.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/matrix_grid.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/matrix_neg.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/matrix_step.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/matrix_sweep.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/osc_ramp_neg.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/request_grid.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/request_neg.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/request_step.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/request_sweep.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/osc-freq/run.sh",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/pdk.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/smoke/inverter.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/smoke/run.sh",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start-follower/bench.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start-follower/collect.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start-follower/gen_requests.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start-follower/matrix_control.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start-follower/matrix_grid.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start-follower/request_control.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start-follower/request_grid.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start-follower/run.sh",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/analyze_ss77.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/analyze_ss77_race.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/analyze_ss77_trip.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/bench.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/bench_ss77.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/bench_ss77_dense.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/bench_ss77_load.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/collect.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/gen_requests.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/matrix_grid.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/probe_single.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/probe_single2.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/probe_single3.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/probe_single4.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/probe_single5.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/probe_ss77.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/probe_ss77_cmp.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/probe_ss77_dd.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/probe_ss77_dd2.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/probe_ss77_dense.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/probe_ss77_ff.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/probe_ss77_latch.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/probe_ss77_load.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/probe_ss77_trip.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/soft-start/request_grid.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/analyze_probe82.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/bench.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/bench_gbw82.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/bench_kelvin82.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/collect.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/gen_requests.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/matrix_grid.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/matrix_r8.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/opamp_two_stage.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/probe82/ac_realea.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/probe82/avg_realea.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/probe82/buck_top_kelvin.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/probe82/opamp_gbw.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/probe82/osc_alone.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/probe82/run_ac_realea.sh",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/probe82_base.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/probe82_gbw.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/probe82_gnd.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/probe82_kelvin.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/probe82_lwire0p2n.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/probe82_nocwind.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/request_grid.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/request_r8.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/steady-state/settled82.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
         "check": "pin",
         "role": "pdk",
         "passed": true,
@@ -822,16 +2264,26 @@
         "passed": true,
         "value": {
           "jq": "1.7",
-          "klt": "0.9.0",
+          "klt": "0.10.0",
           "ngspice": "47",
           "python3": "3.12"
         }
+      },
+      {
+        "check": "pin",
+        "role": "tool_version",
+        "tool": "klt",
+        "passed": true,
+        "value": "0.10.0"
       }
-    ]
+    ],
+    "description": "gf180-buck testbenches: every bench deck, parameter file, request, runner and measurement module under sim/, design/averaged/ and design/smoke/. sim/cold-start.sh is the one cold start: smoke bench, ideal-buck bench, and the sim/lib and design/averaged unit tests. The other benches are hashed here but not run by the cold start; their records are append-only evidence under their own records/ directories. The 162-point averaged-model grid is one of those: it stays hashed here and runs on its own through design/averaged/run.sh (klt sim on the batch fleet, no local-grid fallback). The cold start needs the pinned PDK and ngspice, so it is local_only: CI re-hashes the files and carries the committed outcome."
   },
   "provenance": {
-    "klt_version": "0.9.0",
-    "klayout_version": null,
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.14",
     "pdk": null,
     "deck": null,
     "input": {
@@ -839,7 +2291,7 @@
         "path": "manifests/item9-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:333bf35c61454f73d0e0d4824b4bd0a5a670419aecb3f69f9570b5e7c9ec52d8"
+      "content_hash": "sha256:4ae0d7cf5c2e321ebc4554df37986c7cb470dcdc17a4195732655d6bfed0837f"
     }
   }
 }

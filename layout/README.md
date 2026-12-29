@@ -11,11 +11,12 @@ PDK variant `gf180mcuA` (3LM, 30 kÅ MetalTop; MetalTop is Metal3, 42/0).
 | `check_layout.py` | Recomputes widths (net of `Metal3_Slot`), cuts per level, fingers and pad counts **from the GDS** and compares with the 500 mA row. Exit 0 only if all pass. `--write` rewrites `record.md`. |
 | `record.md` | The per-net table with the GDS hash. Never hand-written. |
 | `test_layout.py` | Drift guard, run by CI (`.github/workflows/signoff.yml`): regenerates the GDS and byte-compares it with `buck.gds`, then asserts `check_layout.py` exits 0. Catches a generator that has drifted from the GDS it is cited as producing, which re-hashing the committed GDS cannot. |
+| `test_negative_control.py` | Negative control for the PDK-native 30 kÅ deck (#404), run by CI with the others: rebuilds `layout/drc/negative-control.gds` from `layout/drc/gen_negative_control.py` and holds the committed native report `layout/drc/native-30k-negative-control.json` to the generator's planted-violation declaration (rule id and box). `layout/drc/README.md` has the result. |
 
 ## Test
 
 From the repository root (needs the `klayout` Python module; no host installs).
-About 30 s — the first test regenerates the whole layout:
+About 2 minutes (several tests run the whole checker on a mutant stream):
 
 ```
 python3 -m unittest discover -s layout -p 'test_*.py'
@@ -54,6 +55,9 @@ divider, not these devices).
   trunks: VIN (62 µm drawn, 60 net), SW (126 / 120), GND (94 / 90). Slots are
   `Metal3_Slot` marks (42/3), 2 µm wide, 30 µm of metal between, 250 µm long,
   staggered; Metal3 itself is solid.
+- Via1 and Via2 are 0.26 um at 0.62 um pitch (0.36 um space, required in
+  arrays of 4x4 or more); Via2 is inset 0.12 um for MetalTop enclosure. A
+  strap clipped by the row end to less than two via columns is not drawn.
 - Two 80 µm `Pad` sites per power net on the trunk tails (R19); gate buses
   `GH`/`GL` on Metal2; body-tie strips with Metal2 to the trunks.
 

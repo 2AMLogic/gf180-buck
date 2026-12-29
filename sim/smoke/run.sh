@@ -3,8 +3,9 @@
 # Writes sim/build/smoke/ (ignored). A record is appended under
 # sim/smoke/records/ only when its evidence is new (issue #180): if the
 # newest existing record already carries this run's simulator version, PDK
-# revision, model file, deck sha256 and all five printed numbers, the run is
-# a duplicate and no record is written. Anything unparseable writes anyway
+# revision, model file sha256s, deck sha256 and all five printed numbers, the
+# run is a duplicate and no record is written. The model file's path is
+# recorded but not compared: it differs between installs of the same bytes. Anything unparseable writes anyway
 # (fail open); so does ambiguous evidence (a missing, duplicated or
 # non-numeric measurement or header). A failed measurement fails the run.
 # Usage: sim/smoke/run.sh
@@ -19,6 +20,9 @@ deck_sha="$(sha256sum "$here/inverter.spice" | cut -d' ' -f1)"
 sed -e "s|@MODEL_FILE@|$GF180_MODEL_FILE|" -e "s|@DESIGN_INC@|$GF180_DESIGN_INC|" \
   "$here/inverter.spice" > "$build/inverter.run.spice"
 
+# env.sh has verified that both files carry the sim/pdk.json sha256.
+model_sha="$(sha256sum "$GF180_MODEL_FILE" | cut -d' ' -f1)"
+design_sha="$(sha256sum "$GF180_DESIGN_INC" | cut -d' ' -f1)"
 ngspice_ver="$(ngspice --version | grep -m1 -o 'ngspice-[0-9][0-9.]*')"
 cmd="ngspice -b -o sim/build/smoke/ngspice.log sim/build/smoke/inverter.run.spice"
 (cd "$root" && $cmd)
@@ -66,6 +70,7 @@ body="$(printf '%s\n' \
   "- simulator: $ngspice_ver" \
   "- PDK: gf180mcu $PDK revision $GF180_PDK_REVISION (sim/pdk.json)" \
   "- model file: $GF180_MODEL_FILE (typical corner), supply 5 V" \
+  "- model sha256: sm141064.ngspice $model_sha design.ngspice $design_sha" \
   "- deck: sim/smoke/inverter.spice sha256 $deck_sha" \
   "- repo commit at run: $sha" \
   "- command: \`sim/smoke/run.sh\` -> \`$cmd\`" \
@@ -77,7 +82,7 @@ body="$(printf '%s\n' \
   "$meas" \
   '```')"
 
-# evidence: print a record body's evidence fields (simulator, PDK, model file,
+# evidence: print a record body's evidence fields (simulator, PDK, model sha256s,
 # deck sha256, the RESULT op line and the four .meas lines) on stdout. Each
 # header must appear exactly once and parse, the op line and every .meas line
 # must be single and usable; otherwise fail, so an ambiguous or unparseable
@@ -87,11 +92,11 @@ evidence() {
   src="$(cat)"
   sim="$(pick_one '^- simulator: ' "$src")"    || return 1
   pdk="$(pick_one '^- PDK: ' "$src")"          || return 1
-  model="$(pick_one '^- model file: ' "$src")" || return 1
+  model="$(pick_one '^- model sha256: ' "$src")" || return 1
   deck="$(pick_one '^- deck: ' "$src")"        || return 1
   [[ "$sim" =~ ^-\ simulator:\ ngspice-[0-9][0-9.]*$ ]]             || return 1
   [[ "$pdk" =~ ^-\ PDK:\ .*\ revision\ [0-9a-f]{40}\  ]]           || return 1
-  [[ "$model" =~ ^-\ model\ file:\ [^\ ]+\  ]]                      || return 1
+  [[ "$model" =~ ^-\ model\ sha256:\ sm141064\.ngspice\ [0-9a-f]{64}\ design\.ngspice\ [0-9a-f]{64}$ ]] || return 1
   [[ "$deck" =~ ^-\ deck:\ .*\ sha256\ [0-9a-f]{64}$ ]]            || return 1
   o="$(op_line "$src")"                         || return 1
   m="$(meas_lines "$src")"                      || return 1

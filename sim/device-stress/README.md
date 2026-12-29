@@ -54,8 +54,13 @@ a shared `{12u*osc_k}` card does not re-parse to the same double as the literal 
 - A **pass** needs: settled, the whole-run max step inside the spec 0.4 T/200 limit (over it the unit
   contributes no value — decision record 0011), every edge-window step <= 100 ps, all values inside their
   limits.
-- A row is `pass` only if the full 135-unit grid is present and every unit passes (a subset such as C-typ never passes, whatever `--set` names); any other outcome without a
-  failure is `not_demonstrated`. A unit that timed out, errored or was lost has no value.
+- A row is `pass` only if the full 135-unit grid is present **exactly once** -- the corner-matrix check of the
+  report against `matrix_grid.json` finds nothing missing, extra or duplicated (135 units with one corner doubled
+  are 134 corners) -- and every unit passes (a subset such as C-typ never passes, whatever `--set` names). Any
+  other outcome without a failure is `not_demonstrated`; the row carries `corner_set_complete` and
+  `coverage_failures`. A unit that timed out, errored or was lost has no value.
+  A report the collector cannot fully read (no `corners[]` array, or an id that is not a device-stress corner)
+  still writes both rows with the coverage failure and exits nonzero; such an id is not graded.
 - R2 grades SW as the lower of the die-side level and the level against the die ground (the substrate-diode
   clamp is die side); terminal peaks use the die-side `vin_d`, `sw_d`, `gnd_d` and the gates `xtop.gh`, `xtop.gl`.
 - R14 dead time is measured per transition pair in the measurement window: LS gate Vgs falling through

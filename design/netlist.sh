@@ -23,8 +23,10 @@ for b in "${blocks[@]}"; do
   common=(--rcfile "$root/design/schematics/xschemrc" --block
           --pdk-root "$(dirname "$GF180_VARIANT_DIR")" --format text)
   if [[ "$mode" == "--check" ]]; then
-    klt netlist "${common[@]}" --ignore-comments --check -o "$out" "$sch" 2>&1 | grep -E 'match|drifted|error' || true
-    klt netlist "${common[@]}" --ignore-comments --check -o "$out" "$sch" >/dev/null 2>&1 || { echo "$b: DRIFTED"; rc=1; }
+    st=0
+    report="$(klt netlist "${common[@]}" --ignore-comments --check -o "$out" "$sch" 2>&1)" || st=$?
+    grep -E 'match|drifted|error' <<<"$report" || true
+    [[ "$st" -eq 0 ]] || { echo "$b: DRIFTED"; rc=1; }
   else
     mkdir -p "$root/design/netlists"
     klt netlist "${common[@]}" -o "$out" "$sch" >/dev/null

@@ -1,0 +1,798 @@
+{
+ "comparison": {
+  "full": {
+   "clk": {
+    "bench_error_rel": null,
+    "bench_rel_to_mid": 0.020544496091940312,
+    "f_hz": {
+     "bench": 1857100.7831669278,
+     "fine": 1819205.016056894,
+     "mid": 1819715.6422659524,
+     "ref": null,
+     "step": null,
+     "tol": null
+    },
+    "reference_converged": false,
+    "refinement_rel_to_ref": {
+     "step": null,
+     "tol": null
+    }
+   },
+   "sw": {
+    "bench_error_rel": null,
+    "bench_rel_to_mid": -0.015802173240408446,
+    "f_hz": {
+     "bench": 1392969.0376144978,
+     "fine": 1414938.252398906,
+     "mid": 1415334.396948182,
+     "ref": null,
+     "step": null,
+     "tol": null
+    },
+    "reference_converged": false,
+    "refinement_rel_to_ref": {
+     "step": null,
+     "tol": null
+    }
+   }
+  },
+  "short": {
+   "clk": {
+    "bench_error_rel": 0.024830996841186836,
+    "bench_rel_to_mid": 0.022690204940566616,
+    "f_hz": {
+     "bench": 1855337.968526654,
+     "fine": 1811276.7200180755,
+     "mid": 1814173.9889202092,
+     "ref": 1810384.3211664362,
+     "step": 1810218.454750321,
+     "strict": null,
+     "tol": 1809827.524265872,
+     "vfine": 1809870.4103546264
+    },
+    "reference_converged": true,
+    "refinement_rel_to_ref": {
+     "step": -9.161945017743811e-05,
+     "tol": -0.0003075572926998227
+    }
+   },
+   "sw": {
+    "bench_error_rel": null,
+    "bench_rel_to_mid": null,
+    "f_hz": {
+     "bench": null,
+     "fine": null,
+     "mid": null,
+     "ref": null,
+     "step": null,
+     "strict": null,
+     "tol": null,
+     "vfine": null
+    },
+    "reference_converged": false,
+    "refinement_rel_to_ref": {
+     "step": null,
+     "tol": null
+    }
+   }
+  }
+ },
+ "environment": {
+  "files_sha256": {
+   "collect.py": "8db48b2d9769423a4e9ed7cba8017543c478368fbb524cffd30b96fd340c7dc9",
+   "deck_bench.spice": "ad91273128f80a22380e4636aa4da2cd133636bbaae1856090977dac2b833698",
+   "deck_mid.spice": "edef60ca51ce99fee66b303747ad7ede9cf8752cb0d5354f7ab3eb4202a3024f",
+   "deck_strict.spice": "143cd4f0e82b5a5a8ec5b13d056f2d01295ff76e7c9c2c7241b31bcc7a207291",
+   "deck_tight.spice": "a6e1b391f43a7c15f8fa6a9ec2bd655f2775d6b81a2e91ff0f472c49ca1ee93d",
+   "deck_tighter.spice": "9c52e0beacc2d59eebfc6c5586e6f598a88a10397b3bb3d619b12ef40c615107",
+   "design/netlists/buck_top.spice": "47b57bbae1330c9a878db61837c85d0662109ca0cab3b8b7970554d4ebccfa4d",
+   "gen_requests.py": "7bbd0bc929f53b331b67c447847c5bfbdb501f1be8115abfa2e374ec797e0d02",
+   "request_bench_full.json": "02747e10869fc4135c67ee3ea8f661f87e63ef3c080eead06dc08551c024bdcd",
+   "request_bench_short.json": "70f55955137eb438cbadc987c9f53480b57d39caa385ac491b334a572ab7073d",
+   "request_fine_full.json": "f2cabb96c3d6b12fb4f4585a2a2bd8f92cf9a27fc5af2bdff6d011c1515e226b",
+   "request_fine_short.json": "5ff405cfb6d5d3516b18a708154ec662c3204e1fa8cc52e9da025fc25c377aae",
+   "request_mid_full.json": "07887aab87d42f0adda6b226167d7ba8a66d6447e64718d917c654029f9b6910",
+   "request_mid_short.json": "84f13344120638550e2c12f9e5b0ccc14d871da8c1ea27027f0ed4e64415c112",
+   "request_ref_full.json": "5465446d231beda64c59d351bb877fc4b49bf1ea69b9973333934603de8118f1",
+   "request_ref_short.json": "6ed63da5657d9b1e30834eea09c88928290c52224af0643522493b04fdd32835",
+   "request_step_full.json": "2d81fce9a475db0b918d4f87d16125cd685e7ddfd527d4c526fe0afaccec14f2",
+   "request_step_short.json": "9110a630f7d91c74c0cd293deaf08aa47fc8d2157c350ce373a84e4bca338a17",
+   "request_strict_short.json": "34b4b97eb55f23ee8fd9dedbdab550c7cbff327a42dbae62568e999447888a24",
+   "request_tol_full.json": "f4d7f318feda32ca8bd4cf56d84dd29a77d49258d442e43d5fc7114202233199",
+   "request_tol_short.json": "958ef368ffe67cc18aa002dcd743c0b08ea7ac0f6c7b9333bb9ef997d8cc3a5b",
+   "request_vfine_short.json": "cf11be70de41bd7f3bc1102b8c34d082401099072a7bfc345a6fc7a08c9f0453",
+   "sim/lib/bench_harness.spice": "f4d4b5b89064e122bf65ed7d953df9a3e7333a41b85d02a144df024e337d3385",
+   "sim/lib/buckmeas.py": "d13bd9fc8a6079c4ea6b86a16e12e2f0daa78e9e3c0dc035c3b40fceb75953f0",
+   "sim/lib/rawgrade.py": "4ddd188546db4c3f6540662be095f7f4c45d135430d6b620dbf1a9bfec22d4cf",
+   "sim/lib/recordkit.py": "52eb21a2743fac118668c8a8910c972a9d44f08da63602bcbbabe209ed02aa74",
+   "sim/pdk.json": "f8daa9da9314bfcab613a4d0dd06e2b225ac20d8d7c22e2073ca09e55f5a8849",
+   "sim/steady-state/bench.spice": "95557fe54d3ce6d2336f05b074da0f08e67544725bec58cad6b4d0a7636b94ab",
+   "sim/steady-state/opamp_two_stage.spice": "16f64fa3d9929fbb25630b49adb8f2bf53ccede94785ed5286efdb3d3f0a7097"
+  },
+  "klt": "klt 0.10.15.dev615+ga14b44f11295",
+  "local_grader_python": "3.12.3",
+  "repo_commit": "613ab09519dc",
+  "reports": {
+   "bench_full": {
+    "backend": "batch",
+    "file": "bench_full.json",
+    "models": null,
+    "remote": {
+     "client_klt_version": "0.10.15.dev615+ga14b44f11295",
+     "elapsed_seconds": 372,
+     "instance_type": "c7i.4xlarge",
+     "job_id": "klt-sim-83d7cbdf4c0c",
+     "lifecycle": "spot",
+     "provider": "aws-batch-fleet",
+     "region": "us-east-1",
+     "runner_compatibility": "match",
+     "runner_klt_version": "0.10.0",
+     "state": "done"
+    },
+    "status": "pass"
+   },
+   "bench_short": {
+    "backend": "batch",
+    "file": "bench_short.json",
+    "models": null,
+    "remote": {
+     "client_klt_version": "0.10.15.dev615+ga14b44f11295",
+     "elapsed_seconds": 52,
+     "instance_type": "c7i.4xlarge",
+     "job_id": "klt-sim-d422e12fed78",
+     "lifecycle": "spot",
+     "provider": "aws-batch-fleet",
+     "region": "us-east-1",
+     "runner_compatibility": "match",
+     "runner_klt_version": "0.10.0",
+     "state": "done"
+    },
+    "status": "pass"
+   },
+   "fine_full": {
+    "backend": "batch",
+    "file": "fine_full.json",
+    "models": null,
+    "remote": {
+     "client_klt_version": "0.10.15.dev615+ga14b44f11295",
+     "elapsed_seconds": 2913,
+     "instance_type": "c6i.4xlarge",
+     "job_id": "klt-sim-669bc6f27e0f",
+     "lifecycle": "spot",
+     "provider": "aws-batch-fleet",
+     "region": "us-east-1",
+     "runner_compatibility": "match",
+     "runner_klt_version": "0.10.0",
+     "state": "done"
+    },
+    "status": "pass"
+   },
+   "fine_short": {
+    "backend": "batch",
+    "file": "fine_short.json",
+    "models": null,
+    "remote": {
+     "client_klt_version": "0.10.15.dev615+ga14b44f11295",
+     "elapsed_seconds": 340,
+     "instance_type": "c7i.4xlarge",
+     "job_id": "klt-sim-2288be87e64f",
+     "lifecycle": "spot",
+     "provider": "aws-batch-fleet",
+     "region": "us-east-1",
+     "runner_compatibility": "match",
+     "runner_klt_version": "0.10.0",
+     "state": "done"
+    },
+    "status": "pass"
+   },
+   "mid_full": {
+    "backend": "batch",
+    "file": "mid_full.json",
+    "models": null,
+    "remote": {
+     "client_klt_version": "0.10.15.dev615+ga14b44f11295",
+     "elapsed_seconds": 1685,
+     "instance_type": "c6i.4xlarge",
+     "job_id": "klt-sim-5921281327c2",
+     "lifecycle": "spot",
+     "provider": "aws-batch-fleet",
+     "region": "us-east-1",
+     "runner_compatibility": "match",
+     "runner_klt_version": "0.10.0",
+     "state": "done"
+    },
+    "status": "pass"
+   },
+   "mid_short": {
+    "backend": "batch",
+    "file": "mid_short.json",
+    "models": null,
+    "remote": {
+     "client_klt_version": "0.10.15.dev615+ga14b44f11295",
+     "elapsed_seconds": 171,
+     "instance_type": "c7i.4xlarge",
+     "job_id": "klt-sim-107f0197626f",
+     "lifecycle": "spot",
+     "provider": "aws-batch-fleet",
+     "region": "us-east-1",
+     "runner_compatibility": "match",
+     "runner_klt_version": "0.10.0",
+     "state": "done"
+    },
+    "status": "pass"
+   },
+   "ref_full": {
+    "backend": "batch",
+    "file": "ref_full.json",
+    "models": null,
+    "remote": {
+     "client_klt_version": "0.10.15.dev615+ga14b44f11295",
+     "elapsed_seconds": 470,
+     "instance_type": "c7i.4xlarge",
+     "job_id": "klt-sim-4d1909568055",
+     "lifecycle": "spot",
+     "provider": "aws-batch-fleet",
+     "region": "us-east-1",
+     "runner_compatibility": "match",
+     "runner_klt_version": "0.10.0",
+     "state": "failed"
+    },
+    "status": "error"
+   },
+   "ref_short": {
+    "backend": "batch",
+    "file": "ref_short.json",
+    "models": null,
+    "remote": {
+     "client_klt_version": "0.10.15.dev615+ga14b44f11295",
+     "elapsed_seconds": 200,
+     "instance_type": "c7i.4xlarge",
+     "job_id": "klt-sim-bffadeeb8930",
+     "lifecycle": "spot",
+     "provider": "aws-batch-fleet",
+     "region": "us-east-1",
+     "runner_compatibility": "match",
+     "runner_klt_version": "0.10.0",
+     "state": "done"
+    },
+    "status": "pass"
+   },
+   "step_full": {
+    "backend": "batch",
+    "file": "step_full.json",
+    "models": null,
+    "remote": {
+     "client_klt_version": "0.10.15.dev615+ga14b44f11295",
+     "elapsed_seconds": 2517,
+     "instance_type": "c6i.4xlarge",
+     "job_id": "klt-sim-9e8c5bc2d78d",
+     "lifecycle": "spot",
+     "provider": "aws-batch-fleet",
+     "region": "us-east-1",
+     "runner_compatibility": "match",
+     "runner_klt_version": "0.10.0",
+     "state": "failed"
+    },
+    "status": "error"
+   },
+   "step_short": {
+    "backend": "batch",
+    "file": "step_short.json",
+    "models": null,
+    "remote": {
+     "client_klt_version": "0.10.15.dev615+ga14b44f11295",
+     "elapsed_seconds": 381,
+     "instance_type": "c7i.4xlarge",
+     "job_id": "klt-sim-dd8651775ca7",
+     "lifecycle": "spot",
+     "provider": "aws-batch-fleet",
+     "region": "us-east-1",
+     "runner_compatibility": "match",
+     "runner_klt_version": "0.10.0",
+     "state": "done"
+    },
+    "status": "pass"
+   },
+   "strict_short": {
+    "backend": "batch",
+    "file": "strict_short.json",
+    "models": null,
+    "remote": {
+     "client_klt_version": "0.10.15.dev615+ga14b44f11295",
+     "elapsed_seconds": 31,
+     "instance_type": "c6i.4xlarge",
+     "job_id": "klt-sim-2e36528fd643",
+     "lifecycle": "spot",
+     "provider": "aws-batch-fleet",
+     "region": "us-east-1",
+     "runner_compatibility": "match",
+     "runner_klt_version": "0.10.0",
+     "state": "failed"
+    },
+    "status": "error"
+   },
+   "tol_full": {
+    "backend": "batch",
+    "file": "tol_full.json",
+    "models": null,
+    "remote": {
+     "client_klt_version": "0.10.15.dev615+ga14b44f11295",
+     "elapsed_seconds": 453,
+     "instance_type": "c7i.4xlarge",
+     "job_id": "klt-sim-0265dd54951a",
+     "lifecycle": "spot",
+     "provider": "aws-batch-fleet",
+     "region": "us-east-1",
+     "runner_compatibility": "match",
+     "runner_klt_version": "0.10.0",
+     "state": "failed"
+    },
+    "status": "error"
+   },
+   "tol_short": {
+    "backend": "batch",
+    "file": "tol_short.json",
+    "models": null,
+    "remote": {
+     "client_klt_version": "0.10.15.dev615+ga14b44f11295",
+     "elapsed_seconds": 301,
+     "instance_type": "c6i.4xlarge",
+     "job_id": "klt-sim-4b9d06793fb2",
+     "lifecycle": "spot",
+     "provider": "aws-batch-fleet",
+     "region": "us-east-1",
+     "runner_compatibility": "match",
+     "runner_klt_version": "0.10.0",
+     "state": "done"
+    },
+    "status": "pass"
+   },
+   "vfine_short": {
+    "backend": "batch",
+    "file": "vfine_short.json",
+    "models": null,
+    "remote": {
+     "client_klt_version": "0.10.15.dev615+ga14b44f11295",
+     "elapsed_seconds": 662,
+     "instance_type": "c7i.4xlarge",
+     "job_id": "klt-sim-e55b63d11cad",
+     "lifecycle": "spot",
+     "provider": "aws-batch-fleet",
+     "region": "us-east-1",
+     "runner_compatibility": "match",
+     "runner_klt_version": "0.10.0",
+     "state": "done"
+    },
+    "status": "pass"
+   }
+  },
+  "utc": "20261228T234908Z"
+ },
+ "method": {
+  "converged_rel": 0.002,
+  "frequency": "mean rate over all rising crossings in the saved window: V(sw) at Vin/2 and xtop.clk at 1.65 V",
+  "run_length": {
+   "full": {
+    "saved_from": "580u",
+    "stop": "600u"
+   },
+   "short": {
+    "saved_from": "80u",
+    "stop": "100u"
+   }
+  },
+  "settings": {
+   "bench": {
+    "max_step": "2.5n",
+    "options": ".options gmin=1e-13"
+   },
+   "fine": {
+    "max_step": "0.1n",
+    "options": ".options gmin=1e-13"
+   },
+   "mid": {
+    "max_step": "0.25n",
+    "options": ".options gmin=1e-13 reltol=1e-4"
+   },
+   "ref": {
+    "max_step": "0.25n",
+    "options": ".options gmin=1e-13 reltol=1e-5"
+   },
+   "step": {
+    "max_step": "0.1n",
+    "options": ".options gmin=1e-13 reltol=1e-5"
+   },
+   "strict": {
+    "max_step": "0.25n",
+    "options": ".options gmin=1e-13 reltol=1e-5 vntol=1e-8 abstol=1e-14 chgtol=1e-16"
+   },
+   "tol": {
+    "max_step": "0.25n",
+    "options": ".options gmin=1e-13 reltol=1e-5 vntol=1e-7 chgtol=1e-15"
+   },
+   "vfine": {
+    "max_step": "0.05n",
+    "options": ".options gmin=1e-13"
+   }
+  },
+  "steady_state": "none claimed: the free-running oscillator is read, not a regulated output",
+  "unit": "buck_top closed loop, typical, 27 C, Vin 5.0 V, 250 mA load from 260 us (short runs end before it: no load)"
+ },
+ "record": "simulated, not measured; pre-layout; closed-loop clock observation for the step / tolerance bias (issue #410); not an R7 grade (the loop does not regulate, #82)",
+ "units": {
+  "bench_full": {
+   "clk": {
+    "cycles": 36,
+    "f_hz": 1857100.7831669278,
+    "period_max_s": 5.640602461879111e-07,
+    "period_min_s": 4.892079540500319e-07
+   },
+   "id": "typical/5.000V/27C/params:iload=0.25",
+   "il_range_a": [
+    -0.3813399364159182,
+    0.5657135702817842
+   ],
+   "klt_diagnostics": [
+    "dc_homotopy_recovery"
+   ],
+   "klt_status": "pass",
+   "points": 13605,
+   "saved_window_s": [
+    0.0005800016814867233,
+    0.0006
+   ],
+   "step_max_observed_s": 2.499999999985153e-09,
+   "sw": {
+    "cycles": 27,
+    "f_hz": 1392969.0376144978,
+    "period_max_s": 1.607713495671982e-06,
+    "period_min_s": 4.91671397709597e-07
+   },
+   "vout_range_v": [
+    -1.013218390678043,
+    3.545507105973851
+   ]
+  },
+  "bench_short": {
+   "clk": {
+    "cycles": 36,
+    "f_hz": 1855337.968526654,
+    "period_max_s": 5.499205850716311e-07,
+    "period_min_s": 5.26083818782076e-07
+   },
+   "id": "typical/5.000V/27C/params:iload=0.25",
+   "il_range_a": [
+    -0.01261140100524625,
+    0.01143762777750184
+   ],
+   "klt_diagnostics": [
+    "dc_homotopy_recovery"
+   ],
+   "klt_status": "pass",
+   "points": 11331,
+   "saved_window_s": [
+    8.00009663605253e-05,
+    9.999999999999999e-05
+   ],
+   "step_max_observed_s": 2.4999999999987055e-09,
+   "sw": {
+    "cycles": 0,
+    "f_hz": null,
+    "period_max_s": null,
+    "period_min_s": null
+   },
+   "vout_range_v": [
+    -0.01399879457299221,
+    0.008713056955724233
+   ]
+  },
+  "fine_full": {
+   "clk": {
+    "cycles": 36,
+    "f_hz": 1819205.016056894,
+    "period_max_s": 5.640469555353699e-07,
+    "period_min_s": 5.194744058412571e-07
+   },
+   "id": "typical/5.000V/27C/params:iload=0.25",
+   "il_range_a": [
+    -0.4753296989474569,
+    0.5687988477931981
+   ],
+   "klt_diagnostics": [
+    "dc_homotopy_recovery"
+   ],
+   "klt_status": "pass",
+   "points": 201491,
+   "saved_window_s": [
+    0.0005800000892551443,
+    0.0006
+   ],
+   "step_max_observed_s": 1.0000000003410059e-10,
+   "sw": {
+    "cycles": 28,
+    "f_hz": 1414938.252398906,
+    "period_max_s": 2.1915180505812943e-06,
+    "period_min_s": 5.194013794338533e-07
+   },
+   "vout_range_v": [
+    -1.099587083445315,
+    3.519408898240301
+   ]
+  },
+  "fine_short": {
+   "clk": {
+    "cycles": 35,
+    "f_hz": 1811276.7200180755,
+    "period_max_s": 5.52226450309192e-07,
+    "period_min_s": 5.519817104004466e-07
+   },
+   "id": "typical/5.000V/27C/params:iload=0.25",
+   "il_range_a": [
+    -0.01294253024762173,
+    0.01163754835198396
+   ],
+   "klt_diagnostics": [
+    "dc_homotopy_recovery"
+   ],
+   "klt_status": "pass",
+   "points": 200312,
+   "saved_window_s": [
+    8.00000745642691e-05,
+    9.999999999999999e-05
+   ],
+   "step_max_observed_s": 9.999999999344301e-11,
+   "sw": {
+    "cycles": 0,
+    "f_hz": null,
+    "period_max_s": null,
+    "period_min_s": null
+   },
+   "vout_range_v": [
+    -0.01426852121098918,
+    0.009015292154611205
+   ]
+  },
+  "mid_full": {
+   "clk": {
+    "cycles": 36,
+    "f_hz": 1819715.6422659524,
+    "period_max_s": 5.645991485281983e-07,
+    "period_min_s": 5.192006513112532e-07
+   },
+   "id": "typical/5.000V/27C/params:iload=0.25",
+   "il_range_a": [
+    -0.4750230286145095,
+    0.5687518353351035
+   ],
+   "klt_diagnostics": [
+    "dc_homotopy_recovery"
+   ],
+   "klt_status": "pass",
+   "points": 103861,
+   "saved_window_s": [
+    0.0005800002296097714,
+    0.0006
+   ],
+   "step_max_observed_s": 2.4999999997683126e-10,
+   "sw": {
+    "cycles": 28,
+    "f_hz": 1415334.396948182,
+    "period_max_s": 2.1888572215128218e-06,
+    "period_min_s": 5.191011017693578e-07
+   },
+   "vout_range_v": [
+    -1.14796350163947,
+    3.544348872295852
+   ]
+  },
+  "mid_short": {
+   "clk": {
+    "cycles": 35,
+    "f_hz": 1814173.9889202092,
+    "period_max_s": 5.521445233817103e-07,
+    "period_min_s": 5.508548372718235e-07
+   },
+   "id": "typical/5.000V/27C/params:iload=0.25",
+   "il_range_a": [
+    -0.01294585352472907,
+    0.01163958913333793
+   ],
+   "klt_diagnostics": [
+    "dc_homotopy_recovery"
+   ],
+   "klt_status": "pass",
+   "points": 87837,
+   "saved_window_s": [
+    8.000005594017389e-05,
+    9.999999999999999e-05
+   ],
+   "step_max_observed_s": 2.500000000039363e-10,
+   "sw": {
+    "cycles": 0,
+    "f_hz": null,
+    "period_max_s": null,
+    "period_min_s": null
+   },
+   "vout_range_v": [
+    -0.0145576270549687,
+    0.00875914631764478
+   ]
+  },
+  "ref_full": {
+   "id": "typical/5.000V/27C/params:iload=0.25",
+   "klt_diagnostics": [
+    "timestep_too_small",
+    "measurement",
+    "analysis_aborted",
+    "dc_homotopy_recovery"
+   ],
+   "klt_status": "error",
+   "reason": "no waveform: klt status error [('timestep_too_small', 'step too small; time = 0.000211259, timestep = 3.125e-22: trouble with node \"ven#branch\").')]"
+  },
+  "ref_short": {
+   "clk": {
+    "cycles": 35,
+    "f_hz": 1810384.3211664362,
+    "period_max_s": 5.52584034357325e-07,
+    "period_min_s": 5.522546130411042e-07
+   },
+   "id": "typical/5.000V/27C/params:iload=0.25",
+   "il_range_a": [
+    -0.01295284872316116,
+    0.01164215139520653
+   ],
+   "klt_diagnostics": [
+    "dc_homotopy_recovery"
+   ],
+   "klt_status": "pass",
+   "points": 101748,
+   "saved_window_s": [
+    8.000011029399649e-05,
+    9.999999999999999e-05
+   ],
+   "step_max_observed_s": 2.500000000039363e-10,
+   "sw": {
+    "cycles": 0,
+    "f_hz": null,
+    "period_max_s": null,
+    "period_min_s": null
+   },
+   "vout_range_v": [
+    -0.01457948718215557,
+    0.008779512581861689
+   ]
+  },
+  "step_full": {
+   "id": "typical/5.000V/27C/params:iload=0.25",
+   "klt_diagnostics": [
+    "timestep_too_small",
+    "measurement",
+    "analysis_aborted",
+    "dc_homotopy_recovery"
+   ],
+   "klt_status": "error",
+   "reason": "no waveform: klt status error [('timestep_too_small', 'estep too small; time = 0.000397547, timestep = 1.25e-22: trouble with node \"ven#branch\").')]"
+  },
+  "step_short": {
+   "clk": {
+    "cycles": 35,
+    "f_hz": 1810218.454750321,
+    "period_max_s": 5.525988089572577e-07,
+    "period_min_s": 5.523406951814757e-07
+   },
+   "id": "typical/5.000V/27C/params:iload=0.25",
+   "il_range_a": [
+    -0.0129546481872236,
+    0.01164258173259806
+   ],
+   "klt_diagnostics": [
+    "dc_homotopy_recovery"
+   ],
+   "klt_status": "pass",
+   "points": 216177,
+   "saved_window_s": [
+    8.000000179566123e-05,
+    9.999999999999999e-05
+   ],
+   "step_max_observed_s": 9.999999999344301e-11,
+   "sw": {
+    "cycles": 0,
+    "f_hz": null,
+    "period_max_s": null,
+    "period_min_s": null
+   },
+   "vout_range_v": [
+    -0.01458176894719365,
+    0.008791205562354647
+   ]
+  },
+  "strict_short": {
+   "id": "typical/5.000V/27C/params:iload=0.25",
+   "klt_diagnostics": [
+    "timestep_too_small",
+    "measurement",
+    "analysis_aborted",
+    "dc_homotopy_recovery"
+   ],
+   "klt_status": "error",
+   "reason": "no waveform: klt status error [('timestep_too_small', 'step too small; time = 4.68266e-06, timestep = 3.125e-22: trouble with node \"ven#branch\").')]"
+  },
+  "tol_full": {
+   "id": "typical/5.000V/27C/params:iload=0.25",
+   "klt_diagnostics": [
+    "timestep_too_small",
+    "measurement",
+    "analysis_aborted",
+    "dc_homotopy_recovery"
+   ],
+   "klt_status": "error",
+   "reason": "no waveform: klt status error [('timestep_too_small', 'mestep too small; time = 0.0001945, timestep = 3.125e-22: trouble with node \"ven#branch\").')]"
+  },
+  "tol_short": {
+   "clk": {
+    "cycles": 35,
+    "f_hz": 1809827.524265872,
+    "period_max_s": 5.526085260329261e-07,
+    "period_min_s": 5.525008151216639e-07
+   },
+   "id": "typical/5.000V/27C/params:iload=0.25",
+   "il_range_a": [
+    -0.0129546679739842,
+    0.01164276641723456
+   ],
+   "klt_diagnostics": [
+    "dc_homotopy_recovery"
+   ],
+   "klt_status": "pass",
+   "points": 107496,
+   "saved_window_s": [
+    8.000014608527112e-05,
+    9.999999999999999e-05
+   ],
+   "step_max_observed_s": 2.500000000039363e-10,
+   "sw": {
+    "cycles": 0,
+    "f_hz": null,
+    "period_max_s": null,
+    "period_min_s": null
+   },
+   "vout_range_v": [
+    -0.01458324398864608,
+    0.008808192074823324
+   ]
+  },
+  "vfine_short": {
+   "clk": {
+    "cycles": 35,
+    "f_hz": 1809870.4103546264,
+    "period_max_s": 5.525545843049564e-07,
+    "period_min_s": 5.524885640054589e-07
+   },
+   "id": "typical/5.000V/27C/params:iload=0.25",
+   "il_range_a": [
+    -0.0129527263481734,
+    0.01164182872790353
+   ],
+   "klt_diagnostics": [
+    "dc_homotopy_recovery"
+   ],
+   "klt_status": "pass",
+   "points": 400103,
+   "saved_window_s": [
+    8.000001373094674e-05,
+    9.999999999999999e-05
+   ],
+   "step_max_observed_s": 5.000000000349777e-11,
+   "sw": {
+    "cycles": 0,
+    "f_hz": null,
+    "period_max_s": null,
+    "period_min_s": null
+   },
+   "vout_range_v": [
+    -0.01449414346589315,
+    0.008786004920179337
+   ]
+  }
+ }
+}

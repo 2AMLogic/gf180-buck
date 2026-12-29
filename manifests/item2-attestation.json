@@ -15,7 +15,7 @@
         "check": "stream_readable",
         "role": "layout",
         "passed": true,
-        "content_hash": "sha256:a7afbfe7a635637e65cc127c77df3fd1fc51c104e8eab067a480fee8452106c3"
+        "content_hash": "sha256:a0539752adca050bb285844fb83255aa10413a316516bcc26968ba4d79d21542"
       },
       {
         "check": "top_cell_non_empty",
@@ -34,8 +34,10 @@
     ]
   },
   "provenance": {
-    "klt_version": "0.9.3.dev3+gd5d57daf9a14",
-    "klayout_version": "0.30.13",
+    "klt_version": "0.10.0",
+    "klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+    "klt_reinstall_spec": "klayout-tools==0.10.0",
+    "klayout_version": "0.30.12",
     "pdk": null,
     "deck": null,
     "input": {
@@ -43,11 +45,11 @@
         "path": "layout/buck.gds",
         "scope": "repo"
       },
-      "content_hash": "sha256:a7afbfe7a635637e65cc127c77df3fd1fc51c104e8eab067a480fee8452106c3"
+      "content_hash": "sha256:a0539752adca050bb285844fb83255aa10413a316516bcc26968ba4d79d21542"
     },
     "regeneration": {
       "generator": "python3 layout/gen_layout.py",
-      "regenerated_hash": "sha256:a7afbfe7a635637e65cc127c77df3fd1fc51c104e8eab067a480fee8452106c3"
+      "regenerated_hash": "sha256:a0539752adca050bb285844fb83255aa10413a316516bcc26968ba4d79d21542"
     }
   }
 }

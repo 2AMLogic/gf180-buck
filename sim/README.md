@@ -16,38 +16,114 @@ Simulation environment and benches. Results are **simulated**, never measured.
   Why this is `gf180mcuD` while the spec's metal/EM/DRC facts are `gf180mcuA`:
   [decision record 0002](../spec/decision-records/0002-pdk-variant-pins.md).
   `env.sh` finds it via `GF180_PDK_PATH`, `PDK_ROOT`+`PDK`, or `~/.volare` / `~/.ciel`.
+  On a machine whose gf180mcu install is another revision (a dispatch worker),
+  [`setup-pdk.sh`](setup-pdk.sh) installs the pinned one into a directory of yours:
+  see "Pinned PDK on a worker that ships another revision" below.
+
+## Pinned PDK on a worker that ships another revision
+
+A stock dispatch worker carries gf180mcu at `f6eeac7d…` under `~/.ciel` and nothing
+at the simulation pin (#345, 2026-12-18), and the two revisions are not
+interchangeable: both model files differ, so `env.sh` refuses the worker's install
+(`PDK_MISMATCH`) and every command below that sources it stops there. [Decision
+record 0012](../spec/decision-records/0012-dispatch-simulation-pdk.md) keeps the pin
+and has the pinned revision provisioned next to the worker's own. A job on such a
+worker runs this one line, from the repository root, before anything that sources
+`env.sh`:
+
+```
+GF180_PDK_PATH="$(sim/setup-pdk.sh)" && export GF180_PDK_PATH
+```
+
+[`setup-pdk.sh`](setup-pdk.sh) reads the revision and variant from `pdk.json`,
+downloads the official release (`efabless/volare`, tag `gf180mcu-<revision>`: eight
+`.tar.zst` assets, 770 MB, about 10 s on the worker it was verified on), extracts
+`gf180mcuD` into a staging directory under its destination, verifies it there through
+`env.sh` (pinned revision, both model-file sha256 values), checks the required PDK
+xschem symbol files, and publishes it with one rename after verification. Besides
+the tools above it needs `realpath`, `gh`, `tar`, `zstd` and `python3`, and it writes
+only under its destination. The invocation returns a nonzero status if setup fails.
+
+- **Location**: `<dest>/versions/c6d73a35f524070e85faff4a6a9eef49553ebc2b/gf180mcuD`.
+  `<dest>` is `--dest DIR`, else `$GF180_PDK_DEST`, else
+  `${XDG_CACHE_HOME:-$HOME/.cache}/gf180-buck/pdk`: a user-writable cache path.
+  Choose a destination whose resolved path contains no colon, whitespace, single
+  or double quote, semicolon, ampersand, vertical bar or backslash. xschem splits
+  its symbol search path on colons. The simulation decks use `sed` to insert
+  model paths into unquoted ngspice `.include` and `.lib` directives.
+  Setup reports `BAD_DEST` for these characters before downloading or writing,
+  including when checking an existing install.
+  `~/.ciel`, `~/.volare` and `~/.local`, including their resolved locations, are
+  refused before creating directories. The `versions/<revision>/gf180mcuD`
+  hierarchy must be physically under the destination. Inside a dispatched job
+  `XDG_CACHE_HOME` is set by the runtime to its own cache directory (on the worker
+  used to verify the script, 2026-12-18:
+  `/home/ubuntu/.loom/opt/opencode-1.19.6/xdg/cache`), so the default there is per
+  runtime version; a job that wants a worker-stable install sets `GF180_PDK_DEST`
+  once in the worker environment.
+- **Value to export**:
+  `GF180_PDK_PATH=<dest>/versions/c6d73a35f524070e85faff4a6a9eef49553ebc2b/gf180mcuD`,
+  variant `gf180mcuD`. That path is the script's only stdout line, so the one-liner
+  above captures it; everything else the script has to say is on stderr. Leave `PDK`
+  unset, or `gf180mcuD`: `env.sh` refuses another variant.
+- **Reruns**: on a verified install the script downloads nothing and prints the path
+  again. `sim/setup-pdk.sh --check` verifies and never downloads. An install at the
+  destination that fails verification is reported (`PDK_MISMATCH`) and left as it is;
+  remove it to install again. Other revisions under `<dest>/versions/` and other
+  variants under `<dest>/versions/<revision>/` can coexist with the simulation
+  install. Publication renames only the verified variant directory.
+- **Simulation and netlisting only**: `lib/pdk_env.sh` reads `GF180_PDK_PATH`, so it
+  selects the PDK for every bench here and for `design/netlist.sh`. The layout
+  environment keeps its own pin, `gf180mcuA` at `f6eeac7d…` (decision record 0002
+  §2); DRC, LVS, extraction and the EM budget do not read the variable.
+
+For a throwaway install, name a directory and delete it afterwards:
+`GF180_PDK_PATH="$(sim/setup-pdk.sh --dest /tmp/gf180-pdk)" && export GF180_PDK_PATH`.
+
+[`lib/test_setup_pdk.py`](lib/test_setup_pdk.py) covers the script with no network
+and no real PDK: a fixture pin, fixture release assets and a stand-in `gh`. It
+asserts that `env.sh` and the script each refuse a wrong revision path and tampered
+model bytes, that the script refuses missing required PDK symbols, that a rerun
+on a verified install and `--check` never call `gh`, that nothing is published
+when the download or verification fails, and that managed destinations are refused
+even through symlinks. It also checks that existing sibling variants are preserved
+and that paths unsuitable for xschem or the simulation decks are rejected before setup writes.
 
 ## Cold start
 
-The one cold-start command (T1 item 9) runs three of the benches the attestation
-covers and their unit tests, and exits 0 only if all of those pass. It is not a
-pass of every attested bench: the rest are hashed in
-`manifests/item9-inventory.json` but not run by the cold start (see below).
+The one cold-start command (T1 item 9) runs two of the benches the attestation
+covers (the smoke and ideal-buck benches) and their unit tests, and exits 0 only
+if all of those pass. It is not a pass of every attested bench: the rest are
+hashed in `manifests/item9-inventory.json` but not run by the cold start (see
+below).
 
 ```
 source sim/env.sh && sim/cold-start.sh
 ```
 
 In order: the smoke bench, the ideal-buck bench, `python3 -m unittest discover sim/lib`,
-the `design/averaged` unit tests, then `design/averaged/run.sh`. The last step sends
-its 162-point grid to the Spot batch fleet through `klt sim`; the request's own
-`batch.capacity_wait_s = 600` (written by `gen_request.py` from `sim/lib/genkit.py`)
-re-launches a launch the fleet refuses for capacity with backoff for up to
-600 s; a submit that still fails exits non-zero and so fails this script, and there
-is no local-grid fallback. Needs `klt` on `PATH`, at the
-version pinned in `.github/workflows/signoff.yml` (currently 0.9.0: the fleet runner
-refuses a client whose version differs from its own, `batch_runner_version_mismatch`),
-in a throwaway environment, not a host install.
+then the `design/averaged` unit tests. It needs the pinned PDK, ngspice, `jq` and
+`python3`; no `klt` and no batch-fleet credential. The 162-point averaged-model
+grid is not part of it (issue #328): the inventory hashes it and
+`design/averaged/run.sh` runs it on its own, through `klt sim` on the Spot batch
+fleet, so that command needs `klt` on `PATH` at the version pinned in
+`.github/workflows/signoff.yml` and `manifests/item9-inventory.json`
+(currently 0.10.0: the fleet runner refuses a client whose version differs
+from its own, `batch_runner_version_mismatch`), in a
+throwaway environment, not a host install (see `design/README.md`, "Run it").
+When the fleet runner moves to a newer klt, the pin has to follow to that
+released client version and the same evidence checks re-run
+(`manifests/README.md`, "CI").
 Each bench records its evidence append-only under its `records/`; never edit
 or delete a record. The smoke bench writes a record only when its evidence is
-new (issue #180: identical simulator, PDK, model file, deck sha256 and printed
+new (issue #180: identical simulator, PDK, model file sha256s, deck sha256 and printed
 numbers as the newest record skip the write, failing open), and so does the
 ideal-buck bench (issue #257: identical simulator, deck and params sha256,
 settled flag, stop time and every result number as the newest record -- all
 but the repo commit and the UTC stamp -- skip the write, failing open); the
 other benches append one record per run. Commit only the records a PR intends.
 
-Attest it (needs the PDK, ngspice and the fleet, so this is local-only):
+Attest it (needs the PDK and ngspice, so this is local-only):
 
 ```
 klt signoff --attest 9 --inventory manifests/item9-inventory.json \
@@ -62,16 +138,24 @@ That skip is not a pass of the cold start. A bench added without being listed in
 the inventory is not caught: the PR adding it must edit
 `manifests/item9-inventory.json` and re-attest. The inventory hashes every bench
 file under `sim/`, `design/averaged/` and `design/smoke/`; the cold start itself
-runs only the smoke, ideal-buck and averaged benches, and the other benches'
-evidence is their own append-only `records/`. The envelope carries the pins
-from the inventory.
+runs only the smoke and ideal-buck benches, and the other benches' evidence (the
+averaged grid's included) is their own append-only `records/`. The envelope
+carries the pins from the inventory.
 
-The pins record the toolchain the dispatch hosts provided at attestation time,
-and they are declarative: `klt signoff --attest` transcribes a pin into a
-passing check without comparing it against the host it runs on, so a stale or
-invalid pin cannot fail the attestation. For any individual recorded number the
-authority is the `simulator` / `ngspice` field in that number's own record,
-never the pin.
+Use the exact released client pin to produce the envelope. Since klt 0.10.0,
+`--attest 9` and `--check` compare `pins.tools.klt` with the full running
+client version. A known mismatch fails the `tool_version` check (exit 3). A
+build whose version contains `+unknown` passes that check with
+`unverifiable: true`, which leaves the version match unconfirmed. The grid run
+(`design/averaged/run.sh`) verifies fleet runner compatibility.
+
+Item 9 also validates the shape of the tool and PDK pins. For this inventory,
+the tool names and values and the PDK name and revision must be non-empty
+strings. An empty `pins.tools.python3`, for example, fails the tools check.
+The `ngspice`, `python3` and `jq` versions and the PDK name and revision are
+recorded as declared, without comparison to the host by those pin checks.
+The cold start checks the installed PDK through `sim/env.sh`. For an individual
+result, use the `simulator` / `ngspice` field in its own record.
 
 The smoke bench alone:
 
@@ -84,8 +168,8 @@ This sources `sim/env.sh` (resolves the PDK, refuses with `PDK_MISMATCH` /
 the resolved paths), runs `sim/smoke/inverter.spice` (one `.op` + a 60 ns
 `.tran`, typical corner, 5 V) in a single local ngspice process, and appends a
 `sim/smoke/records/<UTC-timestamp>-<sha>.md` only when the newest record does
-not already carry this run's evidence (simulator, PDK, model file, deck sha256
-and the five printed numbers; anything unparseable writes, issue #180) — a
+not already carry this run's evidence (simulator, PDK, model file sha256s, deck
+sha256 and the five printed numbers; not the model file's path; anything unparseable writes, issue #180) — a
 re-run with unchanged evidence prints
 `run.sh: OK, unchanged since <record>; no new record`.
 
@@ -154,7 +238,7 @@ commented in `buck.spice`.
   with `KLT_SIM_BACKEND=batch`, as on a dispatch worker) so the flag is
   accepted; `--batch-set` is itself always backend `batch` ("Always
   backend `batch`; never falls back to local ngspice", `klt sim --help` on
-  0.9.0).
+  0.9.0 and on the pinned 0.10.0).
 - `lib/pdk_env.sh` is adopted from `2AMLogic/gf180-sram` by pinned reference;
   see [`../reuse.lock.json`](../reuse.lock.json).
 
@@ -168,6 +252,46 @@ Real `gate_drive` into the real `power_stage` (netlists from `design/netlists/`)
 typical process, 27 °C, Vin 5.0 V, 0.5 A DC sink on SW. Writes a new append-only
 `sim/dead-time/records/<UTC>-<sha>.json`. Simulated, not measured; not a corner
 run. See `design/README.md`.
+
+## Soft-start follower at the 1.50 V reference
+
+```
+sim/soft-start-follower/run.sh    # one 2-unit control + one 135-unit grid, both through `klt sim` on the batch fleet
+```
+
+The transistor-level `soft_start` standalone, its reference input on an ideal source at 1.47, 1.50
+and 1.53 V, over C-full and the 2.97-3.63 V control rail, driving the amplifier input directly
+(2 pF). A 1.20 V control on each existing smoke load reproduces the published endpoints. It
+measures the follower's settled error for decision record 0008 section 7.2 and grades no spec row.
+See [`soft-start-follower/README.md`](soft-start-follower/README.md).
+
+## Oscillator alone (row R7)
+
+```
+sim/osc-freq/run.sh    # trim sweep, step check, negative control and 45-unit grid through `klt sim` on the batch fleet
+```
+
+`osc_ramp` standalone: frequency over 100 cycles against 1.7 - 2.3 MHz on 5 process x 3 T x control rail
+2.97 / 3.30 / 3.63 V at one trim code, plus the eight-code range at the typical point. It grades the
+oscillator only, **not** the closed-loop R7 row on V(sw): ideal `IBIAS`, no per-part trim, no power
+stage. See [`osc-freq/README.md`](osc-freq/README.md).
+
+## Switching frequency at the closed-loop bench settings (read before R7 / `f_min_condition`)
+
+The simulated oscillator frequency depends on the max time step and the solver tolerances (issue #410).
+`steady-state`, `current-limit`, `load-step` and `soft-start` run a 2.5 ns max step with default
+tolerances and `gmin=1e-13`. On one closed-loop unit (typical, 27 C, 5.0 V) the `CLK` net then reads
+**high**: **+2.5 %** against a converged reference over 100 us, and **+2.1 %** over 600 us against
+the two finer full-length runs that finished (`reltol=1e-4` at 0.25 ns, and default tolerances at
+0.1 ns; they agree within 0.03 % but are not converged references).
+`device-stress` (100 ps step) reads within 0.1 % of the reference over 100 us.
+
+This applies to every `f_sw` those benches report, including R7 (`steady-state`) and the R16
+`f_min_condition` (`current-limit`), where a high reading can mark a unit that ran at or below 1.7 MHz as
+not meeting the condition. It is **not an error bound**: one unit, the `CLK` net rather than V(sw), and the
+loop does not regulate (#82). No bench setting was changed and no correction is applied. The collectors
+write the same statement into new records; existing records are unchanged.
+See [`clk-step/README.md`](clk-step/README.md).
 
 ## Shared bench harness
 
@@ -220,7 +344,9 @@ not cover its declared corner set exactly once -- a resumed or re-pointed `--rep
 report collected from the wrong outdir, surfaces here. Per-corner verdicts are recorded but never
 gate on their own: `out_of_bounds` is every corner whose klt status is `fail`, so klt's own
 `complete` flag and exit status fold a legitimately failing corner in and are not a coverage
-verdict -- a bench that correctly records a failing corner still exits 0.
+verdict -- a bench that correctly records a failing corner still exits 0. The device-stress rows read
+the same verdict into the record: R2 and R14 report `corner_set_complete` only when the report covers
+the full grid exactly once, so clean units on an incomplete grid are `not_demonstrated`, never `pass`.
 
 ## Steady-state bench (rows R4, R6, R7, R8, R9/R10 pre-layout, R11)
 
@@ -319,7 +445,8 @@ python3 -I sim/device-stress/collect.py --report ctyp.json --set ctyp   # writes
 ```
 
 The collector checks the report against `matrix_<set>.json` for the named `--set` -- see
-"Corner-matrix coverage check" above.
+"Corner-matrix coverage check" above -- and both rows read that verdict: `corner_set_complete` only
+on exact coverage of the full grid.
 
 One closed-loop `buck_top` run per (corner, load) serves both rows; `collect.py` writes
 `sim/device-stress/records/<UTC>-<sha>.json` (R2) and `sim/dead-time/records/<UTC>-<sha>-top.json` (R14).

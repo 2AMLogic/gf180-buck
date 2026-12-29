@@ -3,8 +3,141 @@
 Chronological record of merged PRs and closed issues, newest first.
 Maintained by the Guide role.
 
+## Entries
+
+## Archives
+
+- [2026-10](work_log/WORK_LOG_2026-10.md)
+
+### 2026-12-28
+
+- **PR #407**: Propose which native-deck density findings belong to chip assembly (decision record 0013)
+- **PR #411**: Standalone oscillator bench: R7 across corners (miss, 32/45 at one trim code)
+- **PR #406**: Include the soft-start follower bench in the item 9 attestation
+- **PR #402**: chore(loom): resync installed Loom to v0.20.196
+- **PR #350**: feat(sim): install the pinned simulation PDK with sim/setup-pdk.sh
+- **PR #401**: Verify averaged-model record dedupe on the batch fleet and commit the first runs.jsonl row
+- **PR #246**: feat: write a full averaged-model record only for a new results_sha256
+- **PR #273**: refactor(sim): share one Schmitt-guarded switch-node detector between R7 and the bench clock
+- **Issue #403** (closed): Propose which native-deck density findings apply to the buck block and which belong to chip assembly
+- **Issue #405** (closed): Measure the oscillator frequency across corners with a standalone bench (row R7)
+- **Issue #372** (closed): Include the soft-start follower bench in the item 9 attestation
+- **Issue #345** (closed): sim/env.sh refuses the PDK revision fleet workers ship, so local evidence cannot be regenerated there
+- **Issue #173** (closed): Verify averaged-model record dedupe on the batch fleet and commit the first runs.jsonl row
+- **Issue #271** (closed): Share the switch-node ringing guard between clock extraction and R7 grading
+
+### 2026-12-27
+
+- **PR #399**: chore(loom): resync installed Loom to v0.20.193
+
+### 2026-12-26
+
+- **PR #397**: test: remove the ROADMAP stamp distance warning
+- **PR #396**: chore(loom): resync installed Loom to v0.20.187
+- **Issue #390** (closed): Drop the warn-only ROADMAP stamp-distance check, keep the stamp ancestry assertion
+- **PR #394**: chore(loom): resync installed Loom to v0.20.186
+
+### 2026-12-25
+
+- **PR #393**: chore(loom): resync installed Loom to v0.20.184
+- **PR #369**: fix(sim): gate R2/R14 pass on exact corner coverage
+- **Issue #363** (closed): Require exact corner coverage for a passing R2 or R14 grid record
+- **PR #389**: fix(layout): clear the in-block native 30 kA DRC findings
+- **PR #387**: test: check hygiene[] against pinnedPaths without parsing Loom role prose
+- **Issue #385** (closed): Fix the native 30 kA DRC violations drawn by layout/gen_layout.py (via-array spacing, trunk slots, dualgate)
+- **Issue #378** (closed): Simplify the Guide staging-pin test: check config against hygiene[] without parsing Loom role prose
+
+### 2026-12-24
+
+- **PR #382**: chore(loom): resync installed Loom to v0.20.176
+
+### 2026-12-23
+
+- **PR #381**: test: replace gate-bus test's checker-copy helpers with _ref_cuts
+- **Issue #380** (closed): Gate-bus layout test: use the existing _ref_cuts oracle instead of a copy of check_layout's bbox helpers
+- **PR #305**: perf(sim): drop redundant scans in stressmeas peaks and dead time
+- **PR #357**: chore: move the klt pin to 0.10.0 and regenerate signoff evidence
+- **Issue #309** (closed): Run the PR 305 item 9 cold start on a batch-enabled worker
+- **Issue #298** (closed): Simplify stressmeas.py redundant waveform scans, bisect dead_time slicing, and dead test locals
+- **Issue #356** (closed): klt pin (0.9.0) no longer matches the fleet runner (0.10.0): every batch grid fails with batch_runner_version_mismatch
+
+### 2026-12-22
+
+- **PR #375**: chore(loom): resync installed Loom to v0.20.165
+- **PR #373**: chore(loom): resync installed Loom to v0.20.164
+
+### 2026-12-21
+
+- **PR #370**: feat(sim): characterize soft-start follower at the 1.50 V reference
+- **Issue #362** (closed): Characterize the soft-start follower at the chosen 1.50 V reference
+- **PR #368**: fix: detect R14 gate overlap between waveform samples
+- **Issue #364** (closed): Detect R14 gate overlap between consecutive waveform samples
+- **PR #366**: fix: stop roadmap stamp test helpers reading the caller's stdin
+- **Issue #361** (closed): manifests/test_roadmap_stamp.py hangs when stdin stays open: git hash-object --stdin inherits the caller's stdin
+- **PR #360**: docs: refresh the roadmap to 2026-12-21
+- **PR #359**: perf(sim): skip unused steady-state work in the R2/R14 collector
+- **Issue #358** (closed): Skip unused steady-state calculations in the R2/R14 collector
+
+### 2026-12-19
+
+- **PR #352**: perf(sim): stream the rawgrade ASCII reader instead of holding the file
+- **Issue #351** (closed): Stream rawgrade ASCII parsing to remove full-file intermediate allocations
+
+### 2026-12-18
+
+- **PR #348**: docs: use the envelope input hash for item 1
+- **Issue #347** (closed): Correct item-1 manifest hash instructions in manifests/README.md
+- **PR #346**: refactor: run klt netlist --check once per block in design/netlist.sh
+- **Issue #344** (closed): Run klt netlist --check once per block in design/netlist.sh
+
+### 2026-12-17
+
+- **PR #342**: Bump Repo Skills 0.26.1 -> 0.29.20
+
+### 2026-12-16
+
+- **PR #341**: chore(loom): resync installed Loom to v0.20.144
+- **PR #340**: chore(loom): resync installed Loom to v0.20.136
+
+### 2026-12-13
+
+- **PR #339**: chore(loom): resync installed Loom to v0.20.125
+
+### 2026-12-10
+
+- **Issue #332** (closed): design/averaged/extract.py: ngspice_banner and ngspice come from different runner-report fields, with no consistency check
+
+### 2026-12-08
+
+- **PR #336**: chore(loom): resync installed Loom to v0.20.112
+
+### 2026-12-07
+
+- **PR #334**: chore(loom): resync installed Loom to v0.20.108
+- **PR #333**: fix(averaged): quote the runner's ngspice banner, refuse mismatches
+- **Issue #328** (closed): Take the averaged-model fleet grid out of sim/cold-start.sh: item-9 re-attests park PRs on a batch-enabled worker for a result unchanged in 36 runs
+- **PR #331**: refactor(sim): take the averaged grid out of the item-9 cold start
+- **PR #330**: chore(loom): resync installed Loom to v0.20.103
+- **PR #327**: chore(loom): resync installed Loom to v0.20.101
+
+### 2026-12-06
+
+- **PR #325**: chore(loom): resync installed Loom to v0.20.100
+- **PR #323**: chore(loom): resync installed Loom to v0.20.92
+
+### 2026-12-04
+
+- **Issue #263** (closed): Decide whether to opt README.md into guide.docsMaintenance.pinnedPaths (Loom v0.20.65 capability, currently unused)
+- **PR #321**: chore: exclude README.md from Guide docs staging via pinnedPaths
+- **PR #320**: chore(loom): resync installed Loom to v0.20.87
+- **Issue #255** (closed): Docs-staging tripwire names the wrong anchor when the stage_docs_paths() parse fails
+- **PR #318**: chore(loom): resync installed Loom to v0.20.86
+- **PR #316**: chore(loom): resync installed Loom to v0.20.84
+
 ### 2026-12-03
 
+- **Issue #304** (closed): Skip duplicate dead_time scan and GATE_VECTORS check in sim/device-stress/collect.py
+- **PR #307**: perf(sim): reuse device-stress dead time and rawgrade's vector check
 - **Issue #293** (closed): Parse each device-stress waveform once when grading R2 and R14
 - **PR #296**: perf(sim): grade device-stress settling from the collector's own parse of the waveform
 - **Issue #295** (closed): Grade each steady-state step-gate fixture once across row assertions
@@ -219,34 +352,3 @@ Maintained by the Guide role.
 - **Issue #32** (closed): T1 item 1a: record the 3.3 V control-rail choice (residual 3)
 - **PR #43**: Bump Repo Skills 0.24.7 -> 0.25.1
 
-### 2026-10-27
-
-- **PR #40**: chore: untrack generated sweep_request.json
-- **Issue #39** (closed): Remove tracked generated sweep_request.json (regenerated by run.sh every run)
-- **PR #36**: feat: attest T1 item 10 repo hygiene with klt 0.8.0
-- **Issue #30** (closed): T1 item 10 (repo hygiene): hygiene inventory and klt signoff --attest 10 envelope
-
-### 2026-10-23
-
-- **PR #19**: feat(sim): add §0.4 buck measurement module and ideal-switch bench
-- **PR #18**: feat: averaged buck loop-gain bench, type-III compensator and fc/PM/GM extractor
-- **PR #6**: ci: grade T1 verdict with pinned klt signoff and compare against committed record
-- **Issue #16** (closed): sim: §0.4 steady-state and switching-measurement module with an ideal-switch buck bench (T1 items 5, 9 groundwork)
-- **Issue #3** (closed): Add the T1 signoff scaffolding: block manifest, vendored checklist and CI (item 10)
-
-### 2026-10-21
-
-- **PR #12**: Bump Repo Skills 0.24.3 -> 0.24.7
-
-### 2026-10-18
-
-- **PR #10**: docs(spec): record PDK variant pins (spec A vs sim D) and model-file hash check
-- **Issue #9** (closed): Reconcile PDK variant/revision pins: spec (gf180mcuA) vs sim/pdk.json (gf180mcuD)
-
-### 2026-10-17
-
-- **PR #8**: feat(sim): pin gf180mcuD PDK, env.sh revision check, inverter smoke bench
-- **PR #7**: docs(spec): ratify buck target spec with EM budget, thick-metal coverage and sibling reuse
-- **PR #1**: chore(loom): Install Loom 0.19.1181
-- **Issue #4** (closed): Pin the PDK and commit a smoke simulation (T1 item 9 bring-up)
-- **Issue #2** (closed): Draft and ratify the target spec

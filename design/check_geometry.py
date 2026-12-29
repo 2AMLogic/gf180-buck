@@ -22,7 +22,9 @@ Sources of the minimums (simulated design check, never a measurement):
   Rule            Value (um)  Applies to       Source / content hash
   --------------  ----------  ---------------  --------------------------------
   comp.width.1    0.22        *_03v3  W/nf     klt deck ``gf180mcu`` (DRM 7.5, DF.1a_LV),
-                                               pinned klt 0.9.0, deck content hash
+                                               klt 0.9.0 -- the client of the DRC run of
+                                               record, not the current signoff pin --
+                                               deck content hash
                                                sha256:cf44de63f0a5b01c1d09c4d58e0535e990aa4b070bcaae17fd3a94a67a1d97e1
                                                (the hash recorded in layout/drc/README.md)
   comp.width.mv.1 0.30        *_06v0  W/nf     same klt deck and hash (DF.1a_MV, inside Dualgate)

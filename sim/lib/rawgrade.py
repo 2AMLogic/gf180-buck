@@ -13,35 +13,77 @@ Stdlib only.
 """
 import os
 import sys
+from itertools import islice
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import buckmeas  # noqa: E402
 
 NEEDED = ("time", "i(lind)", "v(out)", "v(sw_d)", "v(vsrc)", "i(vsrc)")
 MIN_CLOCK_CROSSINGS = 41  # a graded tail carries at least 40 whole switching cycles
+# Issue #410: written into every new record that reports a frequency at the closed-loop bench settings
+CLOCK_BIAS_NOTE = ("frequency bias (issue #410, sim/clk-step; one unit: typical, 27 C, 5 V): at the bench settings (2.5 ns max "
+                   "step, default tolerances, gmin=1e-13) the oscillator CLK inside the closed-loop circuit reads HIGH, by 2.5 % "
+                   "against a converged reference (100 us, before the power stage switches) and by 2.1 % against the two finer "
+                   "600 us runs that finished (not converged references). No converged V(sw) comparison exists and no other "
+                   "corner was run, so no correction is applied and no error bound is claimed")
+
+
+def _header_names(fh):
+    """Variable names (lower case, file order) from the open rawfile's header, leaving `fh` at the
+    first line after `Values:`. That line ends the header unless it is the file's first line."""
+    names = []
+    in_vars = False
+    first = True
+    for line in fh:
+        if line == "Values:\n" and not first:
+            return names
+        first = False
+        for piece in line.splitlines():
+            if piece.startswith("Variables:"):
+                in_vars = True
+                continue
+            if in_vars and piece.strip():
+                names.append(piece.split()[1].lower())
+    return names
+
+
+def _tokens(fh, lines=1024):
+    """Whitespace tokens of the rest of `fh`, in order: `lines` lines are split at a time, so the
+    tokens of a bounded stretch of the body are alive at once, never the whole body."""
+    for chunk in iter(lambda: "".join(islice(fh, lines)), ""):
+        yield from chunk.split()
 
 
 def read_ascii_raw(path, needed=NEEDED):
-    """ngspice ASCII rawfile (real, one plot) -> {name: [floats]}. `needed` lists the vectors that must be present."""
+    """ngspice ASCII rawfile (real, one plot) -> {name: [floats]}. `needed` lists the vectors that must be present.
+
+    Streamed: the header is read line by line and each point's tokens are taken from the body's
+    token stream and released as the point is converted, so only the columns are held, never the
+    file's text or all of its tokens."""
     with open(path) as fh:
-        text = fh.read()
-    head, _, body = text.partition("\nValues:\n")
-    names = []
-    in_vars = False
-    for line in head.splitlines():
-        if line.startswith("Variables:"):
-            in_vars = True
-            continue
-        if in_vars and line.strip():
-            names.append(line.split()[1].lower())
-    n = len(names)
-    toks = body.split()
-    if n == 0 or len(toks) % (n + 1):
-        raise ValueError("malformed rawfile: %d tokens for %d variables" % (len(toks), n))
-    cols = {name: [] for name in names}
-    for k in range(0, len(toks), n + 1):  # token 0 of each point is its index
-        for j, name in enumerate(names):
-            cols[name].append(float(toks[k + 1 + j]))
+        names = _header_names(fh)
+        if not names:  # no column is named, so no token can be a value: count the body and refuse it
+            raise ValueError("malformed rawfile: %d tokens for 0 variables" % sum(len(line.split()) for line in fh))
+        cols = {name: [] for name in names}
+        n = len(names) + 1  # tokens per point: its index, then one value per variable
+        count = 0  # body tokens read
+        conversion_error = None
+        toks = _tokens(fh)
+        for point in iter(lambda: list(islice(toks, n)), []):
+            count += len(point)
+            if len(point) < n:
+                break
+            if conversion_error is None:
+                try:
+                    for name, tok in zip(names, point[1:]):
+                        cols[name].append(float(tok))
+                except ValueError as exc:
+                    # Keep the diagnostic without retaining this frame via the traceback.
+                    conversion_error = str(exc)
+    if count % n:
+        raise ValueError("malformed rawfile: %d tokens for %d variables" % (count, len(names)))
+    if conversion_error is not None:
+        raise ValueError(conversion_error)
     missing = [v for v in needed if v not in cols]
     if missing:
         raise ValueError("rawfile lacks vectors %s" % missing)
@@ -49,16 +91,9 @@ def read_ascii_raw(path, needed=NEEDED):
 
 
 def sw_rising_crossings(t, vsw, vin):
-    """Rising crossings of vin/2 on V(sw), Schmitt-guarded (as buckmeas R7)."""
-    vth, vlo = vin / 2.0, vin / 4.0
-    armed, out = False, []
-    for i in range(1, len(t)):
-        if vsw[i - 1] < vlo:
-            armed = True
-        if armed and vsw[i - 1] < vth <= vsw[i]:
-            out.append(buckmeas.lerp_crossing(t[i - 1], t[i], vsw[i - 1], vsw[i], vth))
-            armed = False
-    return out
+    """Rising crossings of vin/2 on V(sw), Schmitt-guarded: buckmeas's one
+    switch-node detector, kept here as the entry point every collector calls."""
+    return buckmeas.sw_rising_crossings(t, vsw, vin)
 
 
 def clock_from_crossings(xs, min_crossings=MIN_CLOCK_CROSSINGS):
