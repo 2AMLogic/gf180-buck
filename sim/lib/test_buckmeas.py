@@ -180,6 +180,15 @@ class LoadStepTest(unittest.TestCase):
         self.assertEqual(bm.load_step(t, v, 0.5, 1, 0.1, 100, t_end=2.75),
                          bm.load_step(tt, vv, 0.5, 1, 0.1, 100))
 
+    def test_end_past_the_trace_is_cut_to_the_last_sample(self):
+        t = grid(61)  # step at cycle 60; the trace ends one cycle later
+        v = [1.8] * len(t)
+        r = bm.load_step(t, v, 60 * T, 1.8, 0.018, F, t_end=180 * T)
+        self.assertEqual(r["t_end_s"], t[-1])
+        self.assertAlmostEqual(r["cycles_after_step"], 1.0)
+        self.assertFalse(r["recovered"])
+        self.assertFalse(r["run_long_enough"])
+
     def step_wave(self, tau, depth, n_after=300, sign=-1):
         t = grid(100 + n_after)
         ts = 100 * T
@@ -269,6 +278,17 @@ class LoadStepPairTest(unittest.TestCase):
         self.assertFalse(r["up"]["available"])
         self.assertNotIn("deviation_v", r["up"])
         self.assertIn("not settled", r["up"]["reason"])
+
+
+    def test_truncated_trace_withholds_the_step(self):
+        t, vout, il, t_up, t_dn = self.wave()
+        for cut, up_valued in [(t_up + T, False), (t_dn - 30 * T, False), (t_dn + T, True)]:
+            with self.subTest(cut=cut):
+                n = sum(x <= cut + 1e-12 for x in t)
+                r = bm.load_step_pair(t[:n], vout[:n], il[:n], F, t_up, t_dn, 0.018)
+                self.assertEqual(r["up"]["available"], up_valued, r["up"])
+                self.assertFalse(r["back"]["available"], r["back"])
+                self.assertNotIn("run_long_enough", r["back"])
 
 
 class CrossingsTest(unittest.TestCase):

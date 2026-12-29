@@ -182,6 +182,9 @@ def settle(t, vout, il, f_sw, *, t_end=None, t_clk0=0.0, window_cycles=WINDOW_CY
         tt, (vv, ii) = window(t, [vout, il], a, b)
         return a, _integral(tt, vv) / span, max(ii)
 
+    if t_end > t[-1] + _EPS_CYCLES / f_sw:
+        res["reason"] = "run ends before t_end"
+        return res
     w0, w1 = stats(0), stats(1)
     if w0 is None or w1 is None:
         res["reason"] = f"run shorter than 2 x {window_cycles} cycles before t_end"
@@ -264,9 +267,11 @@ def load_step(t, vout, t_step, v_ref, band, f_sw, *, t_end=None):
     """R12: deviation (larger of under/overshoot about v_ref) and recovery time
     (to the last exit from +-band, measured from t_step). Recovered only if
     Vout stays inside the band for >= 20 consecutive cycles ending at t_end
-    (the last sample by default)."""
-    if t_end is None:
-        t_end = t[-1]
+    (the last sample by default). A t_end past the last sample is cut to it:
+    nothing is graded beyond the recorded waveform."""
+    t_end = t[-1] if t_end is None else min(t_end, t[-1])
+    if t_step >= t_end:
+        raise ValueError("no recorded waveform after the step")
     tt, (vv,) = window(t, [vout], t_step, t_end)
     under = max(v_ref - min(vv), 0.0)
     over = max(max(vv) - v_ref, 0.0)
@@ -305,7 +310,8 @@ def load_step_pair(t, vout, il, f_sw, t_up, t_dn, band, *, t_clk0=0.0, fc_ripple
     Vout (as R11) and the reference Vout the run settles to after the step: the
     mean over the last 20 whole cycles of that step's hold (up: before t_dn;
     back: end of run). The up step's hold is cut at t_dn so the second edge
-    cannot leak into it."""
+    cannot leak into it. A step reports no value unless the trace holds its
+    whole reference window, after the step."""
     T = 1.0 / f_sw
     lp = None
     out = {}
@@ -316,9 +322,15 @@ def load_step_pair(t, vout, il, f_sw, t_up, t_dn, band, *, t_clk0=0.0, fc_ripple
             res["reason"] = "not settled before the step: no value is reported (§0.4)"
             out[name] = res
             continue
+        end = cycle_floor(t_hold_end, f_sw, t_clk0)
+        eps = _EPS_CYCLES * T
+        if end > t[-1] + eps or end - WINDOW_CYCLES * T < ts - eps:
+            res["reason"] = (f"no recorded {WINDOW_CYCLES}-cycle reference window between the step and "
+                             "the end of its hold: no value is reported")
+            out[name] = res
+            continue
         if lp is None:
             lp = lowpass(t, vout, fc_ripple)
-        end = cycle_floor(t_hold_end, f_sw, t_clk0)
         v_ref = window_mean(t, vout, end - WINDOW_CYCLES * T, end)
         ls = load_step(t, lp, ts, v_ref, band, f_sw, t_end=t_hold_end)
         v_pre = window_mean(t, vout, st["measure_window_s"][0], st["measure_window_s"][1])
@@ -503,6 +515,9 @@ def analyze_columns(t, vout, il, vsw, pin, *, f_sw, vin, tier_params, step_max,
         if not st["settled"]:
             out["R12_load_step"] = {"available": False,
                                     "reason": "step applied to a run that was not settled"}
+        elif load_step_spec["t_step"] >= t[-1]:
+            out["R12_load_step"] = {"available": False,
+                                    "reason": "run ends before the load step"}
         else:
             t_step = load_step_spec["t_step"]
             v_ref = load_step_spec.get("v_ref")
