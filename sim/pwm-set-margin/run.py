@@ -21,6 +21,8 @@ import recordkit
 RAILS = [2.97, 3.30, 3.63]
 CAL_VC = 1.5
 STEP_NS, FINE_NS = 0.25, 0.1
+# Each retry gets a fresh genkit.CAPACITY_WAIT_S budget, so a saturated fleet drains.
+CAPACITY_RETRIES = 6
 GRID = [(p["name"], v, t) for p, v, t in itertools.product(genkit.PROCESS, RAILS, genkit.TEMP)]
 TYPICAL = ("typical", 3.30, 27)
 NORMAL = HERE / "bench.spice"
@@ -95,7 +97,7 @@ Bshort clk 0 V=max(0,min(v(osc_clk),v(vdd33)-v(rx)))""")
     return dest
 
 
-def simulate(build, paths, local_models):
+def simulate(build, paths, local_models, resume=False):
     if local_models is not None:
         for path in paths:
             out = build / "reports" / path.name.removesuffix(".request.json")
@@ -107,7 +109,8 @@ def simulate(build, paths, local_models):
         return
     # Each batch-set member keeps its own report and waveform directory even if a sibling fails.
     args = ["klt", "sim", "--batch-set", *map(str, paths), "--max-in-flight", "4",
-            "-o", str(build / "reports"), "--format", "json"]
+            "--capacity-retries", str(CAPACITY_RETRIES),
+            "-o", str(build / "reports"), "--format", "json", *(["--resume"] if resume else [])]
     with (build / (paths[0].stem + ".batch.json")).open("w") as output:
         result = subprocess.run(args, stdout=output, check=False)
     if result.returncode not in (0, 3):
@@ -184,7 +187,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--typical-smoke", action="store_true",
                         help="run only typical / 3.30 V / 27 C locally on the verified PDK")
-    smoke = parser.parse_args().typical_smoke
+    parser.add_argument("--resume", type=Path, metavar="DIR",
+                        help="continue an interrupted batch run in its sim/build run directory")
+    args = parser.parse_args()
+    smoke, resume = args.typical_smoke, args.resume
+    if smoke and resume:
+        parser.error("--resume applies to the batch run only")
     points = [TYPICAL] if smoke else GRID
     backend = "local-parallel" if smoke else "batch"
     local_models = None
@@ -198,12 +206,14 @@ def main():
         raise ValueError(f"use the inventory pin klt {pin} (found {env['klt']})")
     scratch = ROOT / "sim/build/pwm-set-margin"
     scratch.mkdir(parents=True, exist_ok=True)
-    build = Path(tempfile.mkdtemp(dir=scratch, prefix=ts + "-"))
+    if resume and resume.resolve().parent != scratch:
+        raise ValueError(f"--resume expects a run directory under {scratch}")
+    build = resume.resolve() if resume else Path(tempfile.mkdtemp(dir=scratch, prefix=ts + "-"))
     print(f"PWM set-margin reports: {build}", flush=True)
     reports = {}
 
     def simulate_requests(*paths):
-        simulate(build, paths, local_models)
+        simulate(build, paths, local_models, resume is not None)
 
     def verified(name):
         return verified_report(build, name, reports, backend)
