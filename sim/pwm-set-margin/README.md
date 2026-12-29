@@ -17,7 +17,8 @@ python3 -I sim/pwm-set-margin/run.py
 The 45-corner run uses `klt sim --batch-set` for every stage. It prints the run directory
 under `sim/build/pwm-set-margin/`, where it keeps requests, coverage matrices,
 reports and waveforms. On success it appends a JSON record under `records/`.
-A capacity refusal is retried. If the run still stops, continue it with
+The batch set requests capacity retries, but shards klt reports as never launched may
+still stop the run. Continue it with
 `--resume sim/build/pwm-set-margin/<run directory>`, which relaunches the unfinished jobs.
 
 The single-corner smoke command is `python3 -I sim/pwm-set-margin/run.py --typical-smoke`.
