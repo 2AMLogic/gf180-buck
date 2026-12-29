@@ -276,6 +276,12 @@ sim/osc-freq/run.sh    # trim sweep, step check, negative control and 45-unit gr
 oscillator only, **not** the closed-loop R7 row on V(sw): ideal `IBIAS`, no per-part trim, no power
 stage. See [`osc-freq/README.md`](osc-freq/README.md).
 
+## PWM latch set margin
+
+Run `python3 -I sim/pwm-set-margin/run.py` on a batch-enabled worker to characterize the clock window,
+Q and PWM transitions, and duty at 11 control voltages per corner. The oscillator drives the comparator
+open loop. See the [bench and edge definitions](pwm-set-margin/README.md).
+
 ## Switching frequency at the closed-loop bench settings (read before R7 / `f_min_condition`)
 
 The simulated oscillator frequency depends on the max time step and the solver tolerances (issue #410).

@@ -1,0 +1,15 @@
+* Open-loop PWM set-margin bench, trim 100b. klt supplies the corner model sections.
+* Nominal switches from gf180mcuD/libs.tech/ngspice/design.ngspice
+.param sw_stat_global=0 sw_stat_mismatch=0 mc_skew=3 res_mc_skew=3 cap_mc_skew=3 fnoicor=0
+.include ../../design/netlists/osc_ramp.spice
+.include ../../design/netlists/pwm_comp.spice
+
+.param vcset=1.5
+Vdd33 vdd33 0 3.3
+Vcontrol vc 0 {vcset}
+Ibosc 0 ibosc 12u
+Ibcomp 0 ibcomp 10u
+Xosc ibosc 0 0 vdd33 clk ramp vdd33 0 osc_ramp
+Xpwm vc ramp clk 0 ibcomp pwm vdd33 0 pwm_comp
+Cpwm pwm 0 20f
+.options reltol=1e-5 vntol=1e-8 abstol=1e-14 chgtol=1e-16
