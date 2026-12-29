@@ -276,6 +276,23 @@ sim/osc-freq/run.sh    # trim sweep, step check, negative control and 45-unit gr
 oscillator only, **not** the closed-loop R7 row on V(sw): ideal `IBIAS`, no per-part trim, no power
 stage. See [`osc-freq/README.md`](osc-freq/README.md).
 
+## Switching frequency at the closed-loop bench settings (read before R7 / `f_min_condition`)
+
+The simulated oscillator frequency depends on the max time step and the solver tolerances (issue #410).
+`steady-state`, `current-limit`, `load-step` and `soft-start` run a 2.5 ns max step with default
+tolerances and `gmin=1e-13`. On one closed-loop unit (typical, 27 C, 5.0 V) the `CLK` net then reads
+**high**: **+2.5 %** against a converged reference over 100 us, and **+2.1 %** over 600 us against
+the two finer full-length runs that finished (`reltol=1e-4` at 0.25 ns, and default tolerances at
+0.1 ns; they agree within 0.03 % but are not converged references).
+`device-stress` (100 ps step) reads within 0.1 % of the reference over 100 us.
+
+This applies to every `f_sw` those benches report, including R7 (`steady-state`) and the R16
+`f_min_condition` (`current-limit`), where a high reading can mark a unit that ran at or below 1.7 MHz as
+not meeting the condition. It is **not an error bound**: one unit, the `CLK` net rather than V(sw), and the
+loop does not regulate (#82). No bench setting was changed and no correction is applied. The collectors
+write the same statement into new records; existing records are unchanged.
+See [`clk-step/README.md`](clk-step/README.md).
+
 ## Shared bench harness
 
 The five closed-loop benches -- `steady-state`, `current-limit`, `device-stress`, `load-step`,

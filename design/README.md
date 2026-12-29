@@ -135,7 +135,7 @@ smoke, not corner or Monte Carlo evidence**; the PVT grid is issue #25. Record:
 
 | Bench | Run length | Result (typical, 27 °C) | What it does *not* show |
 |---|---|---|---|
-| `osc_ramp` | 40 µs, 1 ns step; f from cycles 30–50 (a one-state relaxation oscillator; the first 30 cycles are discarded) | 1.93 MHz at trim code 101b; ramp 1.18–1.80 V | spread over PVT; untrimmed spread; the trim range was sized by arithmetic (0 to +3.15 pF on 4.05 pF) and only code 101b was run |
+| `osc_ramp` | 40 µs, 1 ns step; f from cycles 30–50 (a one-state relaxation oscillator; the first 30 cycles are discarded) | 1.93 MHz at trim code 101b (**about 6 % high**: 1 ns step, default tolerances; 1.8165 MHz converged, `sim/osc-freq`, issue #410); ramp 1.18–1.80 V | spread over PVT; untrimmed spread; the trim range was sized by arithmetic (0 to +3.15 pF on 4.05 pF) and only code 101b was run |
 | `pwm_comp` | 80 µs, 1 ns step; duty averaged over cycles 40–58 µs | duty 0.55 at `VC` 1.5 V, 0.89 at 1.7 V; `OCP_TRIP` pulses at 70 µs cut it to 0.42 | duty linearity; delay; behaviour at the ramp ends |
 | `soft_start` | 700 µs, 100 ns step | 0 → 90 % in 197 µs (R15 window 100–500 µs), final 1.198 V, no overshoot | load, `Vout` overshoot, peak inductor current (system level) |
 | `ocp_fwd` | 6 µs | trips at ~134 mV of `VIN − SW` (design target 100 mV; the pair/resistor offset is not yet characterised) | trip current in amps, PVT window, offset spread |

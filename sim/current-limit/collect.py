@@ -126,7 +126,8 @@ def judge(ramp, mn):
         "binding": None if worst is None else {"id": worst["id"], "peak_il_a": worst["peak_il_a"], "f_sw_hz": worst["f_sw_hz"],
                                               "margin_a": TRIP_BOUNDS[0] - worst["peak_il_a"]},
         "failing_units": tripped, "no_value_units": mnov, "not_in_regulation_units": noreg, "units_not_at_f_min": notf,
-        "note": "the oscillator free-runs; a unit with f_sw above 1.7 MHz shows no trip but does not exercise the f-min condition"}
+        "note": "the oscillator free-runs; a unit with f_sw above 1.7 MHz shows no trip but does not exercise the f-min condition",
+        "clock_bias_note": rawgrade.CLOCK_BIAS_NOTE}
     return rows
 
 
