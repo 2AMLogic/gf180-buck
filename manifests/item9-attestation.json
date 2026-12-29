@@ -3,14 +3,14 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 9,
-  "summary": "T1 item 9 (Testbenches shipped): 322/322 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 9 (Testbenches shipped): 332/332 attestation checks passed (klt signoff --attest)",
   "source": "manifests/item9-inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 322,
-    "passed_count": 322,
+    "check_count": 332,
+    "passed_count": 332,
     "checks": [
       {
         "check": "present",
@@ -512,6 +512,13 @@
       {
         "check": "present",
         "role": "testbench",
+        "path": "sim/lib/test_pwm_set_margin.py",
+        "passed": true,
+        "content_hash": "sha256:f9b2825f4b13308cb1b3958174d2c20bf723eca51ffc38e1854907b5db167451"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
         "path": "sim/lib/test_rawgrade.py",
         "passed": true,
         "content_hash": "sha256:4fea8696f8420907fac0233d335df9643cd2ae6f6e8d2599bbf8011143dfbb01"
@@ -711,6 +718,34 @@
         "path": "sim/pdk.json",
         "passed": true,
         "content_hash": "sha256:f8daa9da9314bfcab613a4d0dd06e2b225ac20d8d7c22e2073ca09e55f5a8849"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/pwm-set-margin/README.md",
+        "passed": true,
+        "content_hash": "sha256:d8b45e66513766eb9077952cd0b38b16c3a20a6222d482973d52e27fc46b7f08"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/pwm-set-margin/bench.spice",
+        "passed": true,
+        "content_hash": "sha256:4f982414f2e6514d37126ae0095eb15119edcdbbf180c0bd9dc4ba584bc2d951"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/pwm-set-margin/margin.py",
+        "passed": true,
+        "content_hash": "sha256:746ab935e89df2cf61dacaa3e6dbe23471b7ac3d31a00d09ac5e9c77a0905fc2"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/pwm-set-margin/run.py",
+        "passed": true,
+        "content_hash": "sha256:907d25259ad3608db9612cef168e5db252a04c4a2cf50aa2273f5489084e5bc6"
       },
       {
         "check": "present",
@@ -1636,6 +1671,13 @@
       {
         "check": "dependency_binding",
         "role": "testbench",
+        "testbench": "sim/lib/test_pwm_set_margin.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
         "testbench": "sim/lib/test_rawgrade.py",
         "declared": 0,
         "passed": true
@@ -1833,6 +1875,34 @@
         "check": "dependency_binding",
         "role": "testbench",
         "testbench": "sim/pdk.json",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/pwm-set-margin/README.md",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/pwm-set-margin/bench.spice",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/pwm-set-margin/margin.py",
+        "declared": 0,
+        "passed": true
+      },
+      {
+        "check": "dependency_binding",
+        "role": "testbench",
+        "testbench": "sim/pwm-set-margin/run.py",
         "declared": 0,
         "passed": true
       },
@@ -2291,7 +2361,7 @@
         "path": "manifests/item9-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:4ae0d7cf5c2e321ebc4554df37986c7cb470dcdc17a4195732655d6bfed0837f"
+      "content_hash": "sha256:766658967e979e11c2884c07f623d93f9d508b42f9b08a7b1704672d58b7883e"
     }
   }
 }

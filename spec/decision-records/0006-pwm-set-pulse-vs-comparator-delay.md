@@ -29,3 +29,18 @@ Not established: the margin at other corners; the effect of real (non-ideal) bia
 
 The operator picks A, B or C (or a new option). Until then: spec rows, `design/netlists/` and the settled-test gate are unchanged, and the grids
 (#59, #60, #69) must not be re-run on this netlist as evidence for R15.
+
+## 4. Open-loop simulation, 2026-12-29
+
+At typical process, 3.30 V and 27 °C, 1.482 V was the lowest sampled VC at
+which Q and PWM set on every graded edge (6/6). At the adjacent 1.404 V
+level both missed every edge (0/6). The loaded ramp spanned 1.168–1.797 V
+at the calibration VC of 1.500 V, and the largest VC increment was 79 mV.
+
+The smallest finite margin at this PVT point was −5.321 ns at VC = 1.247 V.
+Reducing the maximum step from 0.25 to 0.10 ns gave −5.322 ns at the same
+VC. At 1.482 V the reference CLK pulse was 8.835 ns wide. A 2.000 ns pulse
+in the negative control gave 0/6 sets. These pre-layout transients ran for
+12 µs with ideal bias and trim 100b. The record gives the saved 8–12 µs
+window, individual edges and duty at all 11 levels. The 45-corner result
+is pending in #421. [Single-corner simulation record](../../sim/pwm-set-margin/records/20261229T182336Z-1b3b7185fda2-typical-smoke.json)
