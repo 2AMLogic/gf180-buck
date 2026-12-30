@@ -23,6 +23,8 @@ CAL_VC = 1.5
 STEP_NS, FINE_NS = 0.25, 0.1
 # Each retry gets a fresh genkit.CAPACITY_WAIT_S budget, so a saturated fleet drains.
 CAPACITY_RETRIES = 6
+# One job per request. Matches genkit.BATCH's fleet concurrency.
+MAX_IN_FLIGHT = 12
 GRID = [(p["name"], v, t) for p, v, t in itertools.product(genkit.PROCESS, RAILS, genkit.TEMP)]
 TYPICAL = ("typical", 3.30, 27)
 NORMAL = HERE / "bench.spice"
@@ -107,11 +109,17 @@ def simulate(build, paths, local_models, resume=False):
             with (out / "sim.log").open("w") as log:
                 subprocess.run(args, check=True, stdout=log)
         return
+    name = paths[0].stem
+    if resume:
+        # A finished single-job member keeps no checkpoint, so klt would submit it again.
+        paths = [p for p in paths if not collected(build, p.name.removesuffix(".request.json"))]
+        if not paths:
+            return
     # Each batch-set member keeps its own report and waveform directory even if a sibling fails.
-    args = ["klt", "sim", "--batch-set", *map(str, paths), "--max-in-flight", "4",
+    args = ["klt", "sim", "--batch-set", *map(str, paths), "--max-in-flight", str(MAX_IN_FLIGHT),
             "--capacity-retries", str(CAPACITY_RETRIES),
             "-o", str(build / "reports"), "--format", "json", *(["--resume"] if resume else [])]
-    with (build / (paths[0].stem + ".batch.json")).open("w") as output:
+    with (build / (name + ".batch.json")).open("w") as output:
         result = subprocess.run(args, stdout=output, check=False)
     if result.returncode not in (0, 3):
         raise RuntimeError(f"klt sim exited {result.returncode}. See batch output in {build}")
@@ -144,6 +152,15 @@ def verified_report(build, name, provenance, backend):
         if c["status"] not in recordkit.GRADEABLE_STATUS:
             raise ValueError(f"{name}: {c['corner_id']} has klt status {c['status']}")
     return report["corners"]
+
+
+def collected(build, name):
+    """True when an earlier attempt left a report that already passes verification."""
+    try:
+        verified_report(build, name, {}, "batch")
+    except (OSError, KeyError, ValueError):
+        return False
+    return True
 
 
 def identity(c):
