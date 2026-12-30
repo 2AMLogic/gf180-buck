@@ -9,6 +9,19 @@ Maintained by the Guide role.
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-29
+
+- **PR #420**: chore(loom): resync installed Loom to v0.20.203
+- **PR #418**: refactor(sim): simplify buckmeas.py waveform filtering, windowing and slicing
+- **PR #417**: chore(loom): resync installed Loom to v0.20.200
+- **PR #416**: chore(loom): resync installed Loom to v0.20.199
+- **PR #408**: test(drc): negative control for the native 30 kA deck (#404)
+- **PR #415**: Measure the closed-loop clock bias of the bench solver settings (R7, f_min_condition)
+- **Issue #300** (closed): Simplify buckmeas.py: lazy lowpass and single windowing in load_step_pair, bisect crossings/R11 slicing, and dead locals
+- **Issue #302** (closed): Complete item 9 signoff for the waveform grader on feature/issue-300
+- **Issue #404** (closed): Run a negative control on the native 30 kA DRC deck
+- **Issue #410** (closed): osc_ramp simulated frequency is time-step sensitive; check the closed-loop R7 benches
+
 ### 2026-12-28
 
 - **PR #407**: Propose which native-deck density findings belong to chip assembly (decision record 0013)
@@ -19,6 +32,7 @@ Maintained by the Guide role.
 - **PR #401**: Verify averaged-model record dedupe on the batch fleet and commit the first runs.jsonl row
 - **PR #246**: feat: write a full averaged-model record only for a new results_sha256
 - **PR #273**: refactor(sim): share one Schmitt-guarded switch-node detector between R7 and the bench clock
+- **Issue #274** (closed): Run the PR 273 item 9 attestation on a batch-enabled worker
 - **Issue #403** (closed): Propose which native-deck density findings apply to the buck block and which belong to chip assembly
 - **Issue #405** (closed): Measure the oscillator frequency across corners with a standalone bench (row R7)
 - **Issue #372** (closed): Include the soft-start follower bench in the item 9 attestation
