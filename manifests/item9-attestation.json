@@ -724,7 +724,7 @@
         "role": "testbench",
         "path": "sim/pwm-set-margin/README.md",
         "passed": true,
-        "content_hash": "sha256:e3923f2e09414157f7e7b6ce317d9d02b7e140cac94ca5eaac7638a05adc1b22"
+        "content_hash": "sha256:c181b98efa5ddb49dfd5c8b8cd2eee501a5ad8c2a9386511aabf6dc2512e8722"
       },
       {
         "check": "present",
@@ -745,7 +745,7 @@
         "role": "testbench",
         "path": "sim/pwm-set-margin/run.py",
         "passed": true,
-        "content_hash": "sha256:0ffe3d38fff28f4116c45d2539fc69e743f04c1f835f25f877da6547459cbc8c"
+        "content_hash": "sha256:b104644b1f735dafa4ef814cfb7e4f56e68739ee29be53c1b5ba0160dc2d2451"
       },
       {
         "check": "present",
