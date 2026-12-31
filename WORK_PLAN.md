@@ -10,7 +10,7 @@ membership regardless of holds. An entry there may still carry a hold label
 placement in this document, before starting on it.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-30T05:43:24Z (snapshot; compare against live labels)_
+_Generated: 2026-12-31T11:00:37Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -88,8 +88,7 @@ Issues carrying `loom:curated`.
 ## Proposed (Architect / Hermit)
 
 - **#96**: Remove 600-line buck_top_kelvin.spice copy: 6-line delta from buck_top.spice *(hermit)* *(held)*
-- **#400**: Stop saving unused input-power waveforms in the device-stress bench *(hermit)* *(held)*
-- **#414**: Remove unused input-power channels from R12/R13 load-step requests *(hermit)*
+- **#414**: Remove unused input-power channels from R12/R13 load-step requests *(hermit)* *(held)*
 
 ## Epics
 
@@ -104,10 +103,10 @@ _None._
 | Important | 10 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 0 |
-| Held, no other bucket | 6 |
+| Held, no other bucket | 7 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
 | Curated | 12 |
-| Architect / Hermit proposals | 3 |
+| Architect / Hermit proposals | 2 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
