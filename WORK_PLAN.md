@@ -10,7 +10,7 @@ membership regardless of holds. An entry there may still carry a hold label
 placement in this document, before starting on it.
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-31T11:00:37Z (snapshot; compare against live labels)_
+_Generated: 2027-01-01T13:24:04Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -28,6 +28,7 @@ _None._
 `loom:important`; taken before unlabelled work.
 
 - **#23**: T1 item 3 (DRC clean): klt drc on the buck GDS plus the PDK-native 30 kA MetalTop rule family, coverage disclosed *(held)*
+- **#24**: T1 item 4 (LVS clean): klt lvs of the buck layout against its schematic netlist *(held)*
 - **#59**: T1 item 5c: load-step bench and averaged-model cross-check (R12, R13b/c) as klt sim envelopes *(held)*
 - **#62**: Draw device-level layout for the control blocks (gate_drive, osc_ramp, pwm_comp, soft_start, ocp_sense, compensator) *(held)*
 - **#69**: T1 item 5b remainder: run the R2 / R14 C-full grid (135 units at 100 ps) on the fleet *(held)*
@@ -37,6 +38,7 @@ _None._
 - **#409**: R7: oscillator misses 1.7-2.3 MHz at ff / ss with one trim code; evaluate per-part trim and resize if needed *(held)*
 - **#413**: Collect the calibrated CLK sweep and grid for issue 409 on a batch-enabled host *(held)*
 - **#419**: Measure the PWM latch's set margin across corners with a standalone oscillator and comparator bench *(held)*
+- **#424**: Cut a tagged release with layout renders and signoff files (Bronze requirement) *(held)*
 
 ## Ready
 
@@ -100,7 +102,7 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 0 |
 | Very important | 1 |
-| Important | 10 |
+| Important | 12 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 0 |
 | Held, no other bucket | 7 |
