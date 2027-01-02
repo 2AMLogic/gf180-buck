@@ -516,11 +516,23 @@ class CoverageFailuresTest(unittest.TestCase):
 
 def load_collector(bench):
     """Import sim/<bench>/collect.py by path -- the bench directories carry hyphens.
-    The one loader behind every sim/lib test module that drives a collector."""
+    The one loader behind every sim/lib test module that drives a collector.
+
+    Every bench names its generator gen_requests, so that cache entry is hidden for the import and
+    it and sys.path are put back after, also when the import fails: each collector gets its own
+    generator. Shared modules (recordkit, ...) stay cached, so patching them still reaches it."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", bench, "collect.py")
     spec = importlib.util.spec_from_file_location("collect_" + bench.replace("-", "_"), path)
     mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    saved_path, absent = list(sys.path), object()
+    prior = sys.modules.pop("gen_requests", absent)
+    try:
+        spec.loader.exec_module(mod)
+    finally:
+        sys.path[:] = saved_path
+        sys.modules.pop("gen_requests", None)
+        if prior is not absent:
+            sys.modules["gen_requests"] = prior
     return mod
 
 
@@ -550,6 +562,44 @@ def run_collector(mod, argv, entries, extra=()):
             stack.enter_context(p)
         rc = mod.main(argv)
     return rc, written, calls
+
+
+class LoadCollectorTest(unittest.TestCase):
+    """Two collectors import a generator called gen_requests; each must get its own, in either
+    load order, and the loader must leave sys.path and sys.modules as it found them (#427)."""
+
+    def test_each_collector_gets_its_own_generator_in_both_orders(self):
+        for order in (("osc-freq", "clk-step"), ("clk-step", "osc-freq")):
+            with self.subTest(order=order):
+                mods = {bench: load_collector(bench) for bench in order}
+                for bench, mod in mods.items():
+                    self.assertEqual(os.path.basename(os.path.dirname(mod.gen.__file__)), bench)
+                    self.assertIs(mod.recordkit, recordkit)   # shared modules are not reloaded
+                mods["clk-step"].compare({}, "short")         # reads gen.SETTINGS
+                mods["osc-freq"].trim_table([])               # calls gen.choose_code
+
+    def check_restored(self, load):
+        """Run `load` with and without a prior gen_requests: cache entry and sys.path come back."""
+        for prior in (None, object()):
+            with self.subTest(prior=prior is not None), mock.patch.dict(sys.modules):
+                sys.modules.pop("gen_requests", None)
+                if prior is not None:
+                    sys.modules["gen_requests"] = prior
+                path = list(sys.path)
+                load()
+                self.assertEqual(sys.path, path)
+                self.assertEqual("gen_requests" in sys.modules, prior is not None)
+                self.assertIs(sys.modules.get("gen_requests"), prior)
+
+    def test_a_load_restores_the_cache_entry_and_the_path(self):
+        self.check_restored(lambda: load_collector("clk-step"))
+
+    def test_a_failed_import_restores_them_too(self):
+        def load():
+            # recordkit is imported after gen_requests and the sys.path inserts
+            with mock.patch.dict(sys.modules, {"recordkit": None}), self.assertRaises(ImportError):
+                load_collector("clk-step")
+        self.check_restored(load)
 
 
 class CollectorCornerMatrixTest(unittest.TestCase):

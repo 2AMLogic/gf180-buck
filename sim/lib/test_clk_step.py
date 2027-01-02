@@ -4,28 +4,14 @@ import os
 import sys
 import unittest
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 CLK = os.path.join(ROOT, "sim", "clk-step")
-import importlib.util  # noqa: E402
+sys.path.insert(0, HERE)
+from test_recordkit import load_collector  # noqa: E402
 
-
-def load(name, filename):
-    spec = importlib.util.spec_from_file_location(name, os.path.join(CLK, filename))
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
-    return mod
-
-
-# Other benches also have a module called gen_requests: load ours and its collector, then put
-# sys.path and sys.modules back so discovery of the other test files is not affected.
-_path, _prior = list(sys.path), sys.modules.pop("gen_requests", None)
-gen = load("gen_requests", "gen_requests.py")
-collect = load("clk_step_collect", "collect.py")
-sys.path[:] = _path
-del sys.modules["gen_requests"]
-if _prior is not None:
-    sys.modules["gen_requests"] = _prior
+collect = load_collector("clk-step")
+gen = collect.gen
 
 
 def circuit(path):
