@@ -486,7 +486,7 @@
         "role": "testbench",
         "path": "sim/lib/test_clk_step.py",
         "passed": true,
-        "content_hash": "sha256:afef34141060283c1590369ef0892de0d508b27ab0cb376f3e7c8c2ee8cc1e9f"
+        "content_hash": "sha256:967623965c23f765258fca74bf8a853a8296f47c2980cca9eec6da76e5afa67b"
       },
       {
         "check": "present",
@@ -521,7 +521,7 @@
         "role": "testbench",
         "path": "sim/lib/test_recordkit.py",
         "passed": true,
-        "content_hash": "sha256:c6af8284798711b92a52b9987fed12c565538b14f7a2bb31ec7c74cf9725cf0e"
+        "content_hash": "sha256:065abe5928bc68f12ddaa56212ecb2694f6900bf64022f639a2cb8fc855fe4bd"
       },
       {
         "check": "present",
